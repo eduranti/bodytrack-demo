@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 11.7.0 · gerado em 2026-11-29T22:55:05.315Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 11.8.0 · gerado em 2026-11-29T23:23:40.408Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -394,6 +394,19 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 .mp-link{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .mp-qr{display:flex;justify-content:center}
 .mp-qr svg{width:min(100%,300px);height:auto;border-radius:8px}
+/* início: roteiro da consulta */
+.hm-flow{margin-bottom:16px}
+.hm-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.hm-steps li{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.hm-steps li.done{border-color:color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 7%,transparent)}
+.hm-steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:99px;background:var(--surface-3);color:var(--ink-2);font-size:11.5px;font-weight:800}
+.hm-steps li.done .n{background:var(--good);color:#fff}
+.hs-b{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.hs-b b{font-size:13.5px}
+.hs-b small,.hs-l{font-size:11.5px;color:var(--ink-3);line-height:1.35}
+.hm-steps .btn{align-self:flex-start}
+@media (max-width:1100px){.hm-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.hm-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* dieta: passos, estratégia e macronutrientes */
 .dt-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;list-style:none;margin:14px 0 0;padding:0}
 .dt-steps li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--ink-3)}
@@ -401,6 +414,12 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 .dt-steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:99px;background:var(--surface-3);color:var(--ink-2);font-size:11.5px;font-weight:800;margin-bottom:2px}
 .dt-steps li.done .n{background:var(--good);color:#fff}
 .dt-steps b{font-size:13px;color:var(--ink)}
+.dt-list{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.dt-item{display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
+.dt-item:hover{border-color:var(--border-strong)}
+.dt-item.sel{border-color:var(--accent);background:var(--accent-soft)}
+.di-t{display:flex;align-items:center;gap:8px;font-size:14px}
+.di-m{font-size:12px;color:var(--ink-2)}
 .dt-card{margin-top:16px}
 .dt-card.is-off{opacity:.7}
 .dt-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;margin-right:8px;vertical-align:-3px}
@@ -961,7 +980,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '11.7.0',
+    APP_VERSION: '11.8.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -6869,6 +6888,63 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const { esc, fmt, fa, df, dmy, span, ico, delta, qualityBadge, segHTML } = BT.ui;
   const { slot, lineChart, sparkSVG, dumbbell, decompHTML } = BT.charts;
 
+  /* ---------------- roteiro da consulta ----------------
+     A ordem de uma consulta: medir, avaliar, entregar o relatório, conversar sobre a dieta e
+     ajustá-la, imprimir. Cada passo mostra em que pé está e leva direto à tela certa.
+     O cartão é desenhado na hora e preenchido depois, porque dieta e adesão exigem ler o
+     repositório, e o resto da tela de Início é síncrono. */
+  function flowCard(all) {
+    const cur = all.length ? all.at(-1) : null;
+    const since = cur ? core.daysBetween(cur.date, core.todayISO()) : null;
+    const step = (n, label, state, action, done) => `<li class="${done ? 'done' : ''}"><span class="n">${done ? ico('check', 13) : n}</span>
+      <span class="hs-b"><b>${label}</b><small>${state}</small></span>${action}</li>`;
+    const btn = (txt, attrs, primary) => `<button class="btn btn-sm ${primary ? 'btn-primary' : ''}" ${attrs}>${txt}</button>`;
+    return `<div class="card hm-flow"><div class="card-h"><div><h2>Roteiro da consulta</h2><p>Do que medir até o que entregar ao paciente</p></div></div>
+      <ol class="hm-steps">
+        ${step(1, 'Avaliação', cur ? `última há ${span(since)}` : 'nenhuma ainda', btn(cur ? 'Nova' : 'Registrar', 'data-act="new-assessment"', !cur), !!cur)}
+        ${step(2, 'Relatório', cur ? `de ${df(cur.date)}` : 'depois da avaliação', cur ? btn('Imprimir', `data-act="report" data-id="${esc(cur.id)}"`) : '', !!cur)}
+        ${step(3, 'Dieta', '<span class="hs-l" data-hm="dieta">…</span>', btn('Abrir', 'data-go="dieta"'), false)}
+        ${step(4, 'Adesão', '<span class="hs-l" data-hm="adesao">…</span>', btn('Diário', 'data-act="hm-diario"'), false)}
+        ${step(5, 'Entrega', 'plano impresso para o paciente', `<span class="hs-l" data-hm="entrega"></span>`, false)}
+      </ol></div>`;
+  }
+
+  /** Preenche dieta, adesão e entrega, que dependem do repositório. */
+  async function fillFlow(el) {
+    const { state } = BT.app, repo = state.repo, pid = state.profile.id, today = core.todayISO();
+    const set = (k, html, done) => {
+      const n = el.querySelector(`[data-hm="${k}"]`);
+      if (!n) return;
+      n.innerHTML = html;
+      if (done) n.closest('li').classList.add('done');
+    };
+    const [plans, meals] = await Promise.all([repo.plans.listByProfile(pid), repo.meals.listByProfile(pid, { from: shift(today, -6), to: today })]);
+    const plan = BT.plans.activePlan(plans, today);
+    if (!plan) { set('dieta', 'nenhuma dieta vigente', false); set('adesao', 'sem plano para comparar', false); set('entrega', '', false); return; }
+    const s = plan.strategy, S = s && BT.diet.STRATEGIES[s.kind];
+    set('dieta', `${esc(plan.title)}${S ? ` · ${esc(S.short)}` : ''}${plans.length > 1 ? ` · ${plans.length} no histórico` : ''}`, true);
+    set('entrega', `<button class="btn btn-sm" data-act="hm-plan-report">Imprimir plano</button>`, false);
+    // adesão: refeições do plano cumpridas nos últimos 7 dias
+    const cat = BT.views.alimentacao.catalog();
+    const byDate = {};
+    for (const m of meals) (byDate[m.date] = byDate[m.date] || []).push(m);
+    let planned = 0, ok = 0;
+    for (let i = 0; i < 7; i++) {
+      const date = shift(today, -i), pl = BT.plans.activePlan(plans, date);
+      if (!pl) continue;
+      const list = BT.plans.mealsFor(pl, BT.plans.dayTypeFor(pl, date));
+      const got = Object.fromEntries((byDate[date] || []).map((m) => [m.type, m]));
+      for (const pm of list) {
+        if (date === today && !got[pm.type]) continue; // o dia de hoje ainda está em andamento
+        planned++;
+        const st = BT.plans.mealAdherence(cat, pm, got[pm.type]).status;
+        if (st === 'followed' || st === 'equivalent') ok++;
+      }
+    }
+    set('adesao', planned ? `${ok} de ${planned} refeições nos últimos 7 dias (${fmt((ok / planned) * 100, 0)}%)` : 'nenhuma refeição registrada', planned > 0 && ok / planned >= 0.7);
+  }
+  const shift = (iso, n) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+
   function tableHTML(data, cols, withQuality) {
     return `<div class="tbl-wrap" style="max-height:420px"><table class="tbl"><thead><tr><th>Data</th>${cols.map((c) => `<th>${c[1]}</th>`).join('')}${withQuality ? '<th class="l">Qualidade</th>' : ''}</tr></thead><tbody>${data.slice().reverse().map((r) => `<tr><td>${BT.ui.df(r.date)}</td>${cols.map((c) => `<td>${fmt(r[c[0]], c[2])}</td>`).join('')}${withQuality ? `<td class="l">${qualityBadge(BT.quality.assess(r).level)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   }
@@ -6886,7 +6962,8 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   function render(el) {
     const app = BT.app, { state } = app, profile = state.profile, all = app.rows();
     if (!all.length) {
-      el.innerHTML = `<div class="card onb"><span class="avatar lg" style="background:var(--accent);margin:0 auto 12px">${ico('plus', 22)}</span><h2>Nenhuma avaliação de ${esc(profile.name)}</h2><p class="muted">Registre a primeira avaliação para começar a acompanhar a composição corporal.</p><button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>`;
+      el.innerHTML = flowCard(all) + `<div class="card onb"><span class="avatar lg" style="background:var(--accent);margin:0 auto 12px">${ico('plus', 22)}</span><h2>Nenhuma avaliação de ${esc(profile.name)}</h2><p class="muted">Registre a primeira avaliação para começar a acompanhar a composição corporal.</p><button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>`;
+      fillFlow(el);
       return;
     }
     const w = app.windowRows(all), ref = w[0], cur = w.at(-1);
@@ -6911,6 +6988,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     ${notApplicable ? `<div class="callout warn" style="margin-bottom:12px">${ico('alert')}<span>${notApplicable} avaliação(ões) não podem ser calculadas com <b>${esc(all.find((r) => !r.applicable).method.name)}</b> (faltam pontos ou estatura) e ficam fora dos gráficos de composição.</span></div>` : ''}
     ${since > 45 ? `<div class="callout warn" style="margin-bottom:12px">${ico('info')}<div><b>Última avaliação há ${span(since)}.</b> Para acompanhar tendências com segurança, mantenha um intervalo regular (ex.: a cada 4 semanas). <button class="link" data-act="new-assessment">Registrar nova avaliação</button></div></div>` : ''}
     ${mixed ? `<div class="callout warn" style="margin-bottom:12px">${ico('alert')}<span>Este perfil tem avaliações com <b>protocolos diferentes</b>. A soma de dobras e o %GC só são comparáveis dentro do mesmo protocolo.</span></div>` : ''}
+    ${flowCard(all)}
     <div class="grid tiles">
       ${tile('Peso', 'var(--weight)', 'weight', ' kg', 1, 'none')}
       ${tile('Massa gorda', 'var(--fat)', 'fatMass', ' kg', 1, 'down')}
@@ -6949,7 +7027,11 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       <div class="card"><div class="card-h"><div><h2>Dobras cutâneas por ponto</h2><p>Referência (${df(ref.date)}) → atual (${df(cur.date)}), em mm</p></div><div class="legend"><span><i class="o"></i>Referência</span><span><i class="c" style="background:var(--sum)"></i>Atual</span></div></div>${slot((e) => dumbbell(e, ref, cur, sites))}</div>
       <div class="card"><div class="card-h"><div><h2>Perímetros</h2><p>Medidas mais recentes</p></div>${state.assessments.some((a) => a.perimeters) ? '<button class="link" data-go="evolucao" data-tab="perimetros">Ver evolução</button>' : ''}</div>${perimSummary(state)}</div>
     </div>`;
+    fillFlow(el);
   }
+
+  BT.app.on('hm-plan-report', async () => BT.planReport.open(await BT.planUI.currentId()));
+  BT.app.on('hm-diario', () => { const ui = BT.app.state.ui; ui.foodTab = 'dia'; ui.mealDate = core.todayISO(); BT.app.go('alimentacao'); });
 
   BT.views = BT.views || {};
   BT.views.inicio = { title: 'Início', tab: 'Início', subtitle: 'Resumo da composição corporal e da qualidade das avaliações', icon: 'home', needsProfile: true, render, tableHTML };
@@ -8810,10 +8892,16 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   app.on('plan-export', exportCurrent);
   app.on('plan-new', () => openPlanForm(null));
   app.on('plan-edit', async () => { const { state } = app; openPlanForm(await state.repo.plans.get(await currentId())); });
-  app.on('plan-version', async () => {
-    const { state } = app, cur = await state.repo.plans.get(await currentId()), today = core.todayISO();
-    if (!confirm(`Criar uma nova versão de “${cur.title}”?\nO cardápio e as metas são copiados com início hoje${!cur.endDate || cur.endDate >= today ? ' e o plano atual passa a terminar ontem' : ''}.`)) return;
-    await app.guard(async () => {
+  /**
+   * Copia o plano aberto como nova versão com início hoje, encerrando o atual ontem. É assim que
+   * uma dieta é ajustada depois de uma avaliação, sem perder a anterior.
+   * @param {string} [planId] @param {{ask?:boolean, openForm?:boolean}} [o]
+   */
+  async function newVersion(planId, o = {}) {
+    const { state } = app, cur = await state.repo.plans.get(planId || await currentId()), today = core.todayISO();
+    if (!cur) return null;
+    if (o.ask !== false && !confirm(`Criar uma nova versão de “${cur.title}”?\nO cardápio e as metas são copiados com início hoje${!cur.endDate || cur.endDate >= today ? ' e o plano atual passa a terminar ontem' : ''}.`)) return null;
+    return app.guard(async () => {
       if (cur.startDate < today && (!cur.endDate || cur.endDate >= today)) await state.repo.plans.save({ ...cur, endDate: yesterday() }, { catalog: cat() });
       const copy = core.clone(cur);
       for (const k of ['id', 'rev', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'deletedAt', 'hash']) delete copy[k];
@@ -8821,9 +8909,11 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       const saved = await state.repo.plans.save({ ...copy, title: `${cur.title} (nova versão)`, startDate: cur.startDate > today ? cur.startDate : today, endDate: null }, { catalog: cat() });
       state.ui.planId = saved.id;
       app.render();
-      openPlanForm(saved);
-    }).catch(() => {});
-  });
+      if (o.openForm !== false) openPlanForm(saved);
+      return saved;
+    }).catch(() => null);
+  }
+  app.on('plan-version', () => newVersion());
   app.on('plan-del', async () => {
     const { state } = app, cur = await state.repo.plans.get(await currentId());
     if (!confirm(`Excluir o plano “${cur.title}”?\nOs registros do diário são mantidos. Um snapshot é criado antes.`)) return;
@@ -8860,7 +8950,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     mutate(id, (p) => { findMeal(p, el.dataset.meal).options[+el.dataset.opt].items.splice(+el.dataset.idx, 1); });
   });
 
-  BT.planUI = { load, draw, openPlanForm, importPayload, currentId };
+  BT.planUI = { load, draw, openPlanForm, importPayload, currentId, newVersion };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -10243,7 +10333,8 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const { state } = BT.app, repo = state.repo, pid = state.profile.id;
     await FU.refresh();
     const [plans, energies, days] = await Promise.all([repo.plans.listByProfile(pid), repo.energy.listByProfile(pid), repo.days.listByProfile(pid)]);
-    const plan = P.activePlan(plans, core.todayISO()) || plans[0] || null;
+    const ui = BT.app.state.ui;
+    const plan = plans.find((x) => x.id === ui.planId) || P.activePlan(plans, core.todayISO()) || plans[0] || null;
     return { plans, plan, energy: energies.at(-1) || null, energies, days };
   }
 
@@ -10271,12 +10362,34 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     el.innerHTML = `
       <div class="card plan-head"><div class="card-h" style="margin-bottom:0"><div><h2 style="font-size:18px">Montar a dieta de ${esc(c.profile.name)}</h2>
         <p>${c.weight ? `${fmt(c.weight, 1)} kg${c.leanMass ? ` · ${fmt(c.leanMass, 1)} kg de massa magra` : ''} · ${c.athlete ? 'perfil de atleta' : 'perfil geral'}` : 'Registre uma avaliação ou pesagem para começar'}</p></div>
-        ${plan ? `<div class="row" style="gap:6px"><span class="badge ${P.activePlan(d.plans, core.todayISO()) === plan ? 'good' : 'neutral'}">${esc(plan.title)}</span></div>` : `<button class="btn btn-primary btn-sm" data-act="plan-new">${ico('plus', 15)}Criar plano</button>`}</div>
+        <button class="btn btn-primary btn-sm" data-act="dt-new">${ico('plus', 15)}Nova dieta</button></div>
+        ${dietList(d)}
+        ${plan ? '' : '<div class="empty" style="padding:14px;margin-top:12px">Nenhuma dieta ainda. Crie a primeira para começar.</div>'}
         <ol class="dt-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="n">${s.done ? ico('check', 14) : i + 1}</span><b>${esc(s.label)}</b><small>${esc(s.hint)}</small></li>`).join('')}</ol></div>
       ${!c.weight ? `<div class="card empty" style="margin-top:16px;padding:18px">Sem peso de referência. Registre uma avaliação ou uma pesagem para o app calcular o gasto e distribuir os macronutrientes.</div>`
         : `${spendBlock(c, d)}${strategyBlock(c, d, spend, strategy)}${macroBlock(c, d, spend, strategy, targets)}${menuBlock(c, d, targets)}`}`;
 
     wire(el, c, d, spend, strategy);
+  }
+
+  /**
+   * Dietas já prescritas ao paciente, da mais recente para a mais antiga. Cada avaliação pode ou
+   * não gerar uma nova: o histórico mostra o que mudou e quando.
+   */
+  function dietList(d) {
+    if (!d.plans.length) return '';
+    const today = core.todayISO(), vigente = P.activePlan(d.plans, today);
+    const list = d.plans.slice().sort((a, b) => b.startDate.localeCompare(a.startDate));
+    const row = (x) => {
+      const st = x === vigente ? ['Vigente', 'good'] : x.startDate > today ? ['Futura', 'neutral'] : ['Encerrada', 'neutral'];
+      const s = x.strategy, S = s && D.STRATEGIES[s.kind];
+      const kcalAlvo = x.targets && x.targets.energy_kcal;
+      return `<button type="button" class="dt-item ${x === d.plan ? 'sel' : ''}" data-act="dt-pick" data-id="${esc(x.id)}" aria-pressed="${x === d.plan}">
+        <span class="di-t"><b>${esc(x.title)}</b><span class="badge ${st[1]}">${st[0]}</span></span>
+        <span class="di-m">${x.endDate ? `${df(x.startDate)} a ${df(x.endDate)}` : `desde ${df(x.startDate)}`}${S ? ` · ${esc(S.label.toLowerCase())}${s.kind !== 'maintenance' ? ` de ${s.mode === 'pct' ? `${fmt(s.value, 0)}%` : `${fmt(s.value, 0)} kcal`}` : ''}` : ' · sem ênfase definida'}${kcalAlvo ? ` · ${kcal(kcalAlvo)}` : ''}</span></button>`;
+    };
+    return `<div class="dt-list">${list.map(row).join('')}</div>
+      ${list.length > 1 ? `<p class="muted" style="font-size:11.5px;margin:8px 0 0">${list.length} dietas no histórico. Abrir uma encerrada mostra como ela foi montada; as alterações valem para a dieta aberta.</p>` : ''}`;
   }
 
   /* ---------------- 1. gasto energético ---------------- */
@@ -10302,14 +10415,15 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   /* ---------------- 2. estratégia ---------------- */
   function strategyBlock(c, d, spend, strategy) {
     if (!spend) return card(2, 'Estratégia', 'Restrição, normocalórica ou superávit', '<div class="empty" style="padding:14px">Calcule o gasto antes de escolher a ênfase.</div>', true);
-    const cur = strategy || { kind: 'maintenance', mode: 'pct', value: 0 };
+    // sem ênfase escolhida nenhum botão fica marcado: a dieta antiga pode não ter uma
+    const cur = strategy || { kind: null, mode: 'pct', value: 0 };
     const S = D.STRATEGIES[cur.kind] || D.STRATEGIES.maintenance;
-    const res = D.applyStrategy(spend, cur, { bmr: spend.bmr });
+    const res = cur.kind ? D.applyStrategy(spend, cur, { bmr: spend.bmr }) : null;
     const av = res && D.availability(res.target, spend.exerciseDaily, c.leanMass);
     const AV = { low: ['crit', 'Baixa: risco de RED-S'], reduced: ['warn', 'Reduzida'], adequate: ['good', 'Adequada'] };
     return card(2, 'Estratégia', 'Sobre o gasto, qual a ênfase da dieta', `
       <div class="seg dt-seg" role="radiogroup" aria-label="Ênfase da dieta">${D.STRATEGY_ORDER.map((k) => `<button type="button" role="radio" aria-pressed="${cur.kind === k}" data-act="dt-kind" data-v="${k}">${esc(D.STRATEGIES[k].label)}</button>`).join('')}</div>
-      <p class="muted" style="font-size:12.5px;margin:8px 0 12px">${esc(S.note)}</p>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 12px">${cur.kind ? esc(S.note) : 'Esta dieta ainda não tem ênfase definida. Escolha uma para ver as metas.'}</p>
       ${cur.kind === 'maintenance' ? '' : `<div class="dt-mag">
         <div class="chips">${S.presets.map(([v, l]) => `<button type="button" class="chip-t" aria-pressed="${cur.mode === 'pct' && +cur.value === v}" data-act="dt-mag" data-v="${v}">${esc(l)}</button>`).join('')}</div>
         <label class="field" style="max-width:220px;margin-top:8px"><span>Ou em kcal por dia</span><input class="input num" id="dt-kcal" inputmode="numeric" value="${cur.mode === 'kcal' ? fmt(cur.value, 0) : ''}" placeholder="ex.: 500"></label></div>`}
@@ -10430,6 +10544,20 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const cur = (d.plan && d.plan.strategy) || { kind: 'restriction' };
     saveStrategy(d, { kind: cur.kind, mode: 'pct', value: +el.dataset.v }, spend);
   });
+  app.on('dt-pick', (el) => { app.state.ui.planId = el.dataset.id; app.render(); });
+  /** Nova dieta: a partir da atual (ajuste depois de uma avaliação) ou do zero. */
+  app.on('dt-new', async () => {
+    const d = await load();
+    if (!d.plan) { BT.planUI.openPlanForm(null); return; }
+    const body = `<p class="muted" style="margin-top:0;font-size:13px">A dieta de <b>${esc(d.plan.title)}</b> está aberta. Uma nova dieta não apaga a anterior: ela fica no histórico, com o período em que valeu.</p>
+      <div class="stack" style="gap:8px;margin-top:14px">
+        <button class="btn" data-act="dt-new-copy" style="padding:14px;text-align:left"><span style="flex:1">${ico('swap', 18)}<b>A partir da atual</b><br><span class="muted" style="font-weight:400;font-size:12.5px">Copia cardápio, metas e ênfase com início hoje; a atual passa a terminar ontem. É o caso de um ajuste depois da avaliação.</span></span></button>
+        <button class="btn" data-act="dt-new-blank" style="padding:14px;text-align:left"><span style="flex:1">${ico('plus', 18)}<b>Do zero</b><br><span class="muted" style="font-weight:400;font-size:12.5px">Começa uma dieta nova, sem herdar nada da atual.</span></span></button>
+      </div>`;
+    openDrawer('Nova dieta', esc(BT.app.state.profile.name), body, '<button class="btn" data-close>Cancelar</button>');
+  });
+  app.on('dt-new-copy', async () => { closeDrawer(); const d = await load(); const s = await BT.planUI.newVersion(d.plan && d.plan.id, { ask: false, openForm: false }); if (s) toast(`Nova dieta criada a partir de “${d.plan.title}”`); });
+  app.on('dt-new-blank', () => { closeDrawer(); BT.planUI.openPlanForm(null); });
   app.on('dt-energy', () => BT.views.prontuario.openEnergy());
   app.on('dt-pront', () => { app.state.ui.recTab = 'energia'; app.go('prontuario'); });
   app.on('dt-reset', () => { const ui = app.state.ui; ui.dtProt = ui.dtCarb = ui.dtFat = null; app.render(); });
@@ -11737,7 +11865,7 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
     { id: 'prato-atleta', phase: 'ali', status: 'done', effort: 'P', local: true, release: '11.1', title: 'Prato do atleta por tipo de dia', why: 'Orientação visual que o paciente entende sem contar gramas.',
       deliverables: ['Prato de treino leve, moderado e intenso (proporção de carboidrato, proteína e vegetais)', 'Ligado aos tipos de dia do plano', 'No relatório do plano'], depends: ['plano-dias'] },
     { id: 'area-dieta', phase: 'ali', status: 'done', effort: 'M', local: true, release: '11.7', title: 'Área de montagem da dieta', why: 'Retorno do piloto: o profissional precisa de um lugar que reúna a criação da dieta, e não só onde lançar refeições.',
-      deliverables: ['Tela Dieta com os quatro passos em ordem e o que falta em cada um', 'Gasto energético pela rotina e pelos treinos (mesmo registro do prontuário)', 'Ênfase: restrição, normocalórica ou superávit, em % do gasto ou em kcal, com o ritmo de peso projetado', 'Distribuição automática em macronutrientes, com as faixas publicadas, o piso de lipídeo e a conta fechando', 'Avisos: meta abaixo da basal, disponibilidade energética baixa, carboidrato abaixo do que o treino pede', 'Cardápio conferido contra as metas recém-gravadas'], depends: ['energia', 'plano'] },
+      deliverables: ['Tela Dieta com os quatro passos em ordem e o que falta em cada um', 'Gasto energético pela rotina e pelos treinos (mesmo registro do prontuário)', 'Ênfase: restrição, normocalórica ou superávit, em % do gasto ou em kcal, com o ritmo de peso projetado', 'Distribuição automática em macronutrientes, com as faixas publicadas, o piso de lipídeo e a conta fechando', 'Avisos: meta abaixo da basal, disponibilidade energética baixa, carboidrato abaixo do que o treino pede', 'Cardápio conferido contra as metas recém-gravadas', 'Histórico de dietas do paciente: cada avaliação pode gerar uma nova versão, e a anterior fica registrada com o período em que valeu', 'Roteiro da consulta na tela de Início: avaliação, relatório, dieta, adesão e entrega, com o estado de cada passo'], depends: ['energia', 'plano'] },
     { id: 'alim-relatorio', phase: 'ali', status: 'planned', effort: 'P', local: true, title: 'Relatório alimentar', why: 'Devolutiva clara para o paciente e a equipe.',
       deliverables: ['Resumo do dia ou da semana em uma página', 'Distribuição de proteína por refeição', 'Nutrientes com dado parcial sinalizados'], depends: ['alim-semana', 'relatorio-a4'] },
     { id: 'periodizacao', phase: 'f2b', status: 'planned', effort: 'M', local: true, title: 'Periodização nutricional', why: 'Nutrição acompanha a carga de treino.',
