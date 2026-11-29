@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 11.6.1 · gerado em 2026-11-25T13:34:00.561Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 11.7.0 · gerado em 2026-11-29T22:55:05.315Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -394,6 +394,41 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 .mp-link{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .mp-qr{display:flex;justify-content:center}
 .mp-qr svg{width:min(100%,300px);height:auto;border-radius:8px}
+/* dieta: passos, estratégia e macronutrientes */
+.dt-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;list-style:none;margin:14px 0 0;padding:0}
+.dt-steps li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--ink-3)}
+.dt-steps li.done{border-color:color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 7%,transparent)}
+.dt-steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:99px;background:var(--surface-3);color:var(--ink-2);font-size:11.5px;font-weight:800;margin-bottom:2px}
+.dt-steps li.done .n{background:var(--good);color:#fff}
+.dt-steps b{font-size:13px;color:var(--ink)}
+.dt-card{margin-top:16px}
+.dt-card.is-off{opacity:.7}
+.dt-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;margin-right:8px;vertical-align:-3px}
+.dt-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.dt-seg{flex-wrap:wrap}
+.dt-mag .chips{gap:6px}
+.dt-macros{display:flex;flex-direction:column;gap:8px}
+.dt-macro{display:grid;grid-template-columns:110px 92px 78px minmax(0,1fr);gap:10px;align-items:center;font-size:13px}
+.dt-macro label{display:flex;align-items:center;gap:5px}
+.dt-macro label input{width:58px;text-align:right}
+.dt-macro label small{color:var(--ink-3);font-size:11.5px}
+.dt-macro b{font-variant-numeric:tabular-nums}
+.dt-close{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--good) 9%,transparent);font-size:12.5px;color:var(--ink-2)}
+.dt-close .ico{flex:none;color:var(--good-ink);margin-top:1px}
+.dt-close.off{background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.dt-close.off .ico{color:var(--warn-ink)}
+.dt-cmps{display:flex;flex-direction:column;gap:2px}
+.dt-cmp{display:grid;grid-template-columns:minmax(0,1fr) 96px 92px 56px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.dt-cmp:last-child{border-bottom:0}
+.dt-cmp b{font-variant-numeric:tabular-nums;text-align:right}
+.dt-cmp .muted{font-size:12px}
+@media (max-width:900px){
+  .dt-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dt-macro{grid-template-columns:96px 86px 70px;row-gap:2px}
+  .dt-macro small.muted{grid-column:1/-1;font-size:11.5px}
+  .dt-cmp{grid-template-columns:minmax(0,1fr) 86px 52px;row-gap:0}
+  .dt-cmp .muted{display:none}
+}
 /* protocolos medicamentosos e curva de níveis */
 .pr-sec{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:22px 0 10px}
 .pk-card{margin-top:16px}
@@ -898,6 +933,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       <section class="view" id="v-avaliacoes"></section>
       <section class="view" id="v-prontuario"></section>
       <section class="view" id="v-esporte"></section>
+      <section class="view" id="v-dieta"></section>
       <section class="view" id="v-alimentacao"></section>
       <section class="view" id="v-perfis"></section>
       <section class="view" id="v-formulas"></section>
@@ -925,7 +961,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '11.6.1',
+    APP_VERSION: '11.7.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -3229,6 +3265,192 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
 </script>
   <script>
+/* domain/diet.js */
+/* BodyTrack · domínio · montagem da dieta: estratégia calórica e distribuição de macronutrientes
+   Liga o gasto energético (domain/energy.js) às metas do plano (domain/plans.js), que até aqui eram
+   digitadas uma a uma. Dois passos:
+
+   1. ESTRATÉGIA: sobre o gasto estimado, aplica restrição, normocalórica ou superávit, em % do
+      gasto ou em kcal. Devolve a meta de cada tipo de dia e a projeção de ritmo de peso.
+   2. MACRONUTRIENTES: distribui a meta de energia em proteína, carboidrato e lipídeo. A proteína
+      vem primeiro (g/kg); no atleta o carboidrato segue a carga de treino e o lipídeo fica com o
+      resto; no perfil geral o lipídeo é uma fração da energia e o carboidrato fica com o resto.
+
+   Tudo com faixas publicadas e avisos quando o resultado sai delas. O app PROPÕE; quem decide é o
+   profissional, que pode sobrescrever qualquer número.
+
+   Energia dos macros como no resto do app: proteína × 4 + (carboidrato − fibra) × 4 + lipídeo × 9.
+   Sem DOM: roda no navegador e no Node. */
+(function (root) {
+  'use strict';
+  const BT = root.BT;
+  const r0 = (x) => Math.round(x);
+  const r1 = (x) => Math.round(x * 10) / 10;
+  /** Número em texto para o usuário: vírgula decimal. */
+  const n1 = (x) => String(r1(x)).replace('.', ',');
+
+  /** Energia equivalente a 1 kg de tecido adiposo (regra clássica de Wishnofsky). */
+  const KCAL_PER_KG = 7700;
+
+  /** Ênfases, com as magnitudes habituais em % do gasto. */
+  const STRATEGIES = {
+    restriction: {
+      label: 'Restrição', short: 'déficit', sign: -1,
+      note: 'Perda de gordura. Déficits de 10 a 25% do gasto preservam melhor a massa magra que cortes maiores.',
+      presets: [[10, 'Leve · 10%'], [15, 'Moderada · 15%'], [20, 'Padrão · 20%'], [25, 'Acentuada · 25%']], preset: 20,
+      goal: 'cut',
+    },
+    maintenance: {
+      label: 'Normocalórica', short: 'manutenção', sign: 0,
+      note: 'Manter o peso: recomposição corporal, desempenho ou estabilização depois de uma fase de perda.',
+      presets: [[0, 'Igual ao gasto']], preset: 0,
+      goal: 'maintain',
+    },
+    surplus: {
+      label: 'Superávit', short: 'superávit', sign: 1,
+      note: 'Ganho de massa. Superávits de 10 a 20% favorecem massa magra; acima disso cresce a fração de gordura.',
+      presets: [[10, 'Leve · 10%'], [15, 'Moderado · 15%'], [20, 'Amplo · 20%']], preset: 15,
+      goal: 'gain',
+    },
+  };
+  const STRATEGY_ORDER = ['restriction', 'maintenance', 'surplus'];
+
+  /**
+   * Faixas de proteína (g/kg de peso) por ênfase. Consenso de nutrição esportiva (ACSM/AND/DC,
+   * 2016) para atletas; para o perfil geral, prática corrente acima da RDA de 0,8 g/kg, que é o
+   * mínimo para não haver deficiência, não o ideal em emagrecimento.
+   */
+  const PROTEIN = {
+    athlete: { restriction: { lo: 1.8, hi: 2.4, rec: 2.0 }, maintenance: { lo: 1.4, hi: 2.0, rec: 1.6 }, surplus: { lo: 1.6, hi: 2.2, rec: 1.8 } },
+    general: { restriction: { lo: 1.2, hi: 1.8, rec: 1.5 }, maintenance: { lo: 1.0, hi: 1.6, rec: 1.2 }, surplus: { lo: 1.2, hi: 1.8, rec: 1.4 } },
+  };
+  /** Lipídeo: piso de segurança e fração habitual da energia no perfil geral. */
+  const FAT = { floorGkg: 0.8, floorPct: 0.20, recPct: 0.27 };
+  /** Fibra: 14 g por 1000 kcal (Institute of Medicine), limitada a um teto prático. */
+  const fiberFor = (kcal) => Math.min(r0((kcal / 1000) * 14), 45);
+
+  const kindOf = (p) => (BT.sport && BT.sport.isAthlete(p) ? 'athlete' : 'general');
+
+  /**
+   * Meta de energia a partir do gasto e da ênfase.
+   * @param {{tee:number, teeTrain?:number|null, teeRest?:number|null}} spend gasto (sem ajuste)
+   * @param {{kind:string, mode:'pct'|'kcal', value:number}} s
+   * @param {{bmr?:number|null, weight?:number|null}} [o]
+   */
+  function applyStrategy(spend, s, o = {}) {
+    const S = STRATEGIES[s.kind] || STRATEGIES.maintenance;
+    const tee = +spend.tee;
+    if (!(tee > 0)) return null;
+    const delta = S.sign === 0 ? 0 : S.sign * (s.mode === 'kcal' ? Math.abs(+s.value || 0) : (tee * Math.abs(+s.value || 0)) / 100);
+    const at = (v) => (Number.isFinite(v) && v > 0 ? Math.max(0, r0(v + delta)) : null);
+    const target = at(tee);
+    const pct = tee > 0 ? (delta / tee) * 100 : 0;
+    const out = {
+      kind: s.kind, delta: r0(delta), pct: r1(pct), target,
+      targetTrain: at(spend.teeTrain), targetRest: at(spend.teeRest),
+      tee: r0(tee), teeTrain: spend.teeTrain != null ? r0(spend.teeTrain) : null, teeRest: spend.teeRest != null ? r0(spend.teeRest) : null,
+      // projeção de ritmo: regra clássica, válida só para déficits moderados e algumas semanas
+      kgPerWeek: delta ? Math.round(((delta * 7) / KCAL_PER_KG) * 100) / 100 : 0,
+      warnings: [],
+    };
+    if (o.bmr > 0 && target < o.bmr) out.warnings.push({ level: 'crit', text: `A meta (${target} kcal) fica abaixo da taxa metabólica basal estimada (${r0(o.bmr)} kcal). Déficit grande demais: reveja a magnitude.` });
+    if (Math.abs(pct) > 25) out.warnings.push({ level: 'warn', text: `${S.label} de ${Math.abs(r0(pct))}% do gasto: acima da faixa habitual de até 25%.` });
+    return out;
+  }
+
+  /**
+   * Distribui a energia em macronutrientes.
+   * @param {{kcal:number, weight:number, leanMass?:number|null, kind?:'athlete'|'general',
+   *          strategy?:string, proteinGkg?:number|null, carbGkg?:number|null, fatGkg?:number|null,
+   *          fatPct?:number|null, carbRange?:{lo:number,hi:number}|null, fiber?:number|null}} i
+   */
+  function macros(i) {
+    const kcal = +i.kcal, w = +i.weight;
+    if (!(kcal > 0) || !(w > 0)) return null;
+    const kind = i.kind || 'general', st = i.strategy || 'maintenance';
+    const pRef = (PROTEIN[kind] || PROTEIN.general)[st] || PROTEIN.general.maintenance;
+    const proteinGkg = i.proteinGkg > 0 ? +i.proteinGkg : pRef.rec;
+    const protein = r0(proteinGkg * w);
+    const fiber = i.fiber > 0 ? r0(i.fiber) : fiberFor(kcal);
+    const fatFloor = Math.max(FAT.floorGkg * w, (kcal * FAT.floorPct) / 9);
+    // energia que sobra para carboidrato e lipídeo. O carboidrato entra aqui já sem a fibra, que
+    // não fornece energia — por isso cada ramo soma ou subtrai a fibra ao converter em gramas.
+    const rest = kcal - protein * 4;
+    let carb, fat;
+    if (i.carbGkg > 0 || (kind === 'athlete' && i.carbRange)) {
+      // atleta: o carboidrato segue a carga de treino; o lipídeo fica com o que sobra
+      const cg = i.carbGkg > 0 ? +i.carbGkg : (i.carbRange.lo + i.carbRange.hi) / 2;
+      carb = r0(cg * w);
+      fat = r0((rest - (carb - fiber) * 4) / 9);
+      if (fat < fatFloor) { fat = r0(fatFloor); carb = r0((rest - fat * 9) / 4 + fiber); }
+    } else {
+      // geral: o lipídeo é uma fração da energia; o carboidrato fica com o que sobra
+      fat = i.fatGkg > 0 ? r0(+i.fatGkg * w) : r0((kcal * (i.fatPct > 0 ? +i.fatPct : FAT.recPct)) / 9);
+      if (fat < fatFloor) fat = r0(fatFloor);
+      carb = r0((rest - fat * 9) / 4 + fiber);
+    }
+    carb = Math.max(0, carb);
+    fat = Math.max(0, fat);
+    const energy = protein * 4 + Math.max(carb - fiber, 0) * 4 + fat * 9;
+    const out = {
+      protein, carbohydrate: carb, fat, fiber,
+      proteinGkg: r1(protein / w), carbGkg: r1(carb / w), fatGkg: r1(fat / w),
+      energy: r0(energy), gap: r0(energy - kcal),
+      share: BT.foods.macroShare({ protein_g: { value: protein }, carbohydrate_g: { value: carb }, fat_g: { value: fat }, fiber_g: { value: fiber } }),
+      ref: { protein: pRef, fatFloorG: r0(fatFloor), carb: i.carbRange || null },
+      warnings: [],
+    };
+    const pg = protein / w;
+    if (pg < pRef.lo || pg > pRef.hi) out.warnings.push({ level: 'warn', text: `Proteína em ${n1(pg)} g/kg, ${pg < pRef.lo ? 'abaixo' : 'acima'} da faixa de ${n1(pRef.lo)} a ${n1(pRef.hi)} g/kg para esta ênfase${pg > pRef.hi ? ': sobra menos energia para o carboidrato e a gordura' : ''}.` });
+    if (fat <= fatFloor + 1) out.warnings.push({ level: 'warn', text: `Lipídeo no piso de segurança (${r0(fatFloor)} g): o restante da energia foi todo para o carboidrato. Reduza o carboidrato para dar folga à gordura.` });
+    if (i.carbRange && carb / w < i.carbRange.lo * 0.95) out.warnings.push({ level: 'warn', text: `Carboidrato em ${n1(carb / w)} g/kg, abaixo dos ${n1(i.carbRange.lo)} a ${n1(i.carbRange.hi)} g/kg que a carga de treino do dia pede.` });
+    // o carboidrato pedido pode não caber na energia depois da proteína e do piso de lipídeo
+    if (i.carbGkg > 0 && carb / w < +i.carbGkg * 0.95) out.warnings.push({ level: 'warn', text: `Não cabem ${n1(+i.carbGkg)} g/kg de carboidrato em ${r0(kcal)} kcal com esta proteína: o resultado foi ${n1(carb / w)} g/kg. Aumente a energia ou reduza a proteína.` });
+    if (Math.abs(out.gap) > Math.max(25, kcal * 0.02)) out.warnings.push({ level: 'warn', text: `A soma dos macros dá ${out.energy} kcal, ${out.gap > 0 ? 'acima' : 'abaixo'} da meta de ${r0(kcal)} kcal.` });
+    return out;
+  }
+
+  /**
+   * Disponibilidade energética com a meta proposta: (energia − gasto do exercício) / massa magra.
+   * Abaixo de 30 kcal/kg de massa magra há risco de RED-S, e é o aviso mais importante numa dieta
+   * de restrição para quem treina.
+   */
+  function availability(kcal, exerciseDaily, leanMass) {
+    if (!(leanMass > 0) || !(kcal > 0)) return null;
+    const ea = r1((kcal - (+exerciseDaily || 0)) / leanMass);
+    return { ea, level: BT.energy.availabilityLevel(ea) };
+  }
+
+  /** Os quatro passos e o que falta em cada um, para a tela mostrar o andamento. */
+  function steps({ energy, plan, strategy, targets }) {
+    const hasEnergy = !!(energy && energy.result && energy.result.tee > 0);
+    const hasStrategy = !!(strategy && strategy.kind);
+    const hasMacros = !!(targets && targets.protein_g && targets.protein_g.value > 0 && targets.energy_kcal && targets.energy_kcal.value > 0);
+    const meals = plan ? plan.meals.filter((m) => m.options.some((o) => o.items.length)).length : 0;
+    return [
+      { id: 'gasto', label: 'Gasto energético', done: hasEnergy, hint: hasEnergy ? `${energy.result.tee} kcal por dia, em média` : 'Calcule o gasto a partir do peso, da rotina e dos treinos' },
+      { id: 'estrategia', label: 'Estratégia', done: hasEnergy && hasStrategy, hint: hasStrategy ? (STRATEGIES[strategy.kind] || {}).label : 'Restrição, normocalórica ou superávit' },
+      { id: 'macros', label: 'Macronutrientes', done: hasMacros, hint: hasMacros ? 'Metas definidas' : 'Distribua a energia em proteína, carboidrato e lipídeo' },
+      { id: 'cardapio', label: 'Cardápio', done: meals > 0, hint: meals ? `${meals} refeição(ões) com alimentos` : 'Monte as refeições que atingem as metas' },
+    ];
+  }
+
+  /** Validação da estratégia guardada no plano. */
+  function validateStrategy(s) {
+    const e = [];
+    if (!s) return e;
+    if (!STRATEGIES[s.kind]) e.push({ field: 'strategy.kind', message: 'Ênfase inválida' });
+    if (!['pct', 'kcal'].includes(s.mode)) e.push({ field: 'strategy.mode', message: 'Modo da ênfase inválido' });
+    if (s.kind !== 'maintenance' && !(s.value > 0 && s.value <= (s.mode === 'pct' ? 50 : 2000))) e.push({ field: 'strategy.value', message: s.mode === 'pct' ? 'Magnitude entre 1 e 50%' : 'Magnitude entre 1 e 2000 kcal' });
+    for (const k of ['tee', 'teeTrain', 'teeRest']) if (s[k] != null && !(s[k] >= 0 && s[k] <= 20000)) e.push({ field: `strategy.${k}`, message: 'Gasto fora do intervalo aceito' });
+    return e;
+  }
+
+  BT.diet = { KCAL_PER_KG, STRATEGIES, STRATEGY_ORDER, PROTEIN, FAT, fiberFor, kindOf, applyStrategy, macros, availability, steps, validateStrategy };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
 /* domain/race.js */
 /* BodyTrack · domínio · plano de prova (antes, durante e depois)
    Orientações por fase a partir da prova (duração, tipo, clima) e do atleta (peso, taxa de sudorese,
@@ -3902,6 +4124,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       else if (v != null && !(Number.isFinite(+v) && +v >= lim[0] && +v <= lim[1])) e.push(E(`targets.${k}`, `Entre ${lim[0]} e ${lim[1]}`));
     }
     if (p.note != null && String(p.note).length > 2000) e.push(E('note', 'Observações com até 2000 caracteres'));
+    if (p.strategy) e.push(...BT.diet.validateStrategy(p.strategy));
     const keys = new Set();
     if (p.dayTypes != null) {
       if (!Array.isArray(p.dayTypes) || p.dayTypes.length > 4) e.push(E('dayTypes', 'Até 4 tipos de dia'));
@@ -4806,6 +5029,12 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         }),
       };
       if (String(p.author || '').trim()) out.author = String(p.author).trim();
+      if (p.strategy && p.strategy.kind) {
+        const s = { kind: String(p.strategy.kind), mode: p.strategy.mode === 'kcal' ? 'kcal' : 'pct', value: Math.round((+p.strategy.value || 0) * 10) / 10 };
+        for (const k of ['tee', 'teeTrain', 'teeRest']) { const n = optNum(p.strategy[k]); if (n != null && n > 0) s[k] = Math.round(n); }
+        if (p.strategy.energyId) s.energyId = String(p.strategy.energyId);
+        out.strategy = s;
+      }
       if (Array.isArray(p.dayTypes) && p.dayTypes.length) {
         out.dayTypes = p.dayTypes.map((d) => {
           const t = {};
@@ -5768,6 +5997,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     run: '<circle cx="14.5" cy="4.5" r="2"/><path d="M6 20l3.5-5 3 2 1.5-5.5L10 10l-3 2.5M14 11.5l2.5 2.5H20M9.5 15l-2-1"/>',
     drop: '<path d="M12 3.5C9 8 6 11 6 14.5a6 6 0 0 0 12 0C18 11 15 8 12 3.5z"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     tag: '<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
   };
   const ico = (n, s = 18) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -6249,7 +6479,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     integrity: { available: true, valid: 0, total: 0 }, legacy: null, storageWarning: null,
     ui: { view: 'inicio', period: 365, evoTab: 'composicao', evoMode: 'chart', skinScale: 'own', homeMode: 'chart', bodyLayer: 'skin', bodySide: 'front', bodyRef: 'first', bodyIndex: null, bodyTimer: null, cmpA: null, cmpB: null, showArchived: false },
   };
-  const ORDER = { main: ['inicio', 'corpo', 'evolucao', 'avaliacoes', 'prontuario', 'alimentacao'], config: ['perfis', 'formulas', 'dados', 'roadmap'] };
+  const ORDER = { main: ['inicio', 'corpo', 'evolucao', 'avaliacoes', 'prontuario', 'dieta', 'alimentacao'], config: ['perfis', 'formulas', 'dados', 'roadmap'] };
   /** Telas do menu principal: a Nutrição esportiva só aparece no perfil de atleta. */
   const mainViews = () => (state.profile && BT.sport.isAthlete(state.profile) ? [...ORDER.main.slice(0, 5), 'esporte', ...ORDER.main.slice(5)] : ORDER.main);
   const PERIODS = [['90', '3 meses'], ['180', '6 meses'], ['365', '12 meses'], ['all', 'Tudo']];
@@ -6310,7 +6540,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     stopBodyPlay();
     await state.repo.meta.set('activeProfileId', id);
     await reload(id);
-    Object.assign(state.ui, { bodyIndex: null, cmpA: null, cmpB: null });
+    Object.assign(state.ui, { bodyIndex: null, cmpA: null, cmpB: null, dtProt: null, dtCarb: null, dtFat: null });
     renderShell();
     if (state.ui.view === 'esporte' && !BT.sport.isAthlete(state.profile)) go('inicio'); else render();
     toast('Perfil ativo: ' + state.profile.name);
@@ -9403,7 +9633,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     await app.guard(async () => { await repo().supplements.save({ id: s.id, endDate: s.startDate > core.todayISO() ? s.startDate : core.todayISO() }); app.render(); toast('Suplemento encerrado'); }).catch(() => {});
   });
 
-  BT.views.prontuario = { title: 'Prontuário', tab: 'Prontuário', subtitle: 'Anamnese, gasto energético, exames e suplementação', icon: 'pulse', needsProfile: true, render, applyEnergy };
+  BT.views.prontuario = { title: 'Prontuário', tab: 'Prontuário', subtitle: 'Anamnese, gasto energético, exames e suplementação', icon: 'pulse', needsProfile: true, render, applyEnergy, openEnergy };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -9987,6 +10217,251 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   app.on('sport-anam', () => { app.state.ui.recTab = 'anamnese'; app.go('prontuario'); });
 
   BT.views.esporte = { title: 'Nutrição esportiva', tab: 'Esporte', subtitle: 'Temporada, treinos, hidratação, provas e comissão técnica', icon: 'run', needsProfile: true, render };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+/* ui/views/diet.js */
+/* BodyTrack · tela · Dieta
+   Reúne, em ordem, tudo que entra na criação de uma dieta: o gasto energético estimado pela rotina
+   e pelos treinos, a ênfase (restrição, normocalórica ou superávit), a distribuição em
+   macronutrientes e o cardápio que precisa atingir essas metas.
+   Não duplica dado nenhum: o gasto é o mesmo registro do Prontuário e as metas são as do plano
+   alimentar. Esta tela é o caminho; as outras seguem servindo para consulta e edição fina. */
+(function (root) {
+  'use strict';
+  const BT = root.BT;
+  const { core, diet: D, energy: EN, plans: P, training: T, sport: S, foods: F } = BT;
+  const { $, $$, esc, fmt, df, ico, toast, openDrawer, closeDrawer, num, segHTML } = BT.ui;
+  const FU = BT.foodUI;
+
+  const TONE = { crit: 'crit', warn: 'warn', info: 'neutral' };
+  const kcal = (v) => `${fmt(v, 0)} kcal`;
+  const g = (v) => `${fmt(v, 0)} g`;
+
+  async function load() {
+    const { state } = BT.app, repo = state.repo, pid = state.profile.id;
+    await FU.refresh();
+    const [plans, energies, days] = await Promise.all([repo.plans.listByProfile(pid), repo.energy.listByProfile(pid), repo.days.listByProfile(pid)]);
+    const plan = P.activePlan(plans, core.todayISO()) || plans[0] || null;
+    return { plans, plan, energy: energies.at(-1) || null, energies, days };
+  }
+
+  function render(el) {
+    if (!el.firstChild) el.innerHTML = '<div class="empty">Carregando…</div>';
+    load().then((d) => { if (el.isConnected && BT.app.state.ui.view === 'dieta') draw(el, d); })
+      .catch((e) => { console.error(e); el.innerHTML = `<div class="empty">Erro ao carregar: ${esc(e.message)}</div>`; });
+  }
+
+  /* ---------------- contexto do paciente ---------------- */
+  function context() {
+    const app = BT.app, p = app.state.profile;
+    const cw = app.currentWeight(), ref = app.rows().filter((r) => r.applicable).at(-1);
+    return { profile: p, weight: cw && cw.weight, weightSrc: cw, leanMass: ref && ref.leanMass, athlete: S.isAthlete(p), kind: D.kindOf(p) };
+  }
+
+  function draw(el, d) {
+    const c = context();
+    const { plan, energy } = d;
+    const spend = energy && energy.result ? energy.result : null;
+    const strategy = (plan && plan.strategy) || null;
+    const targets = plan ? P.resolveTargets(plan, FU.cat(), c.weight) : null;
+    const steps = D.steps({ energy, plan, strategy, targets });
+
+    el.innerHTML = `
+      <div class="card plan-head"><div class="card-h" style="margin-bottom:0"><div><h2 style="font-size:18px">Montar a dieta de ${esc(c.profile.name)}</h2>
+        <p>${c.weight ? `${fmt(c.weight, 1)} kg${c.leanMass ? ` · ${fmt(c.leanMass, 1)} kg de massa magra` : ''} · ${c.athlete ? 'perfil de atleta' : 'perfil geral'}` : 'Registre uma avaliação ou pesagem para começar'}</p></div>
+        ${plan ? `<div class="row" style="gap:6px"><span class="badge ${P.activePlan(d.plans, core.todayISO()) === plan ? 'good' : 'neutral'}">${esc(plan.title)}</span></div>` : `<button class="btn btn-primary btn-sm" data-act="plan-new">${ico('plus', 15)}Criar plano</button>`}</div>
+        <ol class="dt-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="n">${s.done ? ico('check', 14) : i + 1}</span><b>${esc(s.label)}</b><small>${esc(s.hint)}</small></li>`).join('')}</ol></div>
+      ${!c.weight ? `<div class="card empty" style="margin-top:16px;padding:18px">Sem peso de referência. Registre uma avaliação ou uma pesagem para o app calcular o gasto e distribuir os macronutrientes.</div>`
+        : `${spendBlock(c, d)}${strategyBlock(c, d, spend, strategy)}${macroBlock(c, d, spend, strategy, targets)}${menuBlock(c, d, targets)}`}`;
+
+    wire(el, c, d, spend, strategy);
+  }
+
+  /* ---------------- 1. gasto energético ---------------- */
+  function spendBlock(c, d) {
+    const e = d.energy, x = e && e.result;
+    if (!x) {
+      return card(1, 'Gasto energético', 'Quanto o paciente gasta por dia, pela rotina e pelos treinos', `
+        <div class="empty" style="padding:14px">Nenhum cálculo registrado. A dieta parte daqui: sem o gasto, qualquer meta de energia é chute.</div>
+        <button class="btn btn-primary" data-act="dt-energy">${ico('plus', 15)}Calcular o gasto</button>`);
+    }
+    const eq = EN.EQUATIONS[e.inputs.equation], ea = EN.availabilityLevel(x.availability);
+    const EA = { low: ['crit', 'Baixa'], reduced: ['warn', 'Reduzida'], adequate: ['good', 'Adequada'] };
+    return card(1, 'Gasto energético', `Cálculo de ${df(e.date)} · ${esc(eq ? eq.short : e.inputs.equation)}`, `
+      <div class="dt-nums">
+        ${kv('Basal (TMB)', kcal(x.bmr), 'só para manter o corpo em repouso')}
+        ${kv('Gasto médio', kcal(x.tee), `rotina ${kcal(x.base)}${x.exerciseDaily ? ` + treino ${kcal(x.exerciseDaily)}` : ''}`)}
+        ${x.teeTrain != null ? kv('Dia de treino · descanso', `${fmt(x.teeTrain, 0)} · ${fmt(x.teeRest, 0)} kcal`, `${x.trainDays} dia(s) de treino por semana`) : ''}
+        ${x.availability != null ? kv('Disponibilidade energética', `${fmt(x.availability, 1)} kcal/kg MLG`, `<span class="badge ${EA[ea][0]}">${EA[ea][1]}</span>`) : ''}
+      </div>
+      <div class="row" style="gap:6px;margin-top:10px"><button class="btn btn-sm" data-act="dt-energy">${ico('edit', 15)}Novo cálculo</button><button class="btn btn-ghost btn-sm" data-act="dt-pront">Ver no prontuário ${ico('chev', 14)}</button></div>`);
+  }
+
+  /* ---------------- 2. estratégia ---------------- */
+  function strategyBlock(c, d, spend, strategy) {
+    if (!spend) return card(2, 'Estratégia', 'Restrição, normocalórica ou superávit', '<div class="empty" style="padding:14px">Calcule o gasto antes de escolher a ênfase.</div>', true);
+    const cur = strategy || { kind: 'maintenance', mode: 'pct', value: 0 };
+    const S = D.STRATEGIES[cur.kind] || D.STRATEGIES.maintenance;
+    const res = D.applyStrategy(spend, cur, { bmr: spend.bmr });
+    const av = res && D.availability(res.target, spend.exerciseDaily, c.leanMass);
+    const AV = { low: ['crit', 'Baixa: risco de RED-S'], reduced: ['warn', 'Reduzida'], adequate: ['good', 'Adequada'] };
+    return card(2, 'Estratégia', 'Sobre o gasto, qual a ênfase da dieta', `
+      <div class="seg dt-seg" role="radiogroup" aria-label="Ênfase da dieta">${D.STRATEGY_ORDER.map((k) => `<button type="button" role="radio" aria-pressed="${cur.kind === k}" data-act="dt-kind" data-v="${k}">${esc(D.STRATEGIES[k].label)}</button>`).join('')}</div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 12px">${esc(S.note)}</p>
+      ${cur.kind === 'maintenance' ? '' : `<div class="dt-mag">
+        <div class="chips">${S.presets.map(([v, l]) => `<button type="button" class="chip-t" aria-pressed="${cur.mode === 'pct' && +cur.value === v}" data-act="dt-mag" data-v="${v}">${esc(l)}</button>`).join('')}</div>
+        <label class="field" style="max-width:220px;margin-top:8px"><span>Ou em kcal por dia</span><input class="input num" id="dt-kcal" inputmode="numeric" value="${cur.mode === 'kcal' ? fmt(cur.value, 0) : ''}" placeholder="ex.: 500"></label></div>`}
+      ${res ? `<div class="dt-nums" style="margin-top:12px">
+        ${kv('Meta de energia', kcal(res.target), res.delta ? `${res.delta > 0 ? '+' : '−'}${fmt(Math.abs(res.delta), 0)} kcal sobre o gasto (${fmt(Math.abs(res.pct), 0)}%)` : 'igual ao gasto')}
+        ${res.targetTrain != null ? kv('Dia de treino · descanso', `${fmt(res.targetTrain, 0)} · ${fmt(res.targetRest, 0)} kcal`, 'a ênfase vale para os dois') : ''}
+        ${res.kgPerWeek ? kv('Ritmo estimado', `${res.kgPerWeek > 0 ? '+' : '−'}${fmt(Math.abs(res.kgPerWeek), 2)} kg/semana`, 'estimativa grosseira; o peso real depende da adesão e da adaptação') : ''}
+        ${av ? kv('Disponibilidade energética', `${fmt(av.ea, 1)} kcal/kg MLG`, `<span class="badge ${AV[av.level][0]}">${AV[av.level][1]}</span>`) : ''}
+      </div>
+      ${[...res.warnings, ...(av && av.level === 'low' ? [{ level: 'crit', text: `Disponibilidade energética abaixo de 30 kcal/kg de massa magra com esta meta: perda de massa magra e alterações hormonais${c.athlete ? ', e risco de RED-S' : ''}. Reveja o déficit ou o volume de exercício.` }] : [])].map((wr) => `<div class="callout ${TONE[wr.level]}" style="margin-top:8px">${ico('alert', 15)}<span>${esc(wr.text)}</span></div>`).join('')}` : ''}`);
+  }
+
+  /* ---------------- 3. macronutrientes ---------------- */
+  function macroBlock(c, d, spend, strategy, targets) {
+    if (!spend || !strategy) return card(3, 'Macronutrientes', 'Distribuir a energia', '<div class="empty" style="padding:14px">Escolha a ênfase antes de distribuir os macronutrientes.</div>', true);
+    const res = D.applyStrategy(spend, strategy, { bmr: spend.bmr });
+    const ui = BT.app.state.ui;
+    const carbRange = c.athlete ? carbRangeFor(c, d) : null;
+    const m = D.macros({ kcal: res.target, weight: c.weight, kind: c.kind, strategy: strategy.kind, carbRange, proteinGkg: ui.dtProt, carbGkg: ui.dtCarb, fatGkg: ui.dtFat });
+    if (!m) return '';
+    const bar = m.share ? `<div class="macro-bar" role="img" aria-label="Proteína ${fmt(m.share.protein * 100, 0)}%, carboidrato ${fmt(m.share.carbohydrate * 100, 0)}%, lipídeos ${fmt(m.share.fat * 100, 0)}%">${[['protein', 'var(--lean)'], ['carbohydrate', 'var(--sum)'], ['fat', 'var(--fat)']].map(([k, col]) => `<i style="width:${m.share[k] * 100}%;background:${col}"></i>`).join('')}</div>
+      <div class="legend" style="margin-top:8px"><span><i style="background:var(--lean)"></i>Proteína ${fmt(m.share.protein * 100, 0)}%</span><span><i style="background:var(--sum)"></i>Carboidrato ${fmt(m.share.carbohydrate * 100, 0)}%</span><span><i style="background:var(--fat)"></i>Lipídeos ${fmt(m.share.fat * 100, 0)}%</span></div>` : '';
+    const row = (id, label, val, gkg, hint) => `<div class="dt-macro"><span>${label}</span><label><input class="input num" data-dtm="${id}" inputmode="decimal" value="${fmt(gkg, 1)}"><small>g/kg</small></label><b>${g(val)}</b><small class="muted">${hint}</small></div>`;
+    return card(3, 'Macronutrientes', `Distribuição de ${kcal(res.target)}`, `
+      ${bar}
+      <div class="dt-macros" style="margin-top:12px">
+        ${row('prot', 'Proteína', m.protein, m.proteinGkg, `faixa ${fmt(m.ref.protein.lo, 1)}–${fmt(m.ref.protein.hi, 1)} g/kg`)}
+        ${row('carb', 'Carboidrato', m.carbohydrate, m.carbGkg, carbRange ? `treino pede ${fmt(carbRange.lo, 0)}–${fmt(carbRange.hi, 0)} g/kg` : 'o que sobra da energia')}
+        ${row('fat', 'Lipídeo', m.fat, m.fatGkg, `piso de ${g(m.ref.fatFloorG)}`)}
+      </div>
+      <div class="dt-close ${Math.abs(m.gap) > 25 ? 'off' : ''}">${ico(Math.abs(m.gap) > 25 ? 'alert' : 'check', 15)}<span>A soma dá <b>${kcal(m.energy)}</b>${Math.abs(m.gap) > 2 ? ` · ${m.gap > 0 ? '+' : '−'}${fmt(Math.abs(m.gap), 0)} kcal em relação à meta` : ' · fecha com a meta'}. Fibra: ${g(m.fiber)}.</span></div>
+      ${m.warnings.map((wr) => `<div class="callout ${TONE[wr.level]}" style="margin-top:8px">${ico('alert', 15)}<span>${esc(wr.text)}</span></div>`).join('')}
+      <div class="row" style="gap:6px;margin-top:12px"><button class="btn btn-primary" data-act="dt-apply">${ico('check', 15)}Gravar as metas no plano</button>${ui.dtProt || ui.dtCarb || ui.dtFat ? `<button class="btn btn-ghost btn-sm" data-act="dt-reset">Voltar ao proposto</button>` : ''}</div>
+      ${targets && targets.energy_kcal ? `<p class="muted" style="font-size:11.5px;margin:10px 0 0">No plano hoje: ${kcal(targets.energy_kcal.value)}${targets.protein_g ? ` · proteína ${g(targets.protein_g.value)}` : ''}${targets.carbohydrate_g ? ` · carboidrato ${g(targets.carbohydrate_g.value)}` : ''}${targets.fat_g ? ` · lipídeo ${g(targets.fat_g.value)}` : ''}.</p>` : ''}`);
+  }
+
+  /**
+   * Faixa de carboidrato pela carga de um DIA DE TREINO típico das últimas 4 semanas — não pela
+   * soma da semana, que daria sempre "muito intenso". Sem treino registrado, cai no tipo de dia
+   * do plano.
+   */
+  function carbRangeFor(c, d) {
+    const today = core.todayISO();
+    const levels = (d.days || [])
+      .filter((x) => (x.workouts || []).length && core.daysBetween(x.date, today) <= 28)
+      .map((x) => T.dayLoad(x.workouts, c.weight).level);
+    let level;
+    if (levels.length) {
+      const n = {};
+      for (const l of levels) n[l] = (n[l] || 0) + 1;
+      level = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0]; // o mais frequente
+    } else {
+      const plan = d.plan, dt = plan && plan.dayTypes ? P.dayTypeOf(plan, 'train') || plan.dayTypes[0] : null;
+      level = T.levelForDayType(dt);
+    }
+    const t = T.carbTarget(level, c.weight);
+    return { lo: t.lo, hi: t.hi, level, days: levels.length };
+  }
+
+  /* ---------------- 4. cardápio ---------------- */
+  function menuBlock(c, d, targets) {
+    const plan = d.plan;
+    if (!plan) return card(4, 'Cardápio', 'As refeições que atingem as metas', '<div class="empty" style="padding:14px">Crie o plano para montar o cardápio.</div>', true);
+    const cat = FU.cat(), menu = P.menuTotals(cat, plan);
+    const meals = P.sortMeals(plan.meals);
+    const withFood = meals.filter((m) => m.options.some((o) => o.items.length)).length;
+    const line = (k, label) => {
+      const t = targets && targets[k], v = menu[k].value, n = F.NUTRIENTS[k];
+      const pr = t ? P.progress(k, v, t) : null;
+      return `<div class="dt-cmp"><span>${label}</span><b>${fmt(v, n.dec)} ${n.unit}</b>${t ? `<span class="muted">de ${fmt(t.value, n.dec)}</span><span class="badge ${pr && (pr.status === 'hit' ? 'good' : pr.status === 'over' ? 'warn' : pr.status === 'near' ? 'warn' : 'crit')}">${pr ? fmt(pr.pct * 100, 0) : '—'}%</span>` : '<span class="muted">sem meta</span><span></span>'}</div>`;
+    };
+    return card(4, 'Cardápio', `${withFood} de ${meals.length} refeições com alimentos`, `
+      ${withFood ? `<div class="dt-cmps">${P.TARGET_KEYS.map((k) => line(k, { energy_kcal: 'Energia', protein_g: 'Proteína', carbohydrate_g: 'Carboidrato', fat_g: 'Lipídeo', fiber_g: 'Fibra' }[k])).join('')}</div>
+        <p class="muted" style="font-size:11.5px;margin:10px 0 0">Soma da opção principal de cada refeição, frente às metas do plano.</p>`
+        : '<div class="empty" style="padding:14px">Nenhuma refeição com alimentos. O cardápio é o que transforma as metas em comida.</div>'}
+      <div class="row" style="gap:6px;margin-top:12px"><button class="btn btn-primary" data-act="dt-menu">${ico('meal', 15)}${withFood ? 'Editar cardápio' : 'Montar cardápio'}</button>${withFood ? `<button class="btn btn-sm" data-act="plan-report">${ico('download', 15)}Relatório</button>` : ''}</div>`);
+  }
+
+  /* ---------------- auxiliares de layout ---------------- */
+  const card = (n, title, sub, body, muted = false) => `<div class="card dt-card ${muted ? 'is-off' : ''}"><div class="card-h"><div><h2><span class="dt-n">${n}</span>${esc(title)}</h2><p>${esc(sub)}</p></div></div>${body}</div>`;
+  const kv = (label, value, hint = '') => `<div class="pk-kv"><span>${label}</span><b>${value}</b>${hint ? `<small>${hint}</small>` : ''}</div>`;
+
+  /* ---------------- ações ---------------- */
+  function wire(el, c, d, spend, strategy) {
+    const input = $('#dt-kcal', el);
+    if (input) input.onchange = () => { const v = num(input.value); if (v > 0) saveStrategy(d, { ...(strategy || { kind: 'restriction' }), mode: 'kcal', value: v }, spend); };
+    $$('[data-dtm]', el).forEach((i) => {
+      i.onchange = () => {
+        const ui = BT.app.state.ui, v = num(i.value);
+        ui[{ prot: 'dtProt', carb: 'dtCarb', fat: 'dtFat' }[i.dataset.dtm]] = v > 0 ? v : null;
+        BT.app.render();
+      };
+    });
+  }
+
+  /** Grava a ênfase no plano, junto com o gasto que serviu de base. */
+  async function saveStrategy(d, s, spend) {
+    const app = BT.app;
+    if (!d.plan) { toast('Crie o plano alimentar primeiro', 'error'); return; }
+    const strategy = { kind: s.kind, mode: s.mode, value: s.value, ...(d.energy ? { energyId: d.energy.id } : {}), ...(spend ? { tee: spend.tee, ...(spend.teeTrain != null ? { teeTrain: spend.teeTrain, teeRest: spend.teeRest } : {}) } : {}) };
+    const goal = (D.STRATEGIES[s.kind] || {}).goal;
+    await app.guard(async () => {
+      await app.state.repo.plans.save({ ...d.plan, strategy, ...(goal && ['cut', 'maintain', 'gain'].includes(d.plan.goal) ? { goal } : {}) }, { catalog: FU.cat() });
+      app.render();
+    }).catch(() => {});
+  }
+
+  const app = BT.app;
+  app.on('dt-kind', async (el) => {
+    const d = await load(), spend = d.energy && d.energy.result;
+    const k = el.dataset.v, S = D.STRATEGIES[k];
+    const cur = d.plan && d.plan.strategy;
+    const keep = cur && cur.kind === k;
+    saveStrategy(d, { kind: k, mode: keep ? cur.mode : 'pct', value: keep ? cur.value : S.preset }, spend);
+  });
+  app.on('dt-mag', async (el) => {
+    const d = await load(), spend = d.energy && d.energy.result;
+    const cur = (d.plan && d.plan.strategy) || { kind: 'restriction' };
+    saveStrategy(d, { kind: cur.kind, mode: 'pct', value: +el.dataset.v }, spend);
+  });
+  app.on('dt-energy', () => BT.views.prontuario.openEnergy());
+  app.on('dt-pront', () => { app.state.ui.recTab = 'energia'; app.go('prontuario'); });
+  app.on('dt-reset', () => { const ui = app.state.ui; ui.dtProt = ui.dtCarb = ui.dtFat = null; app.render(); });
+  app.on('dt-menu', () => { app.state.ui.foodTab = 'plano'; app.go('alimentacao'); });
+  /** Grava as metas calculadas no plano (energia por tipo de dia e macronutrientes). */
+  app.on('dt-apply', async () => {
+    const d = await load(), c = context(), spend = d.energy && d.energy.result, strategy = d.plan && d.plan.strategy;
+    if (!d.plan || !spend || !strategy) { toast('Faltam o gasto, a ênfase ou o plano', 'error'); return; }
+    const res = D.applyStrategy(spend, strategy, { bmr: spend.bmr });
+    const ui = app.state.ui;
+    const m = D.macros({ kcal: res.target, weight: c.weight, kind: c.kind, strategy: strategy.kind, carbRange: c.athlete ? carbRangeFor(c, d) : null, proteinGkg: ui.dtProt, carbGkg: ui.dtCarb, fatGkg: ui.dtFat });
+    if (!m) return;
+    const resumo = [`Energia: ${kcal(res.target)}`, `Proteína: ${g(m.protein)} (${fmt(m.proteinGkg, 1)} g/kg)`, `Carboidrato: ${g(m.carbohydrate)}`, `Lipídeo: ${g(m.fat)}`, `Fibra: ${g(m.fiber)}`];
+    const types = (d.plan.dayTypes || []).map((t) => {
+      const v = t.key === 'train' && res.targetTrain != null ? res.targetTrain : t.key === 'rest' ? res.targetRest : null;
+      if (v == null) return t;
+      resumo.push(`${t.label}: ${kcal(v)}`);
+      return { ...t, targets: { ...(t.targets || {}), energy_kcal: v } };
+    });
+    if (!confirm(`Gravar estas metas no plano “${d.plan.title}”?\n\n${resumo.join('\n')}\n\nAs metas atuais do plano são substituídas.`)) return;
+    await app.guard(async () => {
+      await app.state.repo.plans.save({
+        ...d.plan,
+        targets: { ...d.plan.targets, energy_kcal: res.target, protein_gkg: Math.round(m.proteinGkg * 100) / 100, protein_g: null, carbohydrate_g: m.carbohydrate, fat_g: m.fat, fiber_g: m.fiber },
+        dayTypes: types,
+      }, { catalog: FU.cat() });
+      app.render();
+      toast('Metas gravadas no plano');
+    }).catch(() => {});
+  });
+
+  BT.views.dieta = { title: 'Dieta', tab: 'Dieta', subtitle: 'Gasto energético, ênfase, macronutrientes e cardápio', icon: 'target', needsProfile: true, render, load };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -11261,6 +11736,8 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
       deliverables: ['Salvar um plano como modelo, com etiquetas (modalidade, objetivo, kcal), sem dados do paciente', 'Busca por nome, modalidade, objetivo ou etiqueta', 'Aplicar a um paciente ajustando as quantidades à meta de energia (medidas caseiras em passos de ½)', 'Modelos no backup completo e em arquivo próprio, para outro aparelho'], depends: ['plano'] },
     { id: 'prato-atleta', phase: 'ali', status: 'done', effort: 'P', local: true, release: '11.1', title: 'Prato do atleta por tipo de dia', why: 'Orientação visual que o paciente entende sem contar gramas.',
       deliverables: ['Prato de treino leve, moderado e intenso (proporção de carboidrato, proteína e vegetais)', 'Ligado aos tipos de dia do plano', 'No relatório do plano'], depends: ['plano-dias'] },
+    { id: 'area-dieta', phase: 'ali', status: 'done', effort: 'M', local: true, release: '11.7', title: 'Área de montagem da dieta', why: 'Retorno do piloto: o profissional precisa de um lugar que reúna a criação da dieta, e não só onde lançar refeições.',
+      deliverables: ['Tela Dieta com os quatro passos em ordem e o que falta em cada um', 'Gasto energético pela rotina e pelos treinos (mesmo registro do prontuário)', 'Ênfase: restrição, normocalórica ou superávit, em % do gasto ou em kcal, com o ritmo de peso projetado', 'Distribuição automática em macronutrientes, com as faixas publicadas, o piso de lipídeo e a conta fechando', 'Avisos: meta abaixo da basal, disponibilidade energética baixa, carboidrato abaixo do que o treino pede', 'Cardápio conferido contra as metas recém-gravadas'], depends: ['energia', 'plano'] },
     { id: 'alim-relatorio', phase: 'ali', status: 'planned', effort: 'P', local: true, title: 'Relatório alimentar', why: 'Devolutiva clara para o paciente e a equipe.',
       deliverables: ['Resumo do dia ou da semana em uma página', 'Distribuição de proteína por refeição', 'Nutrientes com dado parcial sinalizados'], depends: ['alim-semana', 'relatorio-a4'] },
     { id: 'periodizacao', phase: 'f2b', status: 'planned', effort: 'M', local: true, title: 'Periodização nutricional', why: 'Nutrição acompanha a carga de treino.',
