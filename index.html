@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 11.8.0 · gerado em 2026-11-29T23:23:40.408Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 11.9.0 · gerado em 2026-11-30T10:02:32.411Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -165,6 +165,7 @@ textarea.input{height:auto;min-height:84px;padding:10px 11px;resize:vertical}
 .tile .t-ctx .badge{white-space:normal;height:auto;line-height:1.35;padding-top:2px;padding-bottom:2px}
 .ex-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 64px 32px;gap:6px;align-items:start}
 .ex-row label{display:flex;flex-direction:column;gap:2px}.ex-row small{font-size:11px;color:var(--ink-3);text-align:center}
+.ex-row .ex-label{grid-column:1/5}.ex-row .ex-kcal{grid-column:1/-1;font-size:11.5px;text-align:left}.ex-row .ex-kcal:empty{display:none}
 .exi-row{display:grid;grid-template-columns:minmax(0,1.6fr) 78px 78px 72px 72px 32px;gap:6px}
 @media (max-width:700px){.anam-grid{grid-template-columns:minmax(0,1fr)}.exi-row{grid-template-columns:minmax(0,1fr) 78px 32px}.exi-row .exi-unit,.exi-row .exi-lo,.exi-row .exi-hi{grid-row:2}.exi-row .exi-unit{grid-column:1}.ex-row{grid-template-columns:minmax(0,1fr) 54px 54px 54px 32px}}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
@@ -980,7 +981,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '11.8.0',
+    APP_VERSION: '11.9.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -2074,14 +2075,74 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   /** Fator de atividade da rotina, SEM o treino (o treino entra pelo MET). */
   const ACTIVITY = [[1.2, 'Muito leve · sentado a maior parte do dia'], [1.3, 'Leve · trabalho sentado, desloca-se a pé'], [1.4, 'Moderado · em pé boa parte do dia'], [1.5, 'Alto · trabalho físico'], [1.6, 'Muito alto · trabalho físico pesado']];
 
-  /** Atividades com MET aproximado (Compêndio de Atividades Físicas). O profissional pode ajustar. */
+  /**
+   * Atividades com MET aproximado, por grupo: [rótulo, MET, grupo].
+   * MET do Compêndio de Atividades Físicas (Ainsworth et al., 2011; atualização de 2024).
+   * As modalidades sem código próprio no compêndio (jump, fitdance, hyrox, padel) usam o MET da
+   * atividade equivalente e estão marcadas com "≈" na nota; o profissional pode ajustar o MET.
+   */
   const ACTIVITIES = [
-    ['Musculação (treino de força)', 5.0], ['Corrida a 8 km/h', 8.3], ['Corrida a 10 km/h', 9.8], ['Corrida a 12 km/h', 11.5],
-    ['Ciclismo moderado (19–22 km/h)', 8.0], ['Ciclismo intenso (22–25 km/h)', 10.0], ['Natação moderada', 7.0], ['Natação intensa', 9.8],
-    ['Futebol (treino)', 7.0], ['Futebol (jogo)', 10.0], ['Futsal', 8.0], ['Basquete (jogo)', 8.0], ['Vôlei (treino)', 4.0], ['Vôlei de quadra (jogo)', 6.0],
-    ['Tênis (simples)', 8.0], ['Lutas e artes marciais', 10.3], ['Treino funcional / HIIT', 8.0], ['Remo ergômetro moderado', 7.0],
-    ['Caminhada rápida (6 km/h)', 4.3], ['Yoga / alongamento', 2.5],
+    // academia e funcional
+    ['Musculação (esforço moderado)', 3.5, 'Academia e funcional'],
+    ['Musculação (esforço intenso)', 6.0, 'Academia e funcional'],
+    ['Crossfit / treino cruzado', 8.0, 'Academia e funcional'],
+    ['Hyrox / treino híbrido', 10.0, 'Academia e funcional'],
+    ['Treino funcional / HIIT', 8.0, 'Academia e funcional'],
+    ['Treino em circuito (moderado)', 5.5, 'Academia e funcional'],
+    ['Remo ergômetro (moderado)', 7.0, 'Academia e funcional'],
+    ['Pilates', 3.0, 'Academia e funcional'],
+    ['Yoga / alongamento', 2.5, 'Academia e funcional'],
+    // aulas coletivas
+    ['Spinning / bike indoor', 8.5, 'Aulas coletivas'],
+    ['Jumping / jump (trampolim)', 7.0, 'Aulas coletivas'],
+    ['Fitdance / dança fitness', 7.3, 'Aulas coletivas'],
+    ['Ginástica aeróbica (baixo impacto)', 5.0, 'Aulas coletivas'],
+    ['Dança de salão', 5.5, 'Aulas coletivas'],
+    // corrida e caminhada
+    ['Caminhada leve (4 km/h)', 3.0, 'Corrida e caminhada'],
+    ['Caminhada rápida (6 km/h)', 5.0, 'Corrida e caminhada'],
+    ['Corrida a 8 km/h', 8.3, 'Corrida e caminhada'],
+    ['Corrida a 10 km/h', 9.8, 'Corrida e caminhada'],
+    ['Corrida a 12 km/h', 11.5, 'Corrida e caminhada'],
+    ['Trilha / caminhada em terreno', 6.0, 'Corrida e caminhada'],
+    // ciclismo
+    ['Ciclismo leve (16–19 km/h)', 6.8, 'Ciclismo'],
+    ['Ciclismo moderado (19–22 km/h)', 8.0, 'Ciclismo'],
+    ['Ciclismo intenso (22–25 km/h)', 10.0, 'Ciclismo'],
+    ['Mountain bike', 8.5, 'Ciclismo'],
+    // quadra e raquete
+    ['Padel', 7.0, 'Quadra e raquete'],
+    ['Beach tennis', 6.0, 'Quadra e raquete'],
+    ['Tênis (simples)', 8.0, 'Quadra e raquete'],
+    ['Tênis (duplas)', 6.0, 'Quadra e raquete'],
+    ['Futebol (treino)', 7.0, 'Quadra e raquete'],
+    ['Futebol (jogo)', 10.0, 'Quadra e raquete'],
+    ['Futsal', 8.0, 'Quadra e raquete'],
+    ['Vôlei (recreativo)', 3.0, 'Quadra e raquete'],
+    ['Vôlei de quadra (jogo)', 6.0, 'Quadra e raquete'],
+    ['Vôlei de praia', 8.0, 'Quadra e raquete'],
+    ['Basquete (treino)', 6.5, 'Quadra e raquete'],
+    ['Basquete (jogo)', 8.0, 'Quadra e raquete'],
+    ['Handebol', 8.0, 'Quadra e raquete'],
+    // lutas
+    ['Arte marcial (ritmo moderado)', 5.3, 'Lutas e artes marciais'],
+    ['Arte marcial (ritmo intenso)', 10.3, 'Lutas e artes marciais'],
+    ['Muay thai / kickboxing', 10.3, 'Lutas e artes marciais'],
+    ['Jiu-jítsu / luta de solo', 10.3, 'Lutas e artes marciais'],
+    ['Boxe (saco e aparelhos)', 5.5, 'Lutas e artes marciais'],
+    // água
+    ['Natação moderada', 7.0, 'Água'],
+    ['Natação intensa', 9.8, 'Água'],
+    ['Hidroginástica', 5.5, 'Água'],
+    ['Surf', 3.0, 'Água'],
+    // outras
+    ['Escalada / boulder', 8.0, 'Outras'],
+    ['Patinação / skate', 7.0, 'Outras'],
   ];
+  /** Grupos na ordem em que aparecem na lista. */
+  const ACTIVITY_GROUPS = ACTIVITIES.reduce((a, [, , g]) => (a.includes(g) ? a : a.concat(g)), []);
+  /** MET da atividade conhecida pelo rótulo exato, ou null. */
+  const metFor = (label) => { const hit = ACTIVITIES.find(([l]) => l === label); return hit ? hit[1] : null; };
 
   const LIMITS = { exercises: 12 };
   const r0 = (x) => Math.round(x);
@@ -2120,11 +2181,13 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const ex = (inp.exercises || []).map((e) => ({ ...e, kcal: sessionKcal(e, inp.weight) }));
     const weekly = ex.reduce((s, e) => s + e.kcal * e.perWeek, 0);
     const sessions = ex.reduce((s, e) => s + +e.perWeek, 0);
+    const weeklyMin = ex.reduce((s, e) => s + (+e.minutes || 0) * (+e.perWeek || 0), 0);
     const trainDays = Math.min(7, Math.max(weekly > 0 ? 1 : 0, Math.round(+inp.trainDays || Math.min(7, sessions))));
     const adjust = +inp.adjust || 0;
     const avg = base + weekly / 7, train = trainDays ? base + weekly / trainDays : null;
     const out = {
-      bmr: r0(b), base: r0(base), exerciseWeekly: r0(weekly), exerciseDaily: r0(weekly / 7), trainDays,
+      bmr: r0(b), base: r0(base), exerciseWeekly: r0(weekly), exerciseDaily: r0(weekly / 7), trainDays, sessions,
+      minutesWeekly: r0(weeklyMin), minutesDaily: r0(weeklyMin / 7), minutesPerTrainDay: trainDays ? r0(weeklyMin / trainDays) : 0,
       tee: r0(avg), teeTrain: train == null ? null : r0(train), teeRest: r0(base),
       target: r0(avg + adjust), targetTrain: train == null ? null : r0(train + adjust), targetRest: r0(base + adjust),
       exercises: ex.map((e) => ({ label: e.label, met: e.met, minutes: e.minutes, perWeek: e.perWeek, kcal: r0(e.kcal) })),
@@ -2164,7 +2227,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     return e;
   }
 
-  BT.energy = { EQUATIONS, EQUATION_ORDER, ACTIVITY, ACTIVITIES, LIMITS, missingFor, bmr, compareAll, sessionKcal, compute, availabilityLevel, validateEnergy };
+  BT.energy = { EQUATIONS, EQUATION_ORDER, ACTIVITY, ACTIVITIES, ACTIVITY_GROUPS, LIMITS, metFor, missingFor, bmr, compareAll, sessionKcal, compute, availabilityLevel, validateEnergy };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -2675,35 +2738,26 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
 </script>
   <script>
-/* domain/training.js */
-/* BodyTrack · domínio · treinos do dia, carboidrato conforme o treino e hidratação
-   - Treino registrado no dia: atividade (MET do Compêndio), duração e percepção de esforço (PSE 0–10).
-     Gasto pelo MET líquido (mesma conta do cálculo de energia) e carga pela PSE da sessão (PSE × min).
-   - Carboidrato do dia pela carga (faixas do consenso de nutrição esportiva: ACSM, Academy of Nutrition
-     and Dietetics e Dietitians of Canada, 2016; Burke et al., 2011), com o "semáforo" leve, moderado e intenso.
+/* domain/fueling.js */
+/* BodyTrack · domínio · carboidrato conforme a carga de treino estimada e hidratação
+   O portal não registra nem prescreve treinos (isso fica para a integração com o Google Health,
+   no roteiro futuro): a carga vem da ESTIMATIVA do cálculo de necessidades energéticas
+   (atividades da semana, com MET, duração e frequência) ou do tipo de dia do plano alimentar.
+   - Carboidrato do dia pela carga (faixas do consenso de nutrição esportiva: ACSM, Academy of
+     Nutrition and Dietetics e Dietitians of Canada, 2016; Burke et al., 2011), com o "semáforo".
    - Carboidrato antes, durante e depois da sessão (mesmas fontes; durante, conforme a duração).
-   - Hidratação: taxa de sudorese (peso antes e depois, líquido ingerido e urina) e reposição pós-treino
-     (125–150% do peso perdido); água do dia com meta (35 mL/kg + o suor estimado dos treinos).
+   - Hidratação: taxa de sudorese (peso antes e depois, líquido ingerido e urina) medida em um
+     teste do dia, reposição pós-treino (125–150% do peso perdido) e meta de água do dia
+     (35 mL/kg + o suor estimado do tempo de treino).
    Sem DOM: roda no navegador e no Node. */
 (function (root) {
   'use strict';
   const BT = root.BT;
 
-  const LIMITS = { workouts: 6, waterMl: 15000 };
-  /** PSE (escala CR-10 de Borg modificada, Foster). */
-  const RPE = [[0, 'Repouso'], [1, 'Muito, muito leve'], [2, 'Leve'], [3, 'Moderado'], [4, 'Um pouco difícil'], [5, 'Difícil'], [6, 'Difícil +'], [7, 'Muito difícil'], [8, 'Muito difícil +'], [9, 'Quase máximo'], [10, 'Máximo']];
+  const LIMITS = { waterMl: 15000 };
   const r0 = (x) => Math.round(x);
   const r1 = (x) => Math.round(x * 10) / 10;
   const r2 = (x) => Math.round(x * 100) / 100;
-
-  /** Intensidade da sessão: pela PSE quando informada (≤ 4 leve, 5–6 moderada, ≥ 7 alta); senão pelo MET (< 6, 6–9, > 9). */
-  function intensityOf(w) {
-    if (Number.isFinite(w.rpe)) return w.rpe <= 4 ? 'low' : w.rpe <= 6 ? 'moderate' : 'high';
-    return w.met < 6 ? 'low' : w.met <= 9 ? 'moderate' : 'high';
-  }
-  const INTENSITY_LABEL = { low: 'leve', moderate: 'moderada', high: 'alta' };
-  /** Carga interna da sessão (PSE × minutos, em unidades arbitrárias); null sem PSE. */
-  const sessionLoad = (w) => (Number.isFinite(w.rpe) ? r0(w.rpe * w.minutes) : null);
 
   /**
    * Faixas de carboidrato por dia (g/kg de peso).
@@ -2718,22 +2772,30 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   };
 
   /**
-   * Resumo do dia de treino.
-   * @param {Array<{label:string, met:number, minutes:number, rpe?:number}>} workouts
-   * @param {number|null} weight  kg (para o gasto)
+   * Nível do dia pela estimativa de treino: minutos por dia de treino e MET médio das atividades.
+   * Minutos curtos ou MET baixo ficam no nível leve; o profissional ajusta a prescrição.
+   * @param {number} minutes minutos por dia de treino  @param {number|null} met MET médio (opcional)
    */
-  function dayLoad(workouts, weight = null) {
-    const list = (workouts || []).filter((w) => w && w.minutes > 0);
-    const minutes = list.reduce((s, w) => s + +w.minutes, 0);
-    const hardMin = list.filter((w) => intensityOf(w) !== 'low').reduce((s, w) => s + +w.minutes, 0);
-    const loads = list.map(sessionLoad);
-    const load = loads.some((x) => x != null) ? loads.reduce((s, x) => s + (x || 0), 0) : null;
-    const kcal = weight > 0 ? r0(list.reduce((s, w) => s + BT.energy.sessionKcal(w, weight), 0)) : null;
-    let level = 'light';
-    if (hardMin >= 240) level = 'very_high';
-    else if (hardMin >= 75 || minutes >= 150) level = 'high';
-    else if (hardMin >= 40 || minutes >= 75) level = 'moderate';
-    return { count: list.length, minutes, hardMinutes: hardMin, load, kcal, level };
+  function levelForMinutes(minutes, met = null) {
+    const m = +minutes || 0;
+    if (!(m > 0)) return 'light';
+    // MET ≥ 6 = vigoroso (corrida, futebol, crossfit, spinning): a faixa sobe antes;
+    // MET < 4,5 = leve (caminhada, pilates, yoga): quase não muda a necessidade de carboidrato.
+    if (met != null && met > 0 && met < 4.5) return m >= 150 ? 'moderate' : 'light';
+    const hard = met == null || met >= 6;
+    if (m >= 240) return 'very_high';
+    if (m >= (hard ? 90 : 150)) return 'high';
+    if (m >= (hard ? 45 : 75)) return 'moderate';
+    return 'light';
+  }
+
+  /** Nível do dia a partir de um cálculo de necessidades energéticas salvo (BT.energy.compute). */
+  function levelForEnergy(result) {
+    if (!result || !(result.minutesWeekly > 0)) return null;
+    const ex = result.exercises || [];
+    const min = ex.reduce((s, e) => s + (+e.minutes || 0) * (+e.perWeek || 0), 0);
+    const met = min > 0 ? ex.reduce((s, e) => s + (+e.met || 0) * (+e.minutes || 0) * (+e.perWeek || 0), 0) / min : null;
+    return levelForMinutes(result.minutesPerTrainDay, met);
   }
 
   /** Meta de carboidrato do dia (g) pela faixa do nível e o peso. */
@@ -2744,7 +2806,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   /** Onde o carboidrato do dia ficou frente à faixa: low · ok · high. */
   const carbStatus = (grams, t) => (!(t && t.gLo) ? null : grams < t.gLo * 0.95 ? 'low' : grams > t.gHi * 1.05 ? 'high' : 'ok');
 
-  /** Nível do dia pelo tipo de dia do plano (quando não há treino registrado): segue o prato do atleta. */
+  /** Nível do dia pelo tipo de dia do plano (quando não há estimativa de treino): segue o prato do atleta. */
   function levelForDayType(dayType, carbGkg = null) {
     const plate = BT.plans.plateFor(dayType, carbGkg);
     return plate === 'easy' ? 'light' : plate === 'hard' ? 'high' : 'moderate';
@@ -2773,75 +2835,68 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
   /* ---------------- hidratação ---------------- */
   /**
-   * Taxa de sudorese de um treino.
-   * @param {{preKg:number, postKg:number, fluidMl?:number, urineMl?:number}} s  @param {number} minutes
-   * @returns {{lossKg:number, lossPct:number, sweatL:number, rateLh:number, replaceL:[number,number], level:string}|null}
+   * Taxa de sudorese de um teste (registrado no dia, não em um treino prescrito).
+   * @param {{minutes:number, preKg:number, postKg:number, fluidMl?:number, urineMl?:number}} s
+   * @returns {{minutes:number, lossKg:number, lossPct:number, sweatL:number, rateLh:number, replaceL:[number,number], level:string}|null}
    */
-  function sweatRate(s, minutes) {
-    if (!s || !(s.preKg > 0) || !(s.postKg > 0) || !(minutes > 0)) return null;
+  function sweatRate(s) {
+    if (!s || !(s.preKg > 0) || !(s.postKg > 0) || !(s.minutes > 0)) return null;
     const loss = s.preKg - s.postKg, sweatL = loss + (+s.fluidMl || 0) / 1000 - (+s.urineMl || 0) / 1000;
     if (!(sweatL > 0)) return null;
     const lossPct = (loss / s.preKg) * 100;
     return {
-      lossKg: r2(loss), lossPct: r1(lossPct), sweatL: r2(sweatL), rateLh: r2(sweatL / (minutes / 60)),
+      minutes: +s.minutes, lossKg: r2(loss), lossPct: r1(lossPct), sweatL: r2(sweatL), rateLh: r2(sweatL / (s.minutes / 60)),
       replaceL: loss > 0 ? [r1(loss * 1.25), r1(loss * 1.5)] : [0, 0],
       level: lossPct >= 2 ? 'high' : lossPct >= 1 ? 'moderate' : 'low',
     };
   }
   const SWEAT_LEVEL = { low: { label: 'Perda < 1% do peso', tone: 'good' }, moderate: { label: 'Perda de 1 a 2%', tone: 'warn' }, high: { label: 'Perda ≥ 2%: hidratar mais durante', tone: 'crit' } };
 
-  /** Última taxa de sudorese medida (L/h) em uma lista de registros do dia (mais recente primeiro). */
-  function latestSweat(days) {
-    const list = (days || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-    for (const d of list) for (const w of d.workouts || []) {
-      const s = sweatRate(w.sweat, w.minutes);
-      if (s) return { ...s, date: d.date, label: w.label };
-    }
-    return null;
-  }
+  /** Todos os testes de sudorese dos registros do dia, do mais recente para o mais antigo. */
+  const sweatTests = (days) => (days || []).filter((d) => d && d.sweat).map((d) => ({ date: d.date, test: d.sweat, ...sweatRate(d.sweat) })).filter((x) => x.rateLh).sort((a, b) => b.date.localeCompare(a.date));
+  /** Última taxa de sudorese medida (L/h). */
+  const latestSweat = (days) => sweatTests(days)[0] || null;
 
-  /** Meta de água do dia (mL): 35 mL/kg + o suor estimado dos treinos (taxa medida ou 0,5 L/h). */
-  function waterTarget(weight, workouts, rateLh = null) {
+  /**
+   * Meta de água do dia (mL): 35 mL/kg + o suor estimado do tempo de treino.
+   * @param {number} weight kg  @param {number} trainMinutes minutos de treino do dia (estimados)
+   * @param {number|null} rateLh taxa de sudorese medida; sem teste, estima 0,5 L/h
+   */
+  function waterTarget(weight, trainMinutes, rateLh = null) {
     if (!(weight > 0)) return null;
-    const base = 35 * weight, min = (workouts || []).reduce((s, w) => s + (+w.minutes || 0), 0);
+    const base = 35 * weight, min = Math.max(0, +trainMinutes || 0);
     const extra = (min / 60) * (rateLh > 0 ? rateLh : 0.5) * 1000;
-    return { base: Math.round(base / 50) * 50, extra: Math.round(extra / 50) * 50, total: Math.round((base + extra) / 50) * 50, measured: rateLh > 0 };
+    return { base: Math.round(base / 50) * 50, extra: Math.round(extra / 50) * 50, total: Math.round((base + extra) / 50) * 50, measured: rateLh > 0, minutes: min };
   }
 
   /* ---------------- validação (parte do registro do dia) ---------------- */
-  function validateWorkouts(list, waterMl) {
+  /** Água do dia e teste de sudorese do dia. */
+  function validateDayFueling(day) {
     const e = [], E = (field, message) => e.push({ field, message });
-    const ws = list || [];
-    if (ws.length > LIMITS.workouts) E('workouts', `Até ${LIMITS.workouts} treinos por dia`);
-    ws.forEach((w, k) => {
-      if (!String(w.label || '').trim() || String(w.label).length > 60) E(`workouts.${k}.label`, 'Nome da atividade com até 60 caracteres');
-      if (!(w.met >= 1 && w.met <= 25)) E(`workouts.${k}.met`, 'MET entre 1 e 25');
-      if (!(w.minutes > 0 && w.minutes <= 600)) E(`workouts.${k}.minutes`, 'Duração entre 1 e 600 min');
-      if (w.rpe != null && !(Number.isInteger(w.rpe) && w.rpe >= 0 && w.rpe <= 10)) E(`workouts.${k}.rpe`, 'Esforço (PSE) entre 0 e 10');
-      if (w.time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(w.time)) E(`workouts.${k}.time`, 'Horário inválido');
-      const s = w.sweat;
-      if (s) {
-        if (!(s.preKg >= 20 && s.preKg <= 400) || !(s.postKg >= 20 && s.postKg <= 400)) E(`workouts.${k}.sweat`, 'Peso antes e depois entre 20 e 400 kg');
-        else if (Math.abs(s.preKg - s.postKg) / s.preKg > 0.08) E(`workouts.${k}.sweat`, 'Diferença de peso acima de 8%: confira as pesagens');
-        if (s.fluidMl != null && !(s.fluidMl >= 0 && s.fluidMl <= 10000)) E(`workouts.${k}.sweat`, 'Líquido ingerido entre 0 e 10 000 mL');
-        if (s.urineMl != null && !(s.urineMl >= 0 && s.urineMl <= 5000)) E(`workouts.${k}.sweat`, 'Urina entre 0 e 5 000 mL');
-      }
-    });
-    if (waterMl != null && !(waterMl >= 0 && waterMl <= LIMITS.waterMl)) E('waterMl', 'Água do dia entre 0 e 15 000 mL');
+    const s = day.sweat;
+    if (s) {
+      if (s.label != null && String(s.label).length > 60) E('sweat.label', 'Atividade do teste com até 60 caracteres');
+      if (!(s.minutes > 0 && s.minutes <= 600)) E('sweat.minutes', 'Duração entre 1 e 600 min');
+      if (!(s.preKg >= 20 && s.preKg <= 400) || !(s.postKg >= 20 && s.postKg <= 400)) E('sweat.preKg', 'Peso antes e depois entre 20 e 400 kg');
+      else if (Math.abs(s.preKg - s.postKg) / s.preKg > 0.08) E('sweat.preKg', 'Diferença de peso acima de 8%: confira as pesagens');
+      if (s.fluidMl != null && !(s.fluidMl >= 0 && s.fluidMl <= 10000)) E('sweat.fluidMl', 'Líquido ingerido entre 0 e 10 000 mL');
+      if (s.urineMl != null && !(s.urineMl >= 0 && s.urineMl <= 5000)) E('sweat.urineMl', 'Urina entre 0 e 5 000 mL');
+    }
+    if (day.waterMl != null && !(day.waterMl >= 0 && day.waterMl <= LIMITS.waterMl)) E('waterMl', 'Água do dia entre 0 e 15 000 mL');
     return e;
   }
 
-  BT.training = { LIMITS, RPE, INTENSITY_LABEL, CARB_LEVELS, SWEAT_LEVEL, intensityOf, sessionLoad, dayLoad, carbTarget, carbStatus, levelForDayType, fueling, sweatRate, latestSweat, waterTarget, validateWorkouts };
+  BT.fueling = { LIMITS, CARB_LEVELS, SWEAT_LEVEL, levelForMinutes, levelForEnergy, carbTarget, carbStatus, levelForDayType, fueling, sweatRate, sweatTests, latestSweat, waterTarget, validateDayFueling };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
   <script>
 /* domain/sport.js */
 /* BodyTrack · domínio · nutrição esportiva (perfil de atleta)
-   O perfil tem um tipo: "athlete" (nutrição esportiva: modalidade e temporada, treinos e carga,
-   carboidrato conforme o treino, hidratação, provas, comissão técnica, perfil ISAK) ou "general"
-   (dieta e saúde, sem as ferramentas de rendimento). Perfis antigos, sem tipo, continuam como atleta
-   para nada sumir. Aqui: o tipo, a carga semanal, a relação aguda:crônica e as provas salvas. Sem DOM. */
+   O perfil tem um tipo: "athlete" (nutrição esportiva: modalidade e temporada, carboidrato conforme a
+   carga estimada, hidratação, provas, comissão técnica, perfil ISAK) ou "general" (dieta e saúde, sem
+   as ferramentas de rendimento). Perfis antigos, sem tipo, continuam como atleta para nada sumir.
+   O portal não registra nem prescreve treinos. Aqui: o tipo e as provas salvas. Sem DOM. */
 (function (root) {
   'use strict';
   const BT = root.BT;
@@ -2849,38 +2904,10 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
   const KINDS = [['athlete', 'Atleta'], ['general', 'Geral']];
   const KIND_LABEL = Object.fromEntries(KINDS);
-  const KIND_HINT = { athlete: 'Nutrição esportiva: modalidade e temporada, treinos e carga, carboidrato conforme o treino, hidratação, provas, comissão técnica e perfil ISAK.', general: 'Dieta e saúde: avaliação corporal, plano alimentar, prontuário e diário, sem as ferramentas de rendimento.' };
+  const KIND_HINT = { athlete: 'Nutrição esportiva: modalidade e temporada, carboidrato conforme a carga estimada, hidratação e sudorese, provas, comissão técnica e perfil ISAK.', general: 'Dieta e saúde: avaliação corporal, plano alimentar, prontuário e diário, sem as ferramentas de rendimento.' };
   /** Tipo do perfil; sem tipo (perfis anteriores à 11.4) = atleta. */
   const kindOf = (p) => (p && p.kind === 'general' ? 'general' : 'athlete');
   const isAthlete = (p) => !!p && kindOf(p) === 'athlete';
-
-  const shift = (iso, d) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); };
-  const workoutsIn = (days, from, to) => (days || []).filter((d) => d.date >= from && d.date <= to).flatMap((d) => (d.workouts || []).map((w) => ({ ...w, date: d.date })));
-
-  /**
-   * Carga por semana (7 dias terminando em endDate, de trás para a frente).
-   * load = Σ PSE × minutos (sessões sem PSE contam só nos minutos).
-   */
-  function weeklyLoad(days, endDate, weeks = 4) {
-    const out = [];
-    for (let i = weeks - 1; i >= 0; i--) {
-      const end = shift(endDate, -7 * i), start = shift(end, -6), ws = workoutsIn(days, start, end);
-      out.push({ start, end, sessions: ws.length, minutes: ws.reduce((s, w) => s + +w.minutes, 0), load: ws.reduce((s, w) => s + (Number.isFinite(w.rpe) ? w.rpe * w.minutes : 0), 0), withRpe: ws.filter((w) => Number.isFinite(w.rpe)).length });
-    }
-    return out;
-  }
-  /**
-   * Relação entre a carga aguda (7 dias) e a crônica (média semanal de 28 dias).
-   * Indicador de tendência, não de risco individual: só aparece com 3 semanas ou mais de registros.
-   */
-  function acwr(days, date) {
-    const w = weeklyLoad(days, date, 4), withData = w.filter((x) => x.load > 0).length;
-    const acute = w[3].load, chronic = w.reduce((s, x) => s + x.load, 0) / 4;
-    if (withData < 3 || !(chronic > 0)) return { acute, chronic, ratio: null, zone: null, weeks: withData };
-    const ratio = Math.round((acute / chronic) * 100) / 100;
-    return { acute, chronic: Math.round(chronic), ratio, zone: ratio < 0.8 ? 'low' : ratio <= 1.3 ? 'ok' : ratio <= 1.5 ? 'high' : 'spike', weeks: withData };
-  }
-  const ACWR_ZONE = { low: ['Carga abaixo do habitual', 'neutral'], ok: ['Carga dentro do habitual', 'good'], high: ['Carga acima do habitual', 'warn'], spike: ['Aumento brusco de carga', 'crit'] };
 
   /** Prova salva (registro do perfil): o plano é gerado com o peso e a sudorese do dia em que se imprime. */
   function validateRaceRecord(r, profile) {
@@ -2897,7 +2924,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     return e;
   }
 
-  BT.sport = { KINDS, KIND_LABEL, KIND_HINT, ACWR_ZONE, kindOf, isAthlete, weeklyLoad, acwr, validateRaceRecord };
+  BT.sport = { KINDS, KIND_LABEL, KIND_HINT, kindOf, isAthlete, validateRaceRecord };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -3422,7 +3449,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const pg = protein / w;
     if (pg < pRef.lo || pg > pRef.hi) out.warnings.push({ level: 'warn', text: `Proteína em ${n1(pg)} g/kg, ${pg < pRef.lo ? 'abaixo' : 'acima'} da faixa de ${n1(pRef.lo)} a ${n1(pRef.hi)} g/kg para esta ênfase${pg > pRef.hi ? ': sobra menos energia para o carboidrato e a gordura' : ''}.` });
     if (fat <= fatFloor + 1) out.warnings.push({ level: 'warn', text: `Lipídeo no piso de segurança (${r0(fatFloor)} g): o restante da energia foi todo para o carboidrato. Reduza o carboidrato para dar folga à gordura.` });
-    if (i.carbRange && carb / w < i.carbRange.lo * 0.95) out.warnings.push({ level: 'warn', text: `Carboidrato em ${n1(carb / w)} g/kg, abaixo dos ${n1(i.carbRange.lo)} a ${n1(i.carbRange.hi)} g/kg que a carga de treino do dia pede.` });
+    if (i.carbRange && carb / w < i.carbRange.lo * 0.95) out.warnings.push({ level: 'warn', text: `Carboidrato em ${n1(carb / w)} g/kg, abaixo dos ${n1(i.carbRange.lo)} a ${n1(i.carbRange.hi)} g/kg que a carga de treino estimada pede.` });
     // o carboidrato pedido pode não caber na energia depois da proteína e do piso de lipídeo
     if (i.carbGkg > 0 && carb / w < +i.carbGkg * 0.95) out.warnings.push({ level: 'warn', text: `Não cabem ${n1(+i.carbGkg)} g/kg de carboidrato em ${r0(kcal)} kcal com esta proteína: o resultado foi ${n1(carb / w)} g/kg. Aumente a energia ou reduza a proteína.` });
     if (Math.abs(out.gap) > Math.max(25, kcal * 0.02)) out.warnings.push({ level: 'warn', text: `A soma dos macros dá ${out.energy} kcal, ${out.gap > 0 ? 'acima' : 'abaixo'} da meta de ${r0(kcal)} kcal.` });
@@ -5169,16 +5196,12 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       o.exercises = ((i && i.exercises) || []).map((x) => ({ label: clean(x.label, 60), met: +x.met, minutes: +x.minutes, perWeek: +x.perWeek }));
       return o;
     }
-    /** Treino do dia: atividade, MET, duração, PSE e, opcionalmente, o teste de sudorese. */
-    function cleanWorkout(w) {
-      const o = { id: w.id || core.uuid(), label: clean(w.label, 60), met: +w.met, minutes: +w.minutes };
-      const rpe = optNum(w.rpe);
-      if (rpe != null) o.rpe = rpe;
-      if (w.time) o.time = String(w.time);
-      if (w.sweat && optNum(w.sweat.preKg) != null && optNum(w.sweat.postKg) != null) {
-        o.sweat = { preKg: +w.sweat.preKg, postKg: +w.sweat.postKg };
-        for (const k of ['fluidMl', 'urineMl']) { const n = optNum(w.sweat[k]); if (n != null && n > 0) o.sweat[k] = n; }
-      }
+    /** Teste de sudorese do dia: duração, peso antes e depois, líquido ingerido e urina. */
+    function cleanSweat(s) {
+      if (!s || optNum(s.preKg) == null || optNum(s.postKg) == null || !(optNum(s.minutes) > 0)) return null;
+      const o = { minutes: Math.round(+s.minutes), preKg: +s.preKg, postKg: +s.postKg };
+      if (clean(s.label, 60)) o.label = clean(s.label, 60);
+      for (const k of ['fluidMl', 'urineMl']) { const n = optNum(s[k]); if (n != null && n > 0) o[k] = n; }
       return o;
     }
     const NORMALIZE = {
@@ -5188,7 +5211,8 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         const o = { id: d.id, profileId: d.profileId, date: d.date, schemaVersion: core.SCHEMA_VERSION };
         if (d.dayType) o.dayType = String(d.dayType);
         if (clean(d.note, 500)) o.note = clean(d.note, 500);
-        if (Array.isArray(d.workouts) && d.workouts.length) o.workouts = d.workouts.map(cleanWorkout);
+        const sweat = cleanSweat(d.sweat);
+        if (sweat) o.sweat = sweat;
         if (d.waterMl != null && d.waterMl !== '' && Number.isFinite(+d.waterMl) && +d.waterMl > 0) o.waterMl = Math.round(+d.waterMl);
         return o;
       },
@@ -5236,9 +5260,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         return o;
       },
     };
-    const VALIDATE = { weights: validation.validateWeight, goals: validation.validateGoal, days: (r, p, ex) => [...validation.validateDay(r, p, ex), ...(BT.training ? BT.training.validateWorkouts(r.workouts, r.waterMl) : [])], anamneses: (...a) => BT.clinical.validateAnamnesis(...a), exams: (...a) => BT.clinical.validateExam(...a), supplements: (...a) => BT.clinical.validateSupplement(...a), energy: (...a) => BT.energy.validateEnergy(...a), races: (r, p) => BT.sport.validateRaceRecord(r, p), protocols: (r, p) => BT.pharma.validateProtocol(r, p) };
+    const VALIDATE = { weights: validation.validateWeight, goals: validation.validateGoal, days: (r, p, ex) => [...validation.validateDay(r, p, ex), ...(BT.fueling ? BT.fueling.validateDayFueling(r) : [])], anamneses: (...a) => BT.clinical.validateAnamnesis(...a), exams: (...a) => BT.clinical.validateExam(...a), supplements: (...a) => BT.clinical.validateSupplement(...a), energy: (...a) => BT.energy.validateEnergy(...a), races: (r, p) => BT.sport.validateRaceRecord(r, p), protocols: (r, p) => BT.pharma.validateProtocol(r, p) };
     const LABEL = {
-      weights: (r) => `${r.date} · ${r.weight} kg`, goals: (r) => `${r.metric} → ${r.target} até ${r.targetDate}`, days: (r) => `${r.date}${r.dayType ? ' · ' + r.dayType : ''}${r.workouts ? ` · ${r.workouts.length} treino(s)` : ''}${r.waterMl ? ` · água ${r.waterMl} mL` : ''}`,
+      weights: (r) => `${r.date} · ${r.weight} kg`, goals: (r) => `${r.metric} → ${r.target} até ${r.targetDate}`, days: (r) => `${r.date}${r.dayType ? ' · ' + r.dayType : ''}${r.sweat ? ' · teste de sudorese' : ''}${r.waterMl ? ` · água ${r.waterMl} mL` : ''}`,
       anamneses: (r) => `${r.date} · ${Object.keys(r.answers || {}).length} respostas`, exams: (r) => `${r.date} · ${r.title} · ${(r.items || []).length} resultados`,
       supplements: (r) => `${r.name} · ${r.dose} · desde ${r.startDate}`, races: (r) => `${r.name}${r.date ? ' · ' + r.date : ''} · ${r.minutes} min`,
       energy: (r) => `${r.date} · ${r.inputs && r.inputs.equation} · ${r.result ? r.result.tee + ' kcal' : 'sem resultado'}`,
@@ -5277,7 +5301,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     days.patch = async (profileId, date, fields) => {
       const cur = await days.forDate(profileId, date);
       const next = { ...(cur || { profileId, date }), ...fields };
-      const empty = !next.dayType && !String(next.note || '').trim() && !(next.workouts && next.workouts.length) && !(next.waterMl > 0);
+      const empty = !next.dayType && !String(next.note || '').trim() && !next.sweat && !(next.waterMl > 0);
       if (empty) return cur ? days.remove(cur.id) : null;
       return days.save(next);
     };
@@ -5810,7 +5834,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   }
 
   /** Diário: cada refeição do dia segue a principal, uma substituição ou fica de fora (lanches). */
-  async function diaryFor(repo, p, plan, R, today, ndays, catalog, { partialToday = false, restOverride = null, training = null } = {}) {
+  async function diaryFor(repo, p, plan, R, today, ndays, catalog, { partialToday = false, restOverride = null, sweatOn = null } = {}) {
     const PL = BT.plans;
     for (let d = ndays - 1; d >= 0; d--) {
       const date = addDays(today, -d);
@@ -5828,36 +5852,12 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         const items = opt.items.map((y) => ({ foodRef: y.foodRef, grams: Math.max(1, Math.round(y.grams * factor)) }));
         await repo.meals.save({ profileId: p.id, date, type: m.type, time: m.time, items, note: big && m.type === 'lunch' ? 'Almoço de aniversário (fora do plano).' : '' }, { catalog });
       }
-      // treinos e água do dia (o de hoje ainda em andamento)
-      const workouts = training ? training(date, d, key, R) : [];
+      // água do dia (a de hoje ainda em andamento) e, em um dia, o teste de sudorese
       const water = Math.round((partialToday && d === 0 ? 900 : 1900 + R() * 900) / 50) * 50;
-      await repo.days.patch(p.id, date, { workouts: workouts.length ? workouts : undefined, waterMl: water });
+      const sweat = sweatOn === d ? { label: 'Corrida longa', minutes: 105, preKg: 60.9, postKg: 59.8, fluidMl: 500, urineMl: 0 } : undefined;
+      await repo.days.patch(p.id, date, { waterMl: water, ...(sweat ? { sweat } : {}) });
     }
   }
-  /** Marina: corrida às 6h; musculação ter e qui; longão no sábado. O primeiro longão da janela tem teste de sudorese. */
-  function marinaTraining() {
-    let tested = false;
-    return (date, d, key, R) => {
-      if (key !== 'train' || d === 0) return [];
-      const wd = BT.plans.weekdayOf(date), out = [], test = !tested && d >= 6;
-      if (wd === 6 || test) {
-        out.push({ label: 'Corrida a 10 km/h', met: 9.8, minutes: 105, rpe: 6, time: '06:00', ...(test ? { sweat: { preKg: 60.9, postKg: 59.8, fluidMl: 500, urineMl: 0 } } : {}) });
-        tested = tested || test;
-      } else out.push({ label: 'Corrida a 10 km/h', met: 9.8, minutes: Math.round(45 + R() * 15), rpe: 5 + Math.round(R()), time: '06:00' });
-      if (wd === 2 || wd === 4) out.push({ label: 'Musculação (treino de força)', met: 5, minutes: 50, rpe: 6, time: '19:00' });
-      return out;
-    };
-  }
-  /** Lucas: treino com bola todo dia útil; musculação seg e qua; jogo no sábado. */
-  function lucasTraining(date, d, key, R) {
-    const wd = BT.plans.weekdayOf(date), out = [];
-    if (wd === 0) return [];
-    if (wd === 6) return [{ label: 'Futebol (jogo)', met: 10, minutes: 95, rpe: 8, time: '10:00' }];
-    if (wd === 1 || wd === 3) out.push({ label: 'Musculação (treino de força)', met: 5, minutes: 60, rpe: 6, time: '08:00' });
-    if (d > 0) out.push({ label: 'Futebol (treino)', met: 7, minutes: 90, rpe: 6 + Math.round(R()), time: '16:00' });
-    return out;
-  }
-
   /** Prontuário: anamnese, cálculo de energia, exames e suplementos coerentes com a história do paciente. */
   async function clinicalFor(repo, p, P, rows, today, isMarina) {
     const at = (d) => addDays(today, -d);
@@ -5872,7 +5872,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       await repo.anamneses.save({ profileId: p.id, date: at(42), answers: { ...base, competition: at(-60), season: 'Período competitivo', sleepHours: 7, sleepQuality: 'Boa', currentSupplements: 'Vitamina D3 e creatina', complaints: 'Cansaço melhorou depois do ajuste do ferro' }, note: 'Retorno: prova-alvo marcada.' });
       const r = near(42);
       await repo.energy.save({ profileId: p.id, date: at(42), note: 'Base para o plano de performance.', inputs: { equation: 'cunningham', weight: r.weight, height: P.profile.height, age: age(42), sex: 'F', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.3, trainDays: 5, adjust: -250,
-        exercises: [{ label: 'Corrida a 10 km/h', met: 9.8, minutes: 55, perWeek: 4 }, { label: 'Musculação (treino de força)', met: 5, minutes: 50, perWeek: 2 }] } });
+        exercises: [{ label: 'Corrida a 10 km/h', met: 9.8, minutes: 55, perWeek: 4 }, { label: 'Musculação (esforço moderado)', met: 3.5, minutes: 50, perWeek: 2 }] } });
       await repo.exams.save({ profileId: p.id, date: at(150), kind: 'lab', title: 'Exames de rotina', lab: 'Laboratório da demonstração', items: [ref(12.4, 12, 16, 'g/dL', 'Hemoglobina'), ref(13, 15, 150, 'ng/mL', 'Ferritina'), ref(24, 30, 100, 'ng/mL', '25-OH vitamina D'), ref(86, 70, 99, 'mg/dL', 'Glicemia de jejum')] });
       await repo.exams.save({ profileId: p.id, date: at(50), kind: 'lab', title: 'Exames de controle', lab: 'Laboratório da demonstração', items: [ref(13.1, 12, 16, 'g/dL', 'Hemoglobina'), ref(34, 15, 150, 'ng/mL', 'Ferritina'), ref(36, 30, 100, 'ng/mL', '25-OH vitamina D')] });
       const b = near(7);
@@ -5887,7 +5887,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         preferences: 'Carnes, massas, ovos', aversions: 'Legumes cozidos', routine: 'Mora com os pais; almoça no clube', currentSupplements: 'Whey às vezes', usualWeight: 72, complaints: 'Pouco apetite no café da manhã' } });
       const r = near(45);
       await repo.energy.save({ profileId: p.id, date: at(45), note: 'Superávit moderado para ganho de massa magra.', inputs: { equation: 'cunningham', weight: r.weight, height: P.profile.height, age: age(45), sex: 'M', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.4, trainDays: 5, adjust: 300,
-        exercises: [{ label: 'Futebol (treino)', met: 7, minutes: 90, perWeek: 4 }, { label: 'Futebol (jogo)', met: 10, minutes: 90, perWeek: 1 }, { label: 'Musculação (treino de força)', met: 5, minutes: 60, perWeek: 2 }] } });
+        exercises: [{ label: 'Futebol (treino)', met: 7, minutes: 90, perWeek: 4 }, { label: 'Futebol (jogo)', met: 10, minutes: 90, perWeek: 1 }, { label: 'Musculação (esforço intenso)', met: 6, minutes: 60, perWeek: 2 }] } });
       await repo.exams.save({ profileId: p.id, date: at(80), kind: 'lab', title: 'Exames da pré-temporada', lab: 'Laboratório da demonstração', items: [ref(15.2, 13.5, 17.5, 'g/dL', 'Hemoglobina'), ref(420, null, 190, 'U/L', 'CK (creatinoquinase)'), ref(1.1, 0.7, 1.3, 'mg/dL', 'Creatinina'), ref(41, 30, 100, 'ng/mL', '25-OH vitamina D')], note: 'Coleta no dia seguinte ao jogo: CK elevada esperada.' });
       await repo.supplements.save({ profileId: p.id, name: 'Whey protein', dose: '1 scoop (30 g)', timing: 'pós-treino', purpose: 'completar a proteína do dia', brand: 'Marca demonstração', startDate: at(45) });
       await repo.supplements.save({ profileId: p.id, name: 'Creatina monoidratada', dose: '5 g', timing: 'qualquer horário, todos os dias', purpose: 'força e potência', startDate: at(45) });
@@ -5904,7 +5904,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       preferences: 'Frutas, frango, saladas', aversions: 'Fígado', routine: 'Almoça no trabalho; janta em casa', usualWeight: 70, complaints: 'Belisca à noite; cansaço à tarde' } });
     const r = rows[0];
     await repo.energy.save({ profileId: p.id, date: rows[0].date, note: 'Déficit moderado.', inputs: { equation: 'mifflin', weight: r.weight, height: P.profile.height, age: age(120), sex: 'F', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.3, trainDays: 3, adjust: -400,
-      exercises: [{ label: 'Caminhada rápida (6 km/h)', met: 4.3, minutes: 40, perWeek: 3 }] } });
+      exercises: [{ label: 'Caminhada rápida (6 km/h)', met: 5, minutes: 40, perWeek: 3 }] } });
     await repo.exams.save({ profileId: p.id, date: at(125), kind: 'lab', title: 'Exames de rotina', lab: 'Laboratório da demonstração', items: [ref(108, 70, 99, 'mg/dL', 'Glicemia de jejum'), ref(142, null, 130, 'mg/dL', 'Colesterol LDL'), ref(180, null, 150, 'mg/dL', 'Triglicerídeos'), ref(22, 30, 100, 'ng/mL', '25-OH vitamina D')] });
     await repo.exams.save({ profileId: p.id, date: at(20), kind: 'lab', title: 'Exames de controle', lab: 'Laboratório da demonstração', items: [ref(96, 70, 99, 'mg/dL', 'Glicemia de jejum'), ref(124, null, 130, 'mg/dL', 'Colesterol LDL'), ref(132, null, 150, 'mg/dL', 'Triglicerídeos'), ref(34, 30, 100, 'ng/mL', '25-OH vitamina D')] });
     await repo.supplements.save({ profileId: p.id, name: 'Vitamina D3', dose: '7.000 UI', timing: 'uma vez por semana, no almoço', purpose: 'correção da vitamina D', startDate: at(118) });
@@ -5941,7 +5941,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       await goalFor(repo, p, P, rows, today);
       const isMarina = P.key === 'marina', isCarla = P.key === 'carla';
       const plan = await repo.plans.save({ profileId: p.id, startDate: addDays(today, isMarina ? -42 : -45), endDate: null, ...(isMarina ? marinaPlan(whey) : isCarla ? carlaPlan() : lucasPlan(whey)) }, { catalog });
-      await diaryFor(repo, p, plan, R, today, isMarina ? 10 : isCarla ? 5 : 4, catalog, isMarina ? { partialToday: true, restOverride: 3, training: marinaTraining() } : isCarla ? {} : { training: lucasTraining });
+      await diaryFor(repo, p, plan, R, today, isMarina ? 10 : isCarla ? 5 : 4, catalog, isMarina ? { partialToday: true, restOverride: 3, sweatOn: 6 } : {});
       if (isCarla) await carlaClinical(repo, p, P, rows, today); else await clinicalFor(repo, p, P, rows, today, isMarina);
       if (isMarina) await repo.races.save({ profileId: p.id, name: 'Meia maratona (demonstração)', date: addDays(today, 60), kind: 'endurance', minutes: 115, hot: false, sodiumMgL: 900, note: 'Usar o gel já testado nos longões. Café 1 h antes da largada.' });
     }
@@ -8315,15 +8315,17 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
 </script>
   <script>
-/* ui/training-ui.js */
-/* BodyTrack · interface · treino do dia, carboidrato conforme o treino e água (no diário)
-   O treino feito no dia entra no gasto e na disponibilidade energética do dia, define o "semáforo"
-   do carboidrato (leve, moderado, intenso) e a orientação antes, durante e depois. O teste de
-   sudorese é opcional em cada treino e alimenta a meta de água e o plano de prova. */
+/* ui/hydration-ui.js */
+/* BodyTrack · interface · carboidrato conforme a carga estimada, gasto do dia e água (no diário)
+   O portal não registra treinos: a carga do dia vem da ESTIMATIVA do cálculo de necessidades
+   energéticas (Prontuário → Energia) ou, sem cálculo, do tipo de dia do plano alimentar. Daí saem o
+   "semáforo" do carboidrato (leve, moderado, intenso), a orientação antes/durante/depois, o gasto
+   estimado do dia e a meta de água. O teste de sudorese é um registro do dia e alimenta a meta de
+   água e o plano de prova. */
 (function (root) {
   'use strict';
   const BT = root.BT;
-  const { core, energy: E, training: T } = BT;
+  const { core, energy: E, fueling: F } = BT;
   const { $, $$, esc, fmt, df, ico, toast, openDrawer, closeDrawer, showErrors, num } = BT.ui;
   const L = (x) => fmt(x / 1000, 2).replace(/,?0+$/, ''); // mL → L com até 2 casas ("2,50" → "2,5")
 
@@ -8333,130 +8335,120 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const [days, energy] = await Promise.all([repo.days.listByProfile(pid), repo.energy.listByProfile(pid)]);
     const log = days.find((x) => x.date === date) || null;
     const er = energy.filter((x) => x.date <= date).at(-1) || null;
-    return { log, sweat: T.latestSweat(days.filter((x) => x.date <= date)), energy: er };
+    return { log, sweat: F.latestSweat(days.filter((x) => x.date <= date)), energy: er };
   }
 
-  /** Nível de carboidrato do dia: pelo treino registrado ou, sem treino, pelo tipo de dia do plano. */
+  /**
+   * Nível de carboidrato do dia: pela estimativa de treino do cálculo de energia ou, sem cálculo,
+   * pelo tipo de dia do plano alimentar.
+   */
   function levelOf(tr, plan, dayKey, weight) {
-    const ws = (tr.log && tr.log.workouts) || [];
-    if (ws.length) return { ...T.dayLoad(ws, weight), from: 'workouts' };
+    const res = tr.energy && tr.energy.result;
+    const lv = res ? F.levelForEnergy(res) : null;
+    if (lv) return { level: lv, from: 'energy', energy: tr.energy };
     const dt = plan && dayKey ? BT.plans.dayTypeOf(plan, dayKey) : null;
     if (dt) {
       const carb = (dt.targets && dt.targets.carbohydrate_g) || (plan.targets && plan.targets.carbohydrate_g);
-      return { level: T.levelForDayType(dt, carb && weight ? carb / weight : null), from: 'daytype', dayType: dt };
+      return { level: F.levelForDayType(dt, carb && weight ? carb / weight : null), from: 'daytype', dayType: dt };
     }
     return { level: 'light', from: 'none' };
   }
 
-  const badge = (level) => { const C = T.CARB_LEVELS[level]; return `<span class="badge ${C.tone} sem-badge"><i class="sem ${C.tone}"></i>${C.label}</span>`; };
+  const badge = (level) => { const C = F.CARB_LEVELS[level]; return `<span class="badge ${C.tone} sem-badge"><i class="sem ${C.tone}"></i>${C.label}</span>`; };
+
+  /** Gasto estimado do dia pelo cálculo de energia e pelo tipo de dia do plano. */
+  function dayExpenditure(tr, plan, dayKey) {
+    const r = tr.energy && tr.energy.result;
+    if (!r) return null;
+    const rest = dayKey === 'rest', train = dayKey === 'train';
+    const kcal = rest ? r.teeRest : train && r.teeTrain != null ? r.teeTrain : r.tee;
+    return { kcal, kind: rest ? 'descanso' : train && r.teeTrain != null ? 'treino' : 'média da semana', date: tr.energy.date, exercise: r.exerciseDaily, minutes: r.minutesDaily || 0 };
+  }
 
   /**
    * Cartão do diário.
-   * @param {{tr:any, plan:any, dayKey:string|null, weight:number|null, lean:number|null, tot:any, date:string}} o
+   * @param {{tr:any, plan:any, dayKey:string|null, weight:number|null, lean:number|null, tot:any, date:string, athlete?:boolean}} o
    */
   function card(o) {
     const { tr, plan, dayKey, weight, lean, tot, date } = o;
-    const ws = (tr.log && tr.log.workouts) || [];
-    const lv = levelOf(tr, plan, dayKey, weight), ct = T.carbTarget(lv.level, weight), C = T.CARB_LEVELS[lv.level];
-    const carbs = tot.carbohydrate_g.value, st = T.carbStatus(carbs, ct);
-    const dl = T.dayLoad(ws, weight);
-    const main = ws.slice().sort((a, b) => b.minutes - a.minutes)[0];
-    const fu = main ? T.fueling(main.minutes, weight, { hoursToNext: ws.length > 1 ? 6 : null }) : null;
-    // gasto do dia: TMB × fator da rotina (do cálculo de energia) + o treino feito
-    // hoje sem treino registrado ainda não diz nada sobre o gasto do dia
-    const isToday = date === core.todayISO(), known = ws.length > 0 || !isToday;
-    const base = tr.energy && tr.energy.result ? tr.energy.result.base : null;
-    const tee = known && base != null && dl.kcal != null ? base + dl.kcal : null;
-    const ea = known && lean > 0 && tot.energy_kcal.value > 0 && dl.kcal != null ? Math.round(((tot.energy_kcal.value - dl.kcal) / lean) * 10) / 10 : null;
+    const athlete = o.athlete !== false;
+    const lv = levelOf(tr, plan, dayKey, weight), ct = F.carbTarget(lv.level, weight), C = F.CARB_LEVELS[lv.level];
+    const carbs = tot.carbohydrate_g.value, st = F.carbStatus(carbs, ct);
+    const ex = dayExpenditure(tr, plan, dayKey);
+    const isToday = date === core.todayISO();
+    const ea = ex && lean > 0 && tot.energy_kcal.value > 0 ? Math.round(((tot.energy_kcal.value - ex.exercise) / lean) * 10) / 10 : null;
     const eaLv = E.availabilityLevel(ea), EA_TXT = { low: ['Baixa (< 30)', 'crit'], reduced: ['Reduzida (30–45)', 'warn'], adequate: ['Adequada (≥ 45)', 'good'] };
-    const water = (tr.log && tr.log.waterMl) || 0, wt = T.waterTarget(weight, ws, tr.sweat && tr.sweat.rateLh);
-    const wRow = (w) => {
-      const s = T.sweatRate(w.sweat, w.minutes), S = s && T.SWEAT_LEVEL[s.level];
-      return `<div class="wk-row"><div class="wk-main"><b>${w.time ? `<span class="mtime">${esc(w.time)}</span>` : ''}${esc(w.label)}</b><span class="muted">${fmt(w.minutes, 0)} min · ${T.INTENSITY_LABEL[T.intensityOf(w)]}${Number.isFinite(w.rpe) ? ` · PSE ${w.rpe} · carga ${fmt(T.sessionLoad(w), 0)}` : ''}${weight ? ` · ≈ ${fmt(E.sessionKcal(w, weight), 0)} kcal` : ''}</span>
-        ${s ? `<span class="wk-sweat">${ico('drop', 13)} Sudorese ${fmt(s.rateLh, 2)} L/h · perdeu ${fmt(s.lossKg, 1)} kg (${fmt(s.lossPct, 1)}%) <span class="badge ${S.tone}">${S.label}</span><br><span class="muted">Repor ${fmt(s.replaceL[0], 1)} a ${fmt(s.replaceL[1], 1)} L nas próximas horas, com sódio.</span></span>` : ''}</div>
-        <div class="row-acts"><button class="btn btn-ghost btn-icon btn-sm" data-act="wk-edit" data-id="${esc(w.id)}" aria-label="Editar treino" title="Editar">${ico('edit', 15)}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="wk-rm" data-id="${esc(w.id)}" aria-label="Excluir treino" title="Excluir">${ico('x', 15)}</button></div></div>`;
-    };
-    const waterBox = `<div class="water${o.athlete === false ? ' water-only' : ''}"><div class="wa-h">${ico('drop', 16)}<b>Água</b><span class="num">${water ? L(water) : '0'}${wt ? ` / ${L(wt.total)}` : ''} L</span><span class="spacer"></span><button class="btn btn-sm" data-act="water-add" data-ml="250">+250 mL</button><button class="btn btn-sm" data-act="water-add" data-ml="500">+500 mL</button>${water ? `<button class="btn btn-ghost btn-icon btn-sm" data-act="water-add" data-ml="-250" aria-label="Tirar 250 mL" title="Tirar 250 mL">−</button>` : ''}</div>
-        ${wt ? `<div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(water / wt.total, 1) * 100)}" aria-label="Água: ${fmt((water / wt.total) * 100, 0)}% da meta"><i style="width:${Math.min(water / wt.total, 1) * 100}%"></i></div><small class="muted">Meta: 35 mL/kg (${L(wt.base)} L)${wt.extra ? ` + suor dos treinos (${L(wt.extra)} L, ${wt.measured ? `taxa medida de ${fmt(tr.sweat.rateLh, 2)} L/h` : 'estimativa de 0,5 L/h'})` : ''}. Inclui água, sucos e outras bebidas.</small>` : '<small class="muted">Registre uma pesagem ou avaliação para calcular a meta.</small>'}
-        ${o.athlete !== false && tr.sweat && !ws.some((w) => w.sweat) ? `<small class="muted" style="display:block;margin-top:4px">Última taxa de sudorese: ${fmt(tr.sweat.rateLh, 2)} L/h (${esc(tr.sweat.label)}, ${df(tr.sweat.date)}).</small>` : ''}</div>`;
-    // perfil geral: só a água do dia (sem treino, carga, carboidrato por treino nem sudorese)
-    if (o.athlete === false) return `<div class="card">${waterBox}</div>`;
-    return `<div class="card train-card"><div class="card-h"><div><h2>Treino do dia ${badge(lv.level)}</h2><p>${ws.length ? `${dl.count} sessão(ões) · ${fmt(dl.minutes, 0)} min${dl.load != null ? ` · carga ${fmt(dl.load, 0)} (PSE × min)` : ''}${dl.kcal != null ? ` · ≈ ${fmt(dl.kcal, 0)} kcal` : ''}` : lv.from === 'daytype' ? `Sem treino registrado: semáforo pelo dia de ${esc(lv.dayType.label.toLowerCase())} do plano` : 'Sem treino registrado'}</p></div>${ws.length < T.LIMITS.workouts ? `<button class="btn btn-sm" data-act="wk-add">${ico('plus', 15)}Treino</button>` : ''}</div>
-      ${ws.length ? `<div class="wk-list">${ws.map(wRow).join('')}</div>` : ''}
-      <div class="carb-box ${C.tone}"><div class="cb-h"><b>Carboidrato conforme o treino</b><span>${fmt(ct.lo, 0)}–${fmt(ct.hi, 0)} g/kg${ct.gLo ? ` = <b>${fmt(ct.gLo, 0)}–${fmt(ct.gHi, 0)} g</b>` : ''}</span></div>
+    const test = (tr.log && tr.log.sweat && F.sweatRate(tr.log.sweat)) || null;
+    const water = (tr.log && tr.log.waterMl) || 0;
+    const wt = F.waterTarget(weight, test ? test.minutes : (ex && ex.minutes) || 0, tr.sweat && tr.sweat.rateLh);
+    const S = test && F.SWEAT_LEVEL[test.level];
+    const waterBox = `<div class="water${athlete ? '' : ' water-only'}"><div class="wa-h">${ico('drop', 16)}<b>Água</b><span class="num">${water ? L(water) : '0'}${wt ? ` / ${L(wt.total)}` : ''} L</span><span class="spacer"></span><button class="btn btn-sm" data-act="water-add" data-ml="250">+250 mL</button><button class="btn btn-sm" data-act="water-add" data-ml="500">+500 mL</button>${water ? `<button class="btn btn-ghost btn-icon btn-sm" data-act="water-add" data-ml="-250" aria-label="Tirar 250 mL" title="Tirar 250 mL">−</button>` : ''}</div>
+        ${wt ? `<div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(water / wt.total, 1) * 100)}" aria-label="Água: ${fmt((water / wt.total) * 100, 0)}% da meta"><i style="width:${Math.min(water / wt.total, 1) * 100}%"></i></div><small class="muted">Meta: 35 mL/kg (${L(wt.base)} L)${wt.extra ? ` + suor de ${fmt(wt.minutes, 0)} min de treino (${L(wt.extra)} L, ${wt.measured ? `taxa medida de ${fmt(tr.sweat.rateLh, 2)} L/h` : 'estimativa de 0,5 L/h'})` : ''}. Inclui água, sucos e outras bebidas.</small>` : '<small class="muted">Registre uma pesagem ou avaliação para calcular a meta.</small>'}
+        ${athlete && tr.sweat && !test ? `<small class="muted" style="display:block;margin-top:4px">Última taxa de sudorese: ${fmt(tr.sweat.rateLh, 2)} L/h (${df(tr.sweat.date)}).</small>` : ''}</div>`;
+    // perfil geral: só a água do dia (sem carboidrato por carga de treino nem sudorese)
+    if (!athlete) return `<div class="card">${waterBox}</div>`;
+    const fu = ex && ex.minutes > 0 ? F.fueling(ex.minutes, weight) : null;
+    const src = lv.from === 'energy' ? `Estimativa do cálculo de ${df(lv.energy.date)}` : lv.from === 'daytype' ? `Pelo dia de ${esc(lv.dayType.label.toLowerCase())} do plano` : 'Sem cálculo de energia nem plano';
+    return `<div class="card train-card"><div class="card-h"><div><h2>Carboidrato e hidratação ${badge(lv.level)}</h2><p>${src}${ex && ex.minutes ? ` · ≈ ${fmt(ex.minutes, 0)} min de treino por dia · ≈ ${fmt(ex.exercise, 0)} kcal` : ''}</p></div>
+        <div class="row" style="gap:6px"><button class="btn btn-sm" data-act="energy-go">${ico('trend', 15)}Energia</button><button class="btn btn-sm" data-act="sweat-new" data-date="${esc(date)}">${ico('drop', 15)}${test ? 'Editar teste' : 'Teste de suor'}</button></div></div>
+      <div class="carb-box ${C.tone}"><div class="cb-h"><b>Carboidrato conforme a carga</b><span>${fmt(ct.lo, 0)}–${fmt(ct.hi, 0)} g/kg${ct.gLo ? ` = <b>${fmt(ct.gLo, 0)}–${fmt(ct.gHi, 0)} g</b>` : ''}</span></div>
         <div class="muted" style="font-size:12px">${esc(C.text)}${ct.gLo ? ` · ${isToday ? 'até agora' : 'consumido'}: <b class="cb-${isToday && st === 'low' ? 'ok' : st}">${fmt(carbs, 0)} g</b> (${fmt(carbs / weight, 1)} g/kg)${st === 'low' && !isToday ? ', abaixo da faixa' : st === 'high' ? ', acima da faixa' : ''}` : ' · registre o peso para ver em gramas'}</div></div>
       ${fu ? `<div class="fuel"><div><span class="fu-k">Antes</span><span>${esc(fu.pre.text)}${fu.pre.gLo ? ` (${fmt(fu.pre.gLo, 0)}–${fmt(fu.pre.gHi, 0)} g)` : ''}.</span></div><div><span class="fu-k">Durante</span><span>${esc(fu.during.text)}</span></div><div><span class="fu-k">Depois</span><span>${esc(fu.post.text)}${fu.post.protein ? ` Proteína ≈ ${fmt(fu.post.protein, 0)} g.` : ''}</span></div></div>` : ''}
-      ${tee != null || ea != null ? `<div class="kv-mini">${tee != null ? `<div><span>Gasto do dia</span><b>≈ ${fmt(tee, 0)} kcal</b><small>rotina ${fmt(base, 0)} + treino ${fmt(dl.kcal, 0)} (cálculo de ${df(tr.energy.date)})</small></div>` : ''}${ea != null ? `<div><span>Disponibilidade energética</span><b>${fmt(ea, 1)} kcal/kg MLG</b><small><span class="badge ${EA_TXT[eaLv][1]}">${EA_TXT[eaLv][0]}</span>${isToday ? ' · dia em andamento' : ''}</small></div>` : ''}</div>` : ''}
+      ${test ? `<div class="wk-row"><div class="wk-main"><b>${ico('drop', 13)} Teste de sudorese${tr.log.sweat.label ? ` · ${esc(tr.log.sweat.label)}` : ''}</b><span class="muted">${fmt(test.minutes, 0)} min · taxa <b>${fmt(test.rateLh, 2)} L/h</b> · perdeu ${fmt(test.lossKg, 1)} kg (${fmt(test.lossPct, 1)}%) <span class="badge ${S.tone}">${S.label}</span></span><span class="muted">Repor ${fmt(test.replaceL[0], 1)} a ${fmt(test.replaceL[1], 1)} L nas próximas horas, com sódio.</span></div>
+        <div class="row-acts"><button class="btn btn-ghost btn-icon btn-sm" data-act="sweat-new" data-date="${esc(date)}" aria-label="Editar teste de sudorese" title="Editar">${ico('edit', 15)}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="sweat-rm" data-date="${esc(date)}" aria-label="Excluir teste de sudorese" title="Excluir">${ico('x', 15)}</button></div></div>` : ''}
+      ${ex || ea != null ? `<div class="kv-mini">${ex ? `<div><span>Gasto estimado do dia</span><b>≈ ${fmt(ex.kcal, 0)} kcal</b><small>${esc(ex.kind)} · cálculo de ${df(ex.date)}</small></div>` : ''}${ea != null ? `<div><span>Disponibilidade energética</span><b>${fmt(ea, 1)} kcal/kg MLG</b><small><span class="badge ${EA_TXT[eaLv][1]}">${EA_TXT[eaLv][0]}</span>${isToday ? ' · dia em andamento' : ''}</small></div>` : ''}</div>` : ''}
       ${waterBox}
-      <p class="muted" style="font-size:11.5px;margin:10px 0 0">Faixas do consenso de nutrição esportiva (ACSM, 2016). O semáforo segue a duração e a intensidade (PSE ou MET); o profissional ajusta a prescrição.</p></div>`;
+      <p class="muted" style="font-size:11.5px;margin:10px 0 0">Faixas do consenso de nutrição esportiva (ACSM, 2016). A carga é uma estimativa das atividades informadas no cálculo de necessidades energéticas, não um registro de treino.</p></div>`;
   }
 
-  /* ---------------- formulário do treino ---------------- */
-  function openWorkout(w, onDate = null) {
-    const { state } = BT.app, date = onDate || state.ui.mealDate, cw = BT.app.currentWeight(date), weight = cw && cw.weight;
-    const x = w || { label: E.ACTIVITIES[1][0], met: E.ACTIVITIES[1][1], minutes: 60, rpe: null };
-    const known = E.ACTIVITIES.find(([l]) => l === x.label);
-    const s = x.sweat || {};
-    const body = `<div class="g2">
-        <label class="field" style="grid-column:1/-1"><span>Atividade</span><select class="input" id="wk-act">${E.ACTIVITIES.map(([l, m]) => `<option value="${esc(l)}" data-met="${m}" ${known && known[0] === l ? 'selected' : ''}>${esc(l)} · MET ${fmt(m, 1)}</option>`).join('')}<option value="" ${known ? '' : 'selected'}>Outra atividade…</option></select></label>
-        <label class="field" id="wk-own" ${known ? 'hidden' : ''}><span>Nome</span><input class="input" id="wk-label" data-field="workouts.0.label" maxlength="60" value="${known ? '' : esc(x.label)}"></label>
-        <label class="field" id="wk-metf" ${known ? 'hidden' : ''}><span>MET</span><input class="input num" id="wk-met" data-field="workouts.0.met" inputmode="decimal" value="${fmt(x.met, 1)}"></label>
-        <label class="field"><span>Duração <span class="muted" style="font-weight:400">· min</span></span><input class="input num" id="wk-min" data-field="workouts.0.minutes" inputmode="numeric" value="${x.minutes}"></label>
-        <label class="field"><span>Horário <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" type="time" id="wk-time" value="${esc(x.time || '')}"></label>
-        <label class="field" style="grid-column:1/-1"><span>Esforço percebido da sessão (PSE) <span class="muted" style="font-weight:400">· opcional</span></span><select class="input" id="wk-rpe" data-field="workouts.0.rpe"><option value="">Não informado</option>${T.RPE.map(([v, l]) => `<option value="${v}" ${x.rpe === v ? 'selected' : ''}>${v} · ${l}</option>`).join('')}</select><small>Perguntar uns 30 min depois do treino: “quão intenso foi o treino como um todo?”. Carga = PSE × minutos.</small></label>
-      </div>
-      <div class="d-sec" style="margin-top:14px"><label class="check"><input type="checkbox" id="wk-sw" ${x.sweat ? 'checked' : ''}> <b>Teste de sudorese neste treino</b></label>
-        <div id="wk-swb" ${x.sweat ? '' : 'hidden'}><p class="muted" style="font-size:12.5px;margin:6px 0 8px">Pesar antes e depois, com pouca roupa e seco (secar o suor antes da segunda pesagem).</p><div class="g2" data-field="workouts.0.sweat">
-          <label class="field"><span>Peso antes <span class="muted" style="font-weight:400">· kg</span></span><input class="input num" id="sw-pre" inputmode="decimal" value="${s.preKg ?? (weight ? fmt(weight, 1) : '')}"></label>
-          <label class="field"><span>Peso depois <span class="muted" style="font-weight:400">· kg</span></span><input class="input num" id="sw-post" inputmode="decimal" value="${s.postKg ?? ''}"></label>
-          <label class="field"><span>Bebeu durante <span class="muted" style="font-weight:400">· mL</span></span><input class="input num" id="sw-fluid" inputmode="numeric" value="${s.fluidMl ?? ''}" placeholder="0"></label>
-          <label class="field"><span>Urinou <span class="muted" style="font-weight:400">· mL, se mediu</span></span><input class="input num" id="sw-urine" inputmode="numeric" value="${s.urineMl ?? ''}" placeholder="0"></label>
-        </div><div id="sw-out" class="sw-out" aria-live="polite"></div></div></div>`;
-    const dBody = openDrawer(w ? 'Editar treino' : 'Registrar treino', BT.ui.dmy(date), body, `<button class="btn" data-close>Cancelar</button><span class="spacer"></span><button class="btn btn-primary" id="wk-save">${w ? 'Salvar' : 'Registrar'}</button>`);
+  /* ---------------- teste de sudorese (registro do dia) ---------------- */
+  async function openSweat(date) {
+    const { state } = BT.app, cur = await state.repo.days.forDate(state.profile.id, date);
+    const s = (cur && cur.sweat) || {};
+    const cw = BT.app.currentWeight(date), weight = cw && cw.weight;
+    const body = `<p class="muted" style="font-size:12.5px;margin:0 0 10px">Pesar antes e depois do treino, com pouca roupa e seco (secar o suor antes da segunda pesagem). A taxa entra na meta de água e no plano de prova.</p>
+      <div class="g2">
+        <label class="field" style="grid-column:1/-1"><span>Atividade <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" id="sw-label" data-field="sweat.label" list="swActs" maxlength="60" value="${esc(s.label || '')}" placeholder="ex.: corrida longa">
+          <datalist id="swActs">${E.ACTIVITIES.map(([l]) => `<option value="${esc(l)}">`).join('')}</datalist></label>
+        <label class="field"><span>Duração <span class="muted" style="font-weight:400">· min</span></span><input class="input num" id="sw-min" data-field="sweat.minutes" inputmode="numeric" value="${s.minutes ?? 60}"></label>
+        <label class="field"><span>Peso antes <span class="muted" style="font-weight:400">· kg</span></span><input class="input num" id="sw-pre" data-field="sweat.preKg" inputmode="decimal" value="${s.preKg ?? (weight ? fmt(weight, 1) : '')}"></label>
+        <label class="field"><span>Peso depois <span class="muted" style="font-weight:400">· kg</span></span><input class="input num" id="sw-post" data-field="sweat.postKg" inputmode="decimal" value="${s.postKg ?? ''}"></label>
+        <label class="field"><span>Bebeu durante <span class="muted" style="font-weight:400">· mL</span></span><input class="input num" id="sw-fluid" data-field="sweat.fluidMl" inputmode="numeric" value="${s.fluidMl ?? ''}" placeholder="0"></label>
+        <label class="field"><span>Urinou <span class="muted" style="font-weight:400">· mL, se mediu</span></span><input class="input num" id="sw-urine" data-field="sweat.urineMl" inputmode="numeric" value="${s.urineMl ?? ''}" placeholder="0"></label>
+      </div><div id="sw-out" class="sw-out" aria-live="polite"></div>`;
+    const dBody = openDrawer(cur && cur.sweat ? 'Editar teste de sudorese' : 'Teste de sudorese', BT.ui.dmy(date), body, `<button class="btn" data-close>Cancelar</button><span class="spacer"></span><button class="btn btn-primary" id="sw-save">Salvar</button>`);
     const read = () => {
-      const opt = $('#wk-act').selectedOptions[0], own = !opt.value;
-      const r = { id: x.id, label: own ? $('#wk-label').value.trim() : opt.value, met: own ? num($('#wk-met').value) : +opt.dataset.met, minutes: num($('#wk-min').value), rpe: $('#wk-rpe').value === '' ? null : +$('#wk-rpe').value, time: $('#wk-time').value || undefined };
-      if ($('#wk-sw').checked) r.sweat = { preKg: num($('#sw-pre').value), postKg: num($('#sw-post').value), fluidMl: num($('#sw-fluid').value), urineMl: num($('#sw-urine').value) };
+      const r = { minutes: num($('#sw-min').value), preKg: num($('#sw-pre').value), postKg: num($('#sw-post').value), fluidMl: num($('#sw-fluid').value), urineMl: num($('#sw-urine').value) };
+      const label = $('#sw-label').value.trim();
+      if (label) r.label = label;
       return r;
     };
     const preview = () => {
-      const r = read(), sr = r.sweat && T.sweatRate(r.sweat, r.minutes);
-      $('#sw-out').innerHTML = sr ? `Taxa de sudorese <b>${fmt(sr.rateLh, 2)} L/h</b> · perda de ${fmt(sr.lossPct, 1)}% do peso <span class="badge ${T.SWEAT_LEVEL[sr.level].tone}">${T.SWEAT_LEVEL[sr.level].label}</span>` : '';
+      const sr = F.sweatRate(read());
+      $('#sw-out').innerHTML = sr ? `Taxa de sudorese <b>${fmt(sr.rateLh, 2)} L/h</b> · perda de ${fmt(sr.lossPct, 1)}% do peso <span class="badge ${F.SWEAT_LEVEL[sr.level].tone}">${F.SWEAT_LEVEL[sr.level].label}</span> · repor ${fmt(sr.replaceL[0], 1)} a ${fmt(sr.replaceL[1], 1)} L` : '';
     };
-    $('#wk-act').onchange = () => { const own = !$('#wk-act').value; $('#wk-own').hidden = !own; $('#wk-metf').hidden = !own; };
-    $('#wk-sw').onchange = () => { $('#wk-swb').hidden = !$('#wk-sw').checked; preview(); };
-    $$('#wk-swb input, #wk-min', dBody).forEach((i) => { i.oninput = preview; });
+    dBody.addEventListener('input', preview);
     preview();
-    $('#wk-save').onclick = async () => {
+    $('#sw-save').onclick = async () => {
       const r = read();
-      if (r.sweat && (r.sweat.preKg == null || r.sweat.postKg == null)) { showErrors(dBody, [{ field: 'workouts.0.sweat', message: 'Informe o peso antes e depois' }]); return; }
-      const cur = await state.repo.days.forDate(state.profile.id, date);
-      const list = ((cur && cur.workouts) || []).slice();
-      const i = list.findIndex((y) => y.id === r.id);
-      if (i >= 0) list[i] = r; else list.push(r);
+      if (r.preKg == null || r.postKg == null) { showErrors(dBody, [{ field: 'sweat.preKg', message: 'Informe o peso antes e depois' }]); return; }
       try {
-        await state.repo.days.patch(state.profile.id, date, { workouts: list });
-        closeDrawer(); BT.app.render();
-        toast(w ? 'Treino atualizado' : `${r.label} registrado: metas de carboidrato e água atualizadas`);
+        await state.repo.days.patch(state.profile.id, date, { sweat: r });
+        closeDrawer(); BT.app.render(); toast('Teste de sudorese salvo: meta de água atualizada');
       } catch (e) {
-        if (e.name === 'ValidationError') { const k = i >= 0 ? i : list.length - 1; showErrors(dBody, e.errors.map((er) => ({ ...er, field: String(er.field).replace(`workouts.${k}.`, 'workouts.0.') }))); toast(e.errors[0].message, 'error'); } else { console.error(e); toast('Erro: ' + e.message, 'error'); }
+        if (e.name === 'ValidationError') { showErrors(dBody, e.errors); toast(e.errors[0].message, 'error'); } else { console.error(e); toast('Erro: ' + e.message, 'error'); }
       }
     };
   }
 
-  async function findWorkout(id, date) {
-    const { state } = BT.app, cur = await state.repo.days.forDate(state.profile.id, date || state.ui.mealDate);
-    return { cur, w: cur && (cur.workouts || []).find((x) => x.id === id) };
-  }
   const app = BT.app;
-  // data-date: telas fora do diário (Nutrição esportiva) informam o dia do treino
-  app.on('wk-add', (el) => openWorkout(null, el.dataset.date || null));
-  app.on('wk-edit', async (el) => { const { w } = await findWorkout(el.dataset.id, el.dataset.date); if (w) openWorkout(w, el.dataset.date || null); });
-  app.on('wk-rm', async (el) => {
-    const { state } = app, date = el.dataset.date || state.ui.mealDate, { cur, w } = await findWorkout(el.dataset.id, date);
-    if (!w || !confirm(`Excluir o treino “${w.label}” deste dia?`)) return;
-    await app.guard(async () => { await state.repo.days.patch(state.profile.id, date, { workouts: cur.workouts.filter((x) => x.id !== w.id) }); app.render(); toast('Treino excluído'); }).catch(() => {});
+  app.on('sweat-new', (el) => openSweat(el.dataset.date || app.state.ui.mealDate));
+  app.on('sweat-rm', async (el) => {
+    const { state } = app, date = el.dataset.date || state.ui.mealDate;
+    if (!confirm('Excluir o teste de sudorese deste dia?')) return;
+    await app.guard(async () => { await state.repo.days.patch(state.profile.id, date, { sweat: null }); app.render(); toast('Teste excluído'); }).catch(() => {});
   });
+  app.on('energy-go', () => { app.state.ui.recTab = 'energia'; app.go('prontuario'); });
   app.on('water-add', async (el) => {
     const { state } = app, date = state.ui.mealDate;
     await app.guard(async () => {
@@ -8467,7 +8459,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     }).catch(() => {});
   });
 
-  BT.trainingUI = { load, card, levelOf, badge, openWorkout };
+  BT.hydrationUI = { load, card, levelOf, badge, dayExpenditure, openSweat };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -8712,11 +8704,11 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
   /** Semáforo do tipo de dia (carga leve, moderada, intensa) e a meta de carboidrato frente à faixa do consenso. */
   function semaphore(plan, dayKey, targets, weight) {
-    const T = BT.training, dt = P.dayTypeOf(plan, dayKey), carb = targets.carbohydrate_g;
+    const T = BT.fueling, dt = P.dayTypeOf(plan, dayKey), carb = targets.carbohydrate_g;
     const level = T.levelForDayType(dt, carb && weight ? carb.value / weight : null), ct = T.carbTarget(level, weight);
     const gkg = carb && weight ? carb.value / weight : null;
     const where = gkg == null ? '' : gkg < ct.lo * 0.95 ? 'abaixo da faixa' : gkg > ct.hi * 1.05 ? 'acima da faixa' : 'dentro da faixa';
-    return `<div class="sem-line">${BT.trainingUI.badge(level)}<span>Carboidrato sugerido: ${fmt(ct.lo, 0)}–${fmt(ct.hi, 0)} g/kg${ct.gLo ? ` (${fmt(ct.gLo, 0)}–${fmt(ct.gHi, 0)} g)` : ''}${gkg != null ? ` · meta do plano: ${fmt(gkg, 1)} g/kg, <b>${where}</b>` : ''}</span></div>`;
+    return `<div class="sem-line">${BT.hydrationUI.badge(level)}<span>Carboidrato sugerido: ${fmt(ct.lo, 0)}–${fmt(ct.hi, 0)} g/kg${ct.gLo ? ` (${fmt(ct.gLo, 0)}–${fmt(ct.gHi, 0)} g)` : ''}${gkg != null ? ` · meta do plano: ${fmt(gkg, 1)} g/kg, <b>${where}</b>` : ''}</span></div>`;
   }
 
   /* ---------------- tipos de dia (formulário do plano) ---------------- */
@@ -9054,7 +9046,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const [range, plans, dayLogs] = await Promise.all([repo.meals.listByProfile(pid, { from, to: date }), repo.plans.listByProfile(pid), repo.days.listByProfile(pid)]);
     const overrides = Object.fromEntries(dayLogs.filter((x) => x.dayType).map((x) => [x.date, x.dayType]));
     const plan = P.activePlan(plans, date);
-    const tr = await BT.trainingUI.load(pid, date);
+    const tr = await BT.hydrationUI.load(pid, date);
     return { meals: range.filter((m) => m.date === date), range, plans, plan, overrides, dayKey: P.dayTypeFor(plan, date, overrides[date]), tr };
   }
 
@@ -9138,14 +9130,14 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       <div class="grid tiles meal-tiles">
         ${tile('Proteína', 'var(--lean)', 'protein_g', perKg('protein_g'))}
         ${tile('Energia', 'var(--weight)', 'energy_kcal', bmr ? `<span class="t-ctx">Basal estimado (Cunningham): ${fmt(bmr, 0)} kcal</span>` : '')}
-        ${tile('Carboidrato', 'var(--sum)', 'carbohydrate_g', (targets ? '' : perKg('carbohydrate_g')) + (!athlete ? '' : (() => { const lv = BT.trainingUI.levelOf(d.tr, plan, dayKey, weight), ct = BT.training.carbTarget(lv.level, weight); return ct.gLo ? `<span class="t-ctx">${BT.trainingUI.badge(lv.level)} pelo treino: ${fmt(ct.gLo, 0)}–${fmt(ct.gHi, 0)} g</span>` : ''; })()))}
+        ${tile('Carboidrato', 'var(--sum)', 'carbohydrate_g', (targets ? '' : perKg('carbohydrate_g')) + (!athlete ? '' : (() => { const lv = BT.hydrationUI.levelOf(d.tr, plan, dayKey, weight), ct = BT.fueling.carbTarget(lv.level, weight); return ct.gLo ? `<span class="t-ctx">${BT.hydrationUI.badge(lv.level)} pela carga: ${fmt(ct.gLo, 0)}–${fmt(ct.gHi, 0)} g</span>` : ''; })()))}
         ${tile('Lipídeos', 'var(--fat)', 'fat_g', targets ? '' : perKg('fat_g'))}
         ${tile('Fibra', 'var(--perim)', 'fiber_g')}
       </div>
       <div class="grid meal-grid">
         <div class="stack">${types.map(mealCard).join('')}</div>
         <div class="stack">
-          ${BT.trainingUI.card({ tr: d.tr, plan, dayKey, weight, lean, tot, date, athlete })}
+          ${BT.hydrationUI.card({ tr: d.tr, plan, dayKey, weight, lean, tot, date, athlete })}
           ${targets && targets.protein_g ? streakCard(d, weight) : ''}
           ${plan ? adherenceCard(c, planMeals, byType, date, today) : ''}
           <div class="card"><div class="card-h"><div><h2>Distribuição de energia</h2><p>Estimativa pelos macronutrientes (4/4/9 kcal/g, sem fibra)</p></div></div>
@@ -9492,12 +9484,17 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     if ($('#enSel', el)) $('#enSel', el).onchange = (e) => { ui.recEnergy = e.target.value; BT.app.render(); };
   }
 
+  /** Opções da atividade, agrupadas por categoria (musculação, aulas, quadra, lutas…). */
+  const actOptions = (label) => EN.ACTIVITY_GROUPS.map((g) => `<optgroup label="${esc(g)}">${EN.ACTIVITIES.filter((a) => a[2] === g).map(([l, m]) => `<option value="${esc(l)}" data-met="${m}" ${l === label ? 'selected' : ''}>${esc(l)} · MET ${fmt(m, 1)}</option>`).join('')}</optgroup>`).join('');
   function exRowHTML(x = {}) {
-    return `<div class="ex-row"><input class="input ex-label" list="exList" maxlength="60" placeholder="Atividade" value="${esc(x.label || '')}" aria-label="Atividade">
+    const own = !!x.label && EN.metFor(x.label) == null; // atividade fora da lista
+    return `<div class="ex-row"><select class="input ex-act" aria-label="Atividade">${actOptions(x.label)}<option value="" ${own ? 'selected' : ''}>Outra atividade…</option></select>
       <label><input class="input num ex-met" inputmode="decimal" value="${esc(nv(x.met))}" aria-label="MET"><small>MET</small></label>
       <label><input class="input num ex-min" inputmode="numeric" value="${esc(nv(x.minutes))}" aria-label="Minutos por sessão"><small>min</small></label>
       <label><input class="input num ex-wk" inputmode="numeric" value="${esc(nv(x.perWeek))}" aria-label="Sessões por semana"><small>×/sem.</small></label>
-      <button type="button" class="btn btn-ghost btn-icon btn-sm ex-rm" aria-label="Remover atividade">${ico('x', 15)}</button></div>`;
+      <button type="button" class="btn btn-ghost btn-icon btn-sm ex-rm" aria-label="Remover atividade">${ico('x', 15)}</button>
+      <input class="input ex-label" maxlength="60" placeholder="Nome da atividade" value="${esc(own ? x.label : '')}" aria-label="Nome da atividade" ${own ? '' : 'hidden'}>
+      <small class="muted ex-kcal" aria-live="polite"></small></div>`;
   }
   async function openEnergy() {
     const app = BT.app, { state } = app, repo = state.repo, pid = state.profile.id;
@@ -9516,9 +9513,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       <div class="d-sec"><h3>Rotina e treino</h3><div class="g2">
         <label class="field" style="grid-column:1/-1"><span>Fator de atividade da rotina ${opt('sem contar o treino')}</span><select class="input" id="en-af" data-field="inputs.activityFactor">${EN.ACTIVITY.map(([v, l]) => `<option value="${v}" ${v === d.activityFactor ? 'selected' : ''}>${fmt(v, 1)} · ${esc(l)}</option>`).join('')}</select></label>
       </div>
-      <div class="field" style="margin-top:10px" data-field="inputs.exercises"><span>Treinos da semana</span><div id="en-ex" class="stack" style="gap:6px">${d.exercises.map(exRowHTML).join('')}</div>
+      <div class="field" style="margin-top:10px" data-field="inputs.exercises"><span>Atividades da semana ${opt('estimativa: modalidade, duração e frequência')}</span><div id="en-ex" class="stack" style="gap:6px">${d.exercises.map(exRowHTML).join('')}</div>
         <button type="button" class="btn btn-sm" id="en-ex-add" style="margin-top:6px;align-self:flex-start">${ico('plus', 14)}Atividade</button>
-        <datalist id="exList">${EN.ACTIVITIES.map(([l]) => `<option value="${esc(l)}">`).join('')}</datalist></div>
+        <small>O MET vem do Compêndio de Atividades Físicas e pode ser ajustado. O BodyTrack não registra treino por treino: aqui entra a rotina que o paciente relata, e dela saem o gasto, o semáforo do carboidrato e a meta de água.</small></div>
       <div class="g2" style="margin-top:10px">
         <label class="field"><span>Dias de treino por semana</span><input class="input num" id="en-td" data-field="inputs.trainDays" inputmode="numeric" value="${esc(nv(d.trainDays))}" placeholder="pelas sessões"><small>Divide o gasto dos treinos entre os dias de treino</small></label>
         <label class="field"><span>Ajuste (kcal/dia)</span><input class="input num" id="en-adj" data-field="inputs.adjust" inputmode="numeric" value="${esc(nv(d.adjust || ''))}" placeholder="0"><small>Negativo = déficit; positivo = superávit</small></label>
@@ -9529,25 +9526,38 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const read = () => ({
       equation: $('#en-eq').value, weight: num($('#en-w').value), leanMass: num($('#en-ffm').value), height: num($('#en-h').value), age: num($('#en-age').value), sex: state.profile.sex,
       activityFactor: +$('#en-af').value, trainDays: num($('#en-td').value), adjust: num($('#en-adj').value) || 0,
-      exercises: $$('.ex-row', dBody).map((r) => ({ label: $('.ex-label', r).value.trim(), met: num($('.ex-met', r).value), minutes: num($('.ex-min', r).value), perWeek: num($('.ex-wk', r).value) })).filter((x) => x.label || x.met || x.minutes || x.perWeek),
+      exercises: $$('.ex-row', dBody).map((r) => ({ label: ($('.ex-act', r).value || $('.ex-label', r).value).trim(), met: num($('.ex-met', r).value), minutes: num($('.ex-min', r).value), perWeek: num($('.ex-wk', r).value) })).filter((x) => x.label || x.met || x.minutes || x.perWeek),
     });
     const update = () => {
       const i = read(), miss = EN.missingFor(i.equation, i);
       const ok = i.exercises.every((x) => x.met >= 1 && x.minutes > 0 && x.perWeek > 0);
       const x = !miss.length && ok ? EN.compute(i) : null;
-      $('#en-out').innerHTML = x ? `<div class="kv"><span>TMB</span><b>${fmt(x.bmr, 0)} kcal</b></div><div class="kv"><span>Rotina (× ${fmt(i.activityFactor, 1)})</span><b>${fmt(x.base, 0)} kcal</b></div><div class="kv"><span>Treinos (média/dia)</span><b>${fmt(x.exerciseDaily, 0)} kcal</b></div>
+      // gasto de cada atividade, na própria linha
+      $$('.ex-row', dBody).forEach((r) => {
+        const e = { met: num($('.ex-met', r).value), minutes: num($('.ex-min', r).value) }, wk = num($('.ex-wk', r).value);
+        const k = i.weight > 0 && e.met >= 1 && e.minutes > 0 ? EN.sessionKcal(e, i.weight) : null;
+        $('.ex-kcal', r).textContent = k == null ? '' : `≈ ${fmt(k, 0)} kcal por sessão${wk > 0 ? ` · ${fmt(k * wk, 0)} kcal na semana` : ''}`;
+      });
+      $('#en-out').innerHTML = x ? `<div class="kv"><span>TMB</span><b>${fmt(x.bmr, 0)} kcal</b></div><div class="kv"><span>Rotina (× ${fmt(i.activityFactor, 1)})</span><b>${fmt(x.base, 0)} kcal</b></div><div class="kv"><span>Treinos (média/dia)</span><b>${fmt(x.exerciseDaily, 0)} kcal</b>${x.minutesWeekly ? `<small class="muted"> · ${fmt(x.minutesWeekly, 0)} min/semana</small>` : ''}</div>
         <div class="kv"><span><b>Meta média</b></span><b>${fmt(x.target, 0)} kcal</b></div>${x.targetTrain != null ? `<div class="kv"><span>Dia de treino · descanso</span><b>${fmt(x.targetTrain, 0)} · ${fmt(x.targetRest, 0)} kcal</b></div>` : ''}${x.availability != null ? `<div class="kv"><span>Disponibilidade energética</span><b>${fmt(x.availability, 1)} kcal/kg MLG</b></div>` : ''}`
         : `<p class="muted">${miss.length ? `Para ${esc(EN.EQUATIONS[i.equation].short)}, informe: ${miss.map((m) => ({ leanMass: 'massa magra', height: 'estatura', weight: 'peso', age: 'idade' }[m] || m)).join(', ')}.` : 'Complete MET, minutos e sessões de cada atividade.'}</p>`;
     };
     const wireRow = (r) => {
-      $('.ex-label', r).addEventListener('change', () => { const hit = EN.ACTIVITIES.find(([l]) => l === $('.ex-label', r).value); if (hit && !$('.ex-met', r).value) $('.ex-met', r).value = nv(hit[1]); update(); });
+      const sel = $('.ex-act', r), own = $('.ex-label', r);
+      sel.addEventListener('change', () => {
+        const o = sel.selectedOptions[0];
+        own.hidden = !!sel.value;
+        if (sel.value) { $('.ex-met', r).value = nv(+o.dataset.met); } else own.focus();
+        update();
+      });
       $('.ex-rm', r).onclick = () => { r.remove(); update(); };
     };
     $$('.ex-row', dBody).forEach(wireRow);
     $('#en-ex-add').onclick = () => {
       if ($$('.ex-row', dBody).length >= EN.LIMITS.exercises) return toast(`Até ${EN.LIMITS.exercises} atividades`, 'error');
-      $('#en-ex').insertAdjacentHTML('beforeend', exRowHTML({ minutes: 60, perWeek: 3 }));
-      const r = $$('.ex-row', dBody).at(-1); wireRow(r); $('.ex-label', r).focus();
+      const first = EN.ACTIVITIES[0];
+      $('#en-ex').insertAdjacentHTML('beforeend', exRowHTML({ label: first[0], met: first[1], minutes: 60, perWeek: 3 }));
+      const r = $$('.ex-row', dBody).at(-1); wireRow(r); $('.ex-act', r).focus(); update();
     };
     dBody.addEventListener('input', update);
     dBody.addEventListener('change', update);
@@ -10168,48 +10178,55 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   <script>
 /* ui/views/sport.js */
 /* BodyTrack · tela · Nutrição esportiva (só no perfil de atleta)
-   Reúne o que é de rendimento: modalidade e temporada, orientações de desempenho, treinos e carga,
-   hidratação e sudorese, provas e o que é compartilhado com a comissão técnica. O perfil geral não vê
-   esta área (nem ISAK, semáforo de carboidrato, prato do atleta e resumo para o treinador). */
+   Reúne o que é de rendimento: modalidade e temporada, orientações de desempenho, carga de treino
+   ESTIMADA (do cálculo de necessidades energéticas; o portal não registra treinos), hidratação e
+   sudorese, provas e o que é compartilhado com a comissão técnica. O perfil geral não vê esta área
+   (nem ISAK, semáforo de carboidrato, prato do atleta e resumo para o treinador). */
 (function (root) {
   'use strict';
   const BT = root.BT;
-  const { core, training: T, sport: S, race: R, energy: E } = BT;
+  const { core, fueling: T, sport: S, race: R } = BT;
   const { $, esc, fmt, df, dmy, ico, toast, openDrawer, closeDrawer, showErrors, segHTML } = BT.ui;
 
-  const TABS = [['visao', 'Visão geral'], ['treinos', 'Treinos'], ['hidratacao', 'Hidratação'], ['provas', 'Provas'], ['protocolos', 'Protocolos'], ['comissao', 'Comissão técnica']];
+  const TABS = [['visao', 'Visão geral'], ['hidratacao', 'Hidratação'], ['provas', 'Provas'], ['protocolos', 'Protocolos'], ['comissao', 'Comissão técnica']];
   const SPORT_KEYS = ['sport', 'position', 'level', 'season', 'competition', 'sessions', 'hours', 'schedule'];
   const shift = (iso, d) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); };
   const L = (ml) => fmt(ml / 1000, 2).replace(/,?0+$/, '');
 
   async function load() {
     const { state } = BT.app, repo = state.repo, pid = state.profile.id;
-    const [days, anams, races, audits] = await Promise.all([repo.days.listByProfile(pid), repo.anamneses.listByProfile(pid), repo.races.listByProfile(pid), repo.audit.list({ profileId: pid, limit: 500 })]);
-    return { days, anam: anams.at(-1) || null, races, shares: audits.filter((a) => a.action === 'SHARE' || (a.action === 'REPORT' && /Plano de prova/.test(a.detail || ''))) };
+    const [days, anams, races, energies, audits] = await Promise.all([repo.days.listByProfile(pid), repo.anamneses.listByProfile(pid), repo.races.listByProfile(pid), repo.energy.listByProfile(pid), repo.audit.list({ profileId: pid, limit: 500 })]);
+    return { days, anam: anams.at(-1) || null, races, energy: energies.at(-1) || null, shares: audits.filter((a) => a.action === 'SHARE' || (a.action === 'REPORT' && /Plano de prova/.test(a.detail || ''))) };
   }
 
   function render(el) {
     const app = BT.app, ui = app.state.ui;
     if (!S.isAthlete(app.state.profile)) { app.go('inicio'); return; }
     if (!ui.sportTab) ui.sportTab = 'visao';
-    if (!ui.sportDate) ui.sportDate = core.todayISO();
     const tab = ui.sportTab;
     if (!el.firstChild) el.innerHTML = '<div class="empty">Carregando…</div>';
     load().then((d) => {
       if (!el.isConnected || ui.view !== 'esporte' || ui.sportTab !== tab) return;
       el.innerHTML = `<div class="food-tabs">${segHTML('sportTab', TABS, tab)}</div><div id="sport-body"></div>`;
       if (tab === 'protocolos') { BT.protocolsUI.render($('#sport-body', el)); return; }
-      ({ visao: drawOverview, treinos: drawTraining, hidratacao: drawHydration, provas: drawRaces, comissao: drawStaff })[tab]($('#sport-body', el), d);
+      ({ visao: drawOverview, hidratacao: drawHydration, provas: drawRaces, comissao: drawStaff })[tab]($('#sport-body', el), d);
     }).catch((e) => { console.error(e); el.innerHTML = `<div class="empty">Erro ao carregar: ${esc(e.message)}</div>`; });
   }
 
-  /* ---------------- carga semanal (barras) ---------------- */
-  function loadCard(days, date) {
-    const wk = S.weeklyLoad(days, date, 4), ac = S.acwr(days, date), max = Math.max(...wk.map((w) => w.load), 1);
-    const Z = ac.zone && S.ACWR_ZONE[ac.zone];
-    return `<div class="card"><div class="card-h"><div><h2>Carga de treino · 4 semanas</h2><p>PSE da sessão × minutos (unidades arbitrárias)</p></div>${Z ? `<span class="badge ${Z[1]}">${Z[0]}</span>` : ''}</div>
-      <div class="wl-bars">${wk.map((w, i) => `<div class="wl-col" title="${df(w.start)} a ${df(w.end)}: ${w.sessions} sessão(ões), ${fmt(w.minutes, 0)} min, carga ${fmt(w.load, 0)}"><span class="wl-v">${w.load ? fmt(w.load, 0) : '—'}</span><div class="wl-plot"><i style="height:${Math.max(w.load / max, w.load ? 0.04 : 0) * 100}%" class="${i === 3 ? 'cur' : ''}"></i></div><span class="wl-l">${i === 3 ? 'últimos 7 dias' : `${df(w.start).slice(0, 5)}–${df(w.end).slice(0, 5)}`}</span><small class="muted">${w.sessions} sessões · ${fmt(w.minutes, 0)} min</small></div>`).join('')}</div>
-      <p class="muted" style="font-size:12px;margin:10px 0 0">${ac.ratio != null ? `Relação aguda:crônica <b>${fmt(ac.ratio, 2)}</b> (7 dias ÷ média de 4 semanas). ` : `Relação aguda:crônica: precisa de 3 semanas com treinos e PSE (há ${ac.weeks}). `}Indicador de tendência, não de risco individual: interprete com o treinador. ${wk.some((w) => w.sessions > w.withRpe) ? 'Sessões sem PSE não entram na carga.' : ''}</p></div>`;
+  /* ---------------- carga de treino estimada (do cálculo de energia) ---------------- */
+  /** O portal não registra treinos: a carga vem da estimativa informada no cálculo de energia. */
+  function loadCard(d) {
+    const r = d.energy && d.energy.result;
+    const lv = r ? T.levelForEnergy(r) : null, C = lv && T.CARB_LEVELS[lv];
+    return `<div class="card"><div class="card-h"><div><h2>Carga de treino estimada</h2><p>${r ? `Do cálculo de necessidades energéticas de ${df(d.energy.date)}` : 'Sem cálculo de necessidades energéticas'}</p></div>${C ? `<span class="badge ${C.tone}">Carboidrato ${C.label.toLowerCase()}</span>` : ''}</div>
+      ${r ? `<div class="kv"><span>Atividades da semana</span><b>${r.exercises.length ? r.exercises.map((e) => `${esc(e.label)} (${fmt(e.perWeek, 0)}×${fmt(e.minutes, 0)} min)`).join(' · ') : '<span class="muted">nenhuma</span>'}</b></div>
+        <div class="kv"><span>Tempo de treino</span><b>${fmt(r.minutesWeekly || 0, 0)} min/semana · ${fmt(r.minutesPerTrainDay || 0, 0)} min por dia de treino</b></div>
+        <div class="kv"><span>Gasto com treino</span><b>${fmt(r.exerciseWeekly, 0)} kcal/semana · ${fmt(r.exerciseDaily, 0)} kcal/dia</b></div>
+        <div class="kv"><span>Dias de treino</span><b>${fmt(r.trainDays, 0)} por semana</b></div>
+        <div class="row" style="gap:6px;margin-top:10px"><button class="btn btn-sm" data-act="sport-energy">${ico('trend', 15)}Atualizar estimativa</button></div>`
+        : `<div class="empty" style="padding:12px">Informe as atividades da semana (modalidade, duração e frequência) no cálculo de necessidades energéticas: daí saem o gasto, o semáforo do carboidrato e a meta de água.</div>
+          <div class="row" style="justify-content:center"><button class="btn btn-sm btn-primary" data-act="sport-energy">${ico('trend', 15)}Calcular necessidades</button></div>`}
+      <p class="muted" style="font-size:11.5px;margin:10px 0 0">O BodyTrack não registra nem prescreve treinos: a carga aqui é a estimativa informada na consulta. A leitura automática dos treinos virá da integração com o Google Health (Health Connect), no roteiro futuro.</p></div>`;
   }
 
   /* ---------------- visão geral ---------------- */
@@ -10226,7 +10243,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
           ${has.length ? has.map((k) => `<div class="kv"><span>${esc(F[k].label)}</span><b>${val(k)}${k === 'competition' && an[k] >= today ? ` <span class="muted" style="font-weight:500">· em ${core.daysBetween(today, an[k])} dias</span>` : ''}</b></div>`).join('') : '<div class="empty" style="padding:12px">Registre a modalidade, a posição, o nível e a fase da temporada na anamnese.</div>'}</div>
         <div class="card"><div class="card-h"><div><h2>Orientações de desempenho</h2><p>Estratégia do nutricionista para treinos e competições</p></div><button class="btn btn-sm" data-act="sport-notes">${ico('edit', 15)}Editar</button></div>
           ${p.sportNotes ? `<p class="sport-notes">${esc(p.sportNotes).replace(/\n/g, '<br>')}</p>` : '<div class="empty" style="padding:12px">Ex.: periodização do carboidrato na semana, estratégia de hidratação, suplementação no dia de jogo.</div>'}</div>
-        ${loadCard(d.days, today)}
+        ${loadCard(d)}
       </div>
       <div class="stack">
         <div class="card"><div class="card-h"><div><h2>Próximas provas</h2></div><button class="btn btn-sm" data-act="race-new">${ico('plus', 15)}Prova</button></div>
@@ -10240,39 +10257,27 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       </div></div>`;
   }
 
-  /* ---------------- treinos ---------------- */
-  function drawTraining(el, d) {
-    const app = BT.app, ui = app.state.ui, today = core.todayISO(), from = shift(today, -27);
-    const cw = app.currentWeight(), weight = cw && cw.weight;
-    const list = d.days.filter((x) => x.date >= from && (x.workouts || []).length).sort((a, b) => b.date.localeCompare(a.date));
-    el.innerHTML = `${loadCard(d.days, today)}
-      <div class="card" style="margin-top:16px"><div class="card-h"><div><h2>Treinos · últimos 28 dias</h2><p>${list.reduce((s, x) => s + x.workouts.length, 0)} sessões registradas</p></div>
-        <div class="row" style="gap:6px"><input type="date" class="input input-sm" id="sp-date" value="${esc(ui.sportDate)}" max="${today}" aria-label="Dia do treino" style="width:auto"><button class="btn btn-sm btn-primary" data-act="wk-add" data-date="${esc(ui.sportDate)}" id="sp-add">${ico('plus', 15)}Registrar treino</button></div></div>
-        ${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Dia</th><th class="l">Atividade</th><th>Min</th><th>PSE</th><th>Carga</th><th>kcal</th><th class="l">Dia</th><th></th></tr></thead><tbody>${list.map((x) => {
-          const lv = T.dayLoad(x.workouts, weight).level, C = T.CARB_LEVELS[lv];
-          return x.workouts.map((w, i) => `<tr><td class="l">${i ? '' : `<b>${df(x.date)}</b>`}</td><td class="l">${w.time ? `<span class="mtime">${esc(w.time)}</span>` : ''}${esc(w.label)}${w.sweat ? ` <span title="Teste de sudorese">${ico('drop', 13)}</span>` : ''}</td><td>${fmt(w.minutes, 0)}</td><td>${Number.isFinite(w.rpe) ? w.rpe : '—'}</td><td>${T.sessionLoad(w) != null ? fmt(T.sessionLoad(w), 0) : '—'}</td><td>${weight ? fmt(E.sessionKcal(w, weight), 0) : '—'}</td><td class="l">${i ? '' : `<span class="badge ${C.tone}">${C.label}</span>`}</td><td class="row-acts"><button class="btn btn-ghost btn-icon btn-sm" data-act="wk-edit" data-id="${esc(w.id)}" data-date="${esc(x.date)}" aria-label="Editar treino">${ico('edit', 15)}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="wk-rm" data-id="${esc(w.id)}" data-date="${esc(x.date)}" aria-label="Excluir treino">${ico('x', 15)}</button></td></tr>`).join('');
-        }).join('')}</tbody></table></div>` : '<div class="empty" style="padding:14px">Nenhum treino nos últimos 28 dias. Registre aqui ou no diário de cada dia.</div>'}
-        <p class="muted" style="font-size:11.5px;margin:10px 0 0">A coluna “Dia” é o semáforo de carboidrato do dia (leve, moderado, intenso), pela duração e intensidade dos treinos.</p></div>`;
-    $('#sp-date', el).onchange = (e) => { if (core.isISODate(e.target.value) && e.target.value <= today) { ui.sportDate = e.target.value; $('#sp-add', el).dataset.date = e.target.value; } };
-  }
-
   /* ---------------- hidratação ---------------- */
   function drawHydration(el, d) {
     const app = BT.app, today = core.todayISO(), cw = app.currentWeight(), weight = cw && cw.weight;
-    const tests = d.days.flatMap((x) => (x.workouts || []).filter((w) => w.sweat).map((w) => ({ date: x.date, w, s: T.sweatRate(w.sweat, w.minutes) }))).filter((x) => x.s).sort((a, b) => b.date.localeCompare(a.date));
-    const sw = T.latestSweat(d.days), days14 = Array.from({ length: 14 }, (_, i) => shift(today, i - 13));
+    const tests = T.sweatTests(d.days);
+    const sw = tests[0] || null, days14 = Array.from({ length: 14 }, (_, i) => shift(today, i - 13));
     const byDate = Object.fromEntries(d.days.map((x) => [x.date, x]));
+    const res = d.energy && d.energy.result, estMin = res ? res.minutesDaily || 0 : 0;
     const bars = days14.map((day) => {
-      const x = byDate[day] || {}, wt = T.waterTarget(weight, x.workouts || [], sw && sw.rateLh), ml = x.waterMl || 0, pct = wt ? ml / wt.total : 0;
+      const x = byDate[day] || {};
+      const min = x.sweat ? x.sweat.minutes : estMin;
+      const wt = T.waterTarget(weight, min, sw && sw.rateLh), ml = x.waterMl || 0, pct = wt ? ml / wt.total : 0;
       return `<div class="sk-col" title="${df(day)}: ${L(ml)} L${wt ? ` de ${L(wt.total)} L` : ''}"><div class="sk-plot"><i class="sk-bar ${!ml ? 'none' : pct >= 1 ? 'hit' : pct >= 0.8 ? 'near' : ''}" style="height:${ml ? Math.max(Math.min(pct, 1.25) / 1.25, 0.04) * 100 : 6}%"></i></div><span>${+day.slice(8)}</span></div>`;
     }).join('');
-    el.innerHTML = `<div class="card"><div class="card-h"><div><h2>Testes de sudorese</h2><p>Registrados nos treinos (peso antes e depois, líquido ingerido e urina)</p></div><button class="btn btn-sm btn-primary" data-seg="sportTab" data-val="treinos">${ico('plus', 15)}Novo teste em um treino</button></div>
-        ${tests.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Dia</th><th class="l">Treino</th><th>Min</th><th>Perda</th><th>% peso</th><th>Taxa</th><th class="l">Repor depois</th></tr></thead><tbody>${tests.map(({ date, w, s }) => `<tr><td class="l">${df(date)}</td><td class="l">${esc(w.label)}</td><td>${fmt(w.minutes, 0)}</td><td>${fmt(s.lossKg, 2)} kg</td><td><span class="badge ${T.SWEAT_LEVEL[s.level].tone}">${fmt(s.lossPct, 1)}%</span></td><td><b>${fmt(s.rateLh, 2)} L/h</b></td><td class="l">${fmt(s.replaceL[0], 1)}–${fmt(s.replaceL[1], 1)} L, com sódio</td></tr>`).join('')}</tbody></table></div>
+    el.innerHTML = `<div class="card"><div class="card-h"><div><h2>Testes de sudorese</h2><p>Peso antes e depois do treino, líquido ingerido e urina · um teste por dia</p></div><button class="btn btn-sm btn-primary" data-act="sweat-new" data-date="${esc(today)}">${ico('plus', 15)}Novo teste</button></div>
+        ${tests.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Dia</th><th class="l">Atividade</th><th>Min</th><th>Perda</th><th>% peso</th><th>Taxa</th><th class="l">Repor depois</th><th></th></tr></thead><tbody>${tests.map((s) => `<tr><td class="l">${df(s.date)}</td><td class="l">${esc(s.test.label || '—')}</td><td>${fmt(s.minutes, 0)}</td><td>${fmt(s.lossKg, 2)} kg</td><td><span class="badge ${T.SWEAT_LEVEL[s.level].tone}">${fmt(s.lossPct, 1)}%</span></td><td><b>${fmt(s.rateLh, 2)} L/h</b></td><td class="l">${fmt(s.replaceL[0], 1)}–${fmt(s.replaceL[1], 1)} L, com sódio</td><td class="row-acts"><button class="btn btn-ghost btn-icon btn-sm" data-act="sweat-new" data-date="${esc(s.date)}" aria-label="Editar teste">${ico('edit', 15)}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="sweat-rm" data-date="${esc(s.date)}" aria-label="Excluir teste">${ico('x', 15)}</button></td></tr>`).join('')}</tbody></table></div>
           <p class="muted" style="font-size:12px;margin:10px 0 0">A taxa mais recente (${fmt(sw.rateLh, 2)} L/h) entra na meta de água dos dias de treino e no plano de prova. Refaça o teste em clima e intensidade parecidos com os da prova.</p>`
-          : '<div class="empty" style="padding:14px">Nenhum teste. Em Treinos (ou no diário), registre um treino e marque “Teste de sudorese”.</div>'}</div>
-      <div class="card" style="margin-top:16px"><div class="card-h"><div><h2>Água · últimos 14 dias</h2><p>${weight ? 'Frente à meta do dia (35 mL/kg + suor dos treinos)' : 'Registre uma pesagem para ver a meta'}</p></div></div>
+          : '<div class="empty" style="padding:14px">Nenhum teste. Pese o atleta antes e depois de um treino e registre aqui: a taxa de sudorese entra na meta de água e no plano de prova.</div>'}</div>
+      <div class="card" style="margin-top:16px"><div class="card-h"><div><h2>Água · últimos 14 dias</h2><p>${weight ? 'Frente à meta do dia (35 mL/kg + suor do tempo de treino estimado)' : 'Registre uma pesagem para ver a meta'}</p></div></div>
         <div class="streak" role="img" aria-label="Água por dia nos últimos 14 dias">${bars}</div>
-        <div class="legend" style="margin-top:8px"><span><i style="background:var(--good)"></i>Meta atingida</span><span><i style="background:var(--warn)"></i>80–99%</span><span><i style="background:var(--surface-3)"></i>Abaixo</span></div></div>`;
+        <div class="legend" style="margin-top:8px"><span><i style="background:var(--good)"></i>Meta atingida</span><span><i style="background:var(--warn)"></i>80–99%</span><span><i style="background:var(--surface-3)"></i>Abaixo</span></div>
+        ${res ? '' : '<p class="muted" style="font-size:11.5px;margin:10px 0 0">Sem cálculo de necessidades energéticas, a meta considera só os 35 mL/kg (nos dias com teste de sudorese, também o tempo do teste).</p>'}</div>`;
   }
 
   /* ---------------- provas ---------------- */
@@ -10305,8 +10310,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     }).catch((e) => { if (e.name === 'ValidationError') showErrors(dBody, e.errors); });
   });
   app.on('sport-anam', () => { app.state.ui.recTab = 'anamnese'; app.go('prontuario'); });
+  app.on('sport-energy', () => { app.state.ui.recTab = 'energia'; app.go('prontuario'); });
 
-  BT.views.esporte = { title: 'Nutrição esportiva', tab: 'Esporte', subtitle: 'Temporada, treinos, hidratação, provas e comissão técnica', icon: 'run', needsProfile: true, render };
+  BT.views.esporte = { title: 'Nutrição esportiva', tab: 'Esporte', subtitle: 'Temporada, carga estimada, hidratação, provas e comissão técnica', icon: 'run', needsProfile: true, render };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -10321,7 +10327,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 (function (root) {
   'use strict';
   const BT = root.BT;
-  const { core, diet: D, energy: EN, plans: P, training: T, sport: S, foods: F } = BT;
+  const { core, diet: D, energy: EN, plans: P, fueling: T, sport: S, foods: F } = BT;
   const { $, $$, esc, fmt, df, ico, toast, openDrawer, closeDrawer, num, segHTML } = BT.ui;
   const FU = BT.foodUI;
 
@@ -10332,10 +10338,10 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   async function load() {
     const { state } = BT.app, repo = state.repo, pid = state.profile.id;
     await FU.refresh();
-    const [plans, energies, days] = await Promise.all([repo.plans.listByProfile(pid), repo.energy.listByProfile(pid), repo.days.listByProfile(pid)]);
+    const [plans, energies] = await Promise.all([repo.plans.listByProfile(pid), repo.energy.listByProfile(pid)]);
     const ui = BT.app.state.ui;
     const plan = plans.find((x) => x.id === ui.planId) || P.activePlan(plans, core.todayISO()) || plans[0] || null;
-    return { plans, plan, energy: energies.at(-1) || null, energies, days };
+    return { plans, plan, energy: energies.at(-1) || null, energies };
   }
 
   function render(el) {
@@ -10451,7 +10457,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       ${bar}
       <div class="dt-macros" style="margin-top:12px">
         ${row('prot', 'Proteína', m.protein, m.proteinGkg, `faixa ${fmt(m.ref.protein.lo, 1)}–${fmt(m.ref.protein.hi, 1)} g/kg`)}
-        ${row('carb', 'Carboidrato', m.carbohydrate, m.carbGkg, carbRange ? `treino pede ${fmt(carbRange.lo, 0)}–${fmt(carbRange.hi, 0)} g/kg` : 'o que sobra da energia')}
+        ${row('carb', 'Carboidrato', m.carbohydrate, m.carbGkg, carbRange ? `carga estimada pede ${fmt(carbRange.lo, 0)}–${fmt(carbRange.hi, 0)} g/kg` : 'o que sobra da energia')}
         ${row('fat', 'Lipídeo', m.fat, m.fatGkg, `piso de ${g(m.ref.fatFloorG)}`)}
       </div>
       <div class="dt-close ${Math.abs(m.gap) > 25 ? 'off' : ''}">${ico(Math.abs(m.gap) > 25 ? 'alert' : 'check', 15)}<span>A soma dá <b>${kcal(m.energy)}</b>${Math.abs(m.gap) > 2 ? ` · ${m.gap > 0 ? '+' : '−'}${fmt(Math.abs(m.gap), 0)} kcal em relação à meta` : ' · fecha com a meta'}. Fibra: ${g(m.fiber)}.</span></div>
@@ -10461,26 +10467,20 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   }
 
   /**
-   * Faixa de carboidrato pela carga de um DIA DE TREINO típico das últimas 4 semanas — não pela
-   * soma da semana, que daria sempre "muito intenso". Sem treino registrado, cai no tipo de dia
-   * do plano.
+   * Faixa de carboidrato pela ESTIMATIVA de carga de um dia de treino, tirada do cálculo de
+   * necessidades energéticas (atividades da semana). Sem cálculo, cai no tipo de dia do plano.
+   * O portal não registra treinos: a carga aqui é sempre estimativa.
    */
   function carbRangeFor(c, d) {
-    const today = core.todayISO();
-    const levels = (d.days || [])
-      .filter((x) => (x.workouts || []).length && core.daysBetween(x.date, today) <= 28)
-      .map((x) => T.dayLoad(x.workouts, c.weight).level);
-    let level;
-    if (levels.length) {
-      const n = {};
-      for (const l of levels) n[l] = (n[l] || 0) + 1;
-      level = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0]; // o mais frequente
-    } else {
+    const res = d.energy && d.energy.result;
+    let level = res ? T.levelForEnergy(res) : null;
+    const from = level ? 'energy' : 'daytype';
+    if (!level) {
       const plan = d.plan, dt = plan && plan.dayTypes ? P.dayTypeOf(plan, 'train') || plan.dayTypes[0] : null;
       level = T.levelForDayType(dt);
     }
     const t = T.carbTarget(level, c.weight);
-    return { lo: t.lo, hi: t.hi, level, days: levels.length };
+    return { lo: t.lo, hi: t.hi, level, from, minutes: res ? res.minutesPerTrainDay : null };
   }
 
   /* ---------------- 4. cardápio ---------------- */
@@ -11243,7 +11243,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 (function (root) {
   'use strict';
   const BT = root.BT;
-  const { core, race: R, training: T } = BT;
+  const { core, race: R, fueling: T } = BT;
   const { $, esc, fmt, df, dmy, openDrawer, closeDrawer, showErrors, toast, num } = BT.ui;
   const hm = (min) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} h${m ? ` ${String(m).padStart(2, '0')}` : ''}` : `${m} min`; };
   const rng = (a, b, u = '') => (a === b ? `${fmt(a, 0)}${u}` : `${fmt(a, 0)}–${fmt(b, 0)}${u}`);
@@ -11824,7 +11824,7 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
 
     /* ---------------- Fase 2b ---------------- */
     { id: 'energia', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.0', title: 'Necessidades energéticas', why: 'Liga a avaliação corporal à prescrição.',
-      deliverables: ['TMB por 7 equações lado a lado: Cunningham, Tinsley (massa magra e peso), Katch-McArdle, Mifflin, Harris-Benedict e FAO/OMS', 'Massa magra das dobras e peso mais recente como entrada', 'Rotina (fator de atividade) + treinos por MET líquido; gasto em dia de treino e de descanso', 'Ajuste de déficit ou superávit e “Aplicar ao plano” (meta geral e por tipo de dia)', 'Disponibilidade energética (kcal/kg de massa magra) com classificação', 'Próximo: gasto do treino vindo do relógio (ver Integrações)'] },
+      deliverables: ['TMB por 7 equações lado a lado: Cunningham, Tinsley (massa magra e peso), Katch-McArdle, Mifflin, Harris-Benedict e FAO/OMS', 'Massa magra das dobras e peso mais recente como entrada', 'Rotina (fator de atividade) + treinos por MET líquido; gasto em dia de treino e de descanso', 'Ajuste de déficit ou superávit e “Aplicar ao plano” (meta geral e por tipo de dia)', 'Disponibilidade energética (kcal/kg de massa magra) com classificação', 'Lista de modalidades comuns por grupo, com gasto por sessão e por semana na própria linha', 'Próximo: minutos e calorias de treino vindos do Google Health (ver Google Health / Health Connect)'] },
     { id: 'reds', phase: 'f2b', status: 'next', effort: 'M', local: true, title: 'Disponibilidade energética e RED-S', why: 'Risco de saúde que não pode passar despercebido.',
       deliverables: ['Disponibilidade energética no cálculo de energia (11.0)', 'Questionário LEAF-Q para atletas mulheres', 'Disponibilidade pelo consumo real do diário (não só pela meta)', 'Alertas no painel'], depends: ['energia'] },
     /* ---------------- Trilha de alimentação ---------------- */
@@ -11871,13 +11871,13 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
     { id: 'periodizacao', phase: 'f2b', status: 'planned', effort: 'M', local: true, title: 'Periodização nutricional', why: 'Nutrição acompanha a carga de treino.',
       deliverables: ['Calendário da temporada (pré, competição, transição)', 'Metas por fase'], depends: ['metas', 'plano'] },
     { id: 'hidratacao', phase: 'f2b', status: 'done', effort: 'P', local: true, release: '11.2', title: 'Hidratação', why: 'Rotina simples e de alto impacto no esporte.',
-      deliverables: ['Taxa de sudorese (peso pré/pós, ingestão)', 'Plano de reposição de água e sódio', 'Água do dia no diário, com meta'] },
+      deliverables: ['Taxa de sudorese (peso pré/pós, ingestão), registrada no dia', 'Plano de reposição de água e sódio', 'Água do dia no diário, com meta (35 mL/kg + suor do tempo de treino estimado)'] },
     { id: 'area-esportiva', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.4', title: 'Área de nutrição esportiva (perfil de atleta)', why: 'O atleta tem nuances próprias, que não devem pesar no paciente que só busca dieta e saúde.',
-      deliverables: ['Tipo do perfil: atleta ou geral, em listas separadas', 'Nutrição esportiva: modalidade e temporada, orientações de desempenho, carga de treino (4 semanas e relação aguda:crônica), hidratação, provas salvas e comissão técnica', 'Perfil geral sem anamnese esportiva, ISAK, semáforo de carboidrato, prato do atleta, sudorese, provas e resumo para o treinador', 'Provas salvas por competição, no backup'], depends: ['treinos-dia', 'plano-prova', 'hidratacao', 'relatorio-treinador'] },
-    { id: 'treinos-dia', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.2', title: 'Treinos do dia', why: 'O gasto real do dia, não a média da semana.',
-      deliverables: ['Treino registrado no diário (atividade, MET, duração, horário e percepção de esforço)', 'Carga da sessão (PSE × minutos)', 'Gasto e disponibilidade energética do dia a partir do treino feito', 'Formato pronto para receber a carga vinda do relógio (Integrações)'], depends: ['energia'] },
-    { id: 'carbo-treino', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.2', title: 'Carboidrato conforme o treino', why: '“Comer para o trabalho exigido”: carboidrato segue a carga do dia.',
-      deliverables: ['Meta de carboidrato em g/kg pela intensidade e duração do treino do dia (faixas do consenso)', 'Semáforo do dia (leve, moderado, intenso) no diário e no plano', 'Distribuição antes, durante e depois do treino'], depends: ['treinos-dia', 'plano-dias'] },
+      deliverables: ['Tipo do perfil: atleta ou geral, em listas separadas', 'Nutrição esportiva: modalidade e temporada, orientações de desempenho, carga de treino estimada, hidratação, provas salvas e comissão técnica', 'Perfil geral sem anamnese esportiva, ISAK, semáforo de carboidrato, prato do atleta, sudorese, provas e resumo para o treinador', 'Provas salvas por competição, no backup'], depends: ['carga-estimada', 'plano-prova', 'hidratacao', 'relatorio-treinador'] },
+    { id: 'carga-estimada', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.9', title: 'Carga de treino estimada', why: 'O gasto com exercício precisa entrar na dieta, mas o portal não gerencia treino: isso é do Google Health.',
+      deliverables: ['Atividades da semana por modalidade, duração e frequência, com MET do Compendium (musculação, spinning, jumping, fitdance, crossfit, hyrox, padel, futebol, vôlei, artes marciais e mais)', 'Gasto por sessão e por semana, com dia de treino e de descanso', 'Carga estimada por dia de treino, que define o semáforo do carboidrato', 'Nenhum registro nem prescrição de treino no portal (escopo retirado na 11.9)'], depends: ['energia'] },
+    { id: 'carbo-treino', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.2', title: 'Carboidrato conforme a carga', why: '“Comer para o trabalho exigido”: carboidrato segue a carga de treino.',
+      deliverables: ['Meta de carboidrato em g/kg pela duração e intensidade estimadas (faixas do consenso)', 'Semáforo (leve, moderado, intenso) no diário, na dieta e no plano', 'Distribuição antes, durante e depois do treino'], depends: ['carga-estimada', 'plano-dias'] },
     { id: 'plano-prova', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.2', title: 'Plano de prova', why: 'A competição tem regras próprias de alimentação.',
       deliverables: ['Véspera: sobrecarga de carboidrato quando indicada', 'Refeição pré-prova e, durante, carboidrato, líquido e sódio por hora', 'Usa a taxa de sudorese (Hidratação); recuperação pós-prova', 'Uma página para o atleta levar'], depends: ['hidratacao', 'energia'] },
     { id: 'suplementos', phase: 'f2b', status: 'done', effort: 'P', local: true, release: '11.0', title: 'Prescrição de suplementos', why: 'Suplemento é conduta: dose, horário e finalidade documentados.',
@@ -11900,8 +11900,10 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
       deliverables: ['Treinador, médico e psicólogo com permissões', 'Compartilhamento com consentimento'], depends: ['login', 'conformidade'] },
     { id: 'clube', phase: 'f2c', status: 'planned', effort: 'M', local: false, title: 'Visão de equipe/clube', why: 'Clubes e assessorias contratam por equipe.',
       deliverables: ['Distribuição de Σ8 e somatotipo por posição', 'Evolução do grupo na temporada'], depends: ['painel', 'somatotipo'] },
-    { id: 'integracoes', phase: 'f2c', status: 'planned', effort: 'G', local: false, title: 'Integrações', why: 'Menos digitação, mais dados.',
-      deliverables: ['Relógios (carga de treino)', 'Agenda e lembretes por mensagem'], depends: ['servidor'] },
+    { id: 'google-health', phase: 'f2c', status: 'planned', effort: 'G', local: false, title: 'Google Health / Health Connect', why: 'O treino é medido pelo relógio e pelo celular do paciente: o BodyTrack lê o que já existe em vez de pedir que alguém digite.',
+      deliverables: ['Leitura de sessões de exercício do Health Connect (Android) e do Google Fit: modalidade, duração, frequência cardíaca e calorias', 'Substitui a estimativa manual de atividades no cálculo de necessidades energéticas (fica como alternativa)', 'Carga do dia e do período alimentando o semáforo do carboidrato e a meta de água', 'Consentimento específico do paciente para dados de atividade, revogável, com registro na auditoria', 'Exige app móvel e aprovação do Google para os escopos de saúde'], depends: ['servidor'] },
+    { id: 'integracoes', phase: 'f2c', status: 'planned', effort: 'G', local: false, title: 'Outras integrações', why: 'Menos digitação, mais dados.',
+      deliverables: ['Relógios e plataformas de treino (Garmin, Strava)', 'Agenda e lembretes por mensagem'], depends: ['servidor', 'google-health'] },
     { id: 'administrativo', phase: 'f2c', status: 'planned', effort: 'M', local: false, title: 'Administrativo', why: 'Sustentabilidade do consultório.',
       deliverables: ['Pacotes e planos', 'Cobranças e recibos', 'Relatórios do consultório (atendimentos, retornos, receita)'], depends: ['login'] },
     /* lacunas vistas na comparação com sistemas de consultório (nov/2026) */
