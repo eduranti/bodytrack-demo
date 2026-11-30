@@ -6,4 +6,4 @@ Abra em <https://eduranti.github.io/bodytrack-demo/> e use **“Carregar pacient
 
 Não registre dados de paciente real: o endereço é público. O que for registrado fica apenas no navegador de quem abre (IndexedDB) e não é enviado a servidor nenhum.
 
-Gerado a partir do BodyTrack 11.11.0.
+Gerado a partir do BodyTrack 12.0.0.

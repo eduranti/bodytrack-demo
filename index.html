@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 11.11.0 · gerado em 2026-11-30T12:17:09.549Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.0.0 · gerado em 2026-11-30T16:03:58.445Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -366,6 +366,24 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 .pbar-track i{display:block;height:100%;background:var(--lean);border-radius:99px}
 .pbar-track b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-2);border-radius:2px}
 .csv-btns{display:flex;flex-wrap:wrap;gap:8px}
+/* tela de entrada: quem está usando o app */
+.gate{position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+body.gated{overflow:hidden}
+.gate-box{width:min(460px,100%);background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 20px 60px rgba(15,23,42,.12);padding:24px;display:flex;flex-direction:column;gap:14px}
+.gate-h{display:flex;gap:12px;align-items:flex-start}
+.gate-h .brand-mark{flex:none}
+.gate-h h1{font-size:19px;margin:0}
+.gate-h p{margin:4px 0 0;font-size:13px;color:var(--ink-2)}
+.gate-roles{display:flex;flex-direction:column;gap:10px}
+.gate-role{display:flex;gap:12px;align-items:center;text-align:left;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
+.gate-role:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+.gate-role:disabled{opacity:.55;cursor:not-allowed}
+.gate-role span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gate-role small{color:var(--ink-2);font-size:12.5px}
+.gate-who{margin:0;font-size:14px}
+.gate-note{font-size:11.5px;margin:0}
+.gate-err{margin:0}
+.btn-lg{padding:12px 16px;font-size:15px;justify-content:center}
 /* água do dia */
 .water{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
 .wa-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -873,7 +891,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   <aside class="sidebar" aria-label="Navegação principal">
     <div class="brand"><span class="brand-mark" id="brandIco"></span>BodyTrack</div>
     <nav id="sideNav"></nav>
-    <div class="sidebar-foot"><button class="nav-item" id="themeBtn" type="button" data-act="theme"></button></div>
+    <div class="sidebar-foot"><button class="nav-item" id="sessionBtn" type="button" data-act="end-session" title="Trocar de papel ou sair"></button><button class="nav-item" id="themeBtn" type="button" data-act="theme"></button></div>
   </aside>
   <div class="main">
     <header class="topbar">
@@ -902,6 +920,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 <nav class="tabbar" id="tabBar" aria-label="Navegação"></nav>
 <div class="menu" id="profileMenu" role="menu" aria-label="Perfis"></div>
 <div class="drawer" id="drawer" aria-hidden="true"><div class="scrim" data-close></div><div class="panel-d" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="d-head"><div style="min-width:0;flex:1"><h2 id="dTitle"></h2><p id="dSub"></p></div><button class="btn btn-ghost btn-icon" data-close aria-label="Fechar" id="dClose"></button></div><div class="d-body" id="dBody"></div><div class="d-foot" id="dFoot"></div></div></div>
+<div class="gate" id="gate" hidden></div>
 <div class="tt" id="tt" role="status" aria-live="polite"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <input type="file" id="restoreFile" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">
@@ -918,7 +937,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '11.11.0',
+    APP_VERSION: '12.0.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -1315,6 +1334,132 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   }
 
   BT.consent = { TERMS, BY, grant, revoke, status, isMinor, validate };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* domain/access.js */
+/* BodyTrack · domínio · papéis, hierarquia e permissões
+   Hierarquia: um NUTRICIONISTA tem N pacientes; um PACIENTE pertence a um nutricionista.
+   A sessão diz quem está usando o app:
+     { role: 'pro',     nutritionistId }              → portal completo dos SEUS pacientes
+     { role: 'patient', nutritionistId, profileId }   → só o próprio perfil, com o que lhe cabe
+   Tudo aqui é declarativo e sem DOM: a interface esconde o que não pode, e o repositório recusa
+   a escrita que o papel não permite (as duas coisas leem esta mesma tabela).
+   O PIN separa papéis no aparelho compartilhado do consultório; não é autenticação de servidor —
+   a autenticação de verdade entra na Fase 2, junto com o login. */
+(function (root) {
+  'use strict';
+  const BT = root.BT;
+
+  const ROLES = [['pro', 'Nutricionista'], ['patient', 'Paciente']];
+  const ROLE_LABEL = Object.fromEntries(ROLES);
+
+  /** Telas de cada papel (a ordem do menu continua sendo da interface). */
+  const VIEWS = {
+    pro: ['inicio', 'corpo', 'evolucao', 'avaliacoes', 'prontuario', 'dieta', 'alimentacao', 'perfis', 'formulas', 'dados', 'roadmap'],
+    patient: ['inicio', 'evolucao', 'dieta', 'alimentacao'],
+  };
+
+  /**
+   * O que cada papel pode GRAVAR, por coleção do repositório.
+   * O paciente registra o próprio dia a dia; prescrição e avaliação são do nutricionista.
+   */
+  const WRITE = {
+    pro: '*',
+    patient: ['meals', 'days', 'weights'],
+  };
+
+  /**
+   * Botões (data-act) que o paciente pode acionar. É uma lista de PERMITIDOS: o que não estiver
+   * aqui some da tela dele. A recusa de verdade está no repositório (denyWrite); isto é a camada
+   * de cima, para o paciente não ver botão que não lhe serve.
+   */
+  const PATIENT_ACTS = [
+    // navegação, sessão e tema
+    'more', 'theme', 'end-session', 'switch-profile',
+    // o próprio dia: refeições, água e peso
+    'meal-add', 'meal-rm', 'meal-swap', 'meal-follow', 'meal-copy', 'meal-day', 'meal-today',
+    'water-add', 'weight-add', 'weight-edit', 'weight-rm', 'weight-list',
+    // semana e diário
+    'week-day', 'week-shift', 'week-today', 'hm-diario',
+    // leitura: relatórios e plano impresso
+    'report', 'rp-close', 'rp-print', 'plan-report', 'hm-plan-report', 'plan-shopping', 'sl-copy',
+    // a dieta é só leitura: trocar qual versão está sendo olhada é permitido
+    'dt-pick', 'dt-menu', 'open-assessment',
+  ];
+  const ACTIONS = { pro: '*', patient: PATIENT_ACTS };
+
+  const roleOf = (session) => (session && session.role === 'patient' ? 'patient' : 'pro');
+  const isPro = (session) => roleOf(session) === 'pro';
+  const isPatient = (session) => roleOf(session) === 'patient';
+  const allowed = (list, key) => list === '*' || list.includes(key);
+
+  /** Pode abrir a tela? */
+  const canView = (session, view) => VIEWS[roleOf(session)].includes(view);
+  /** Telas do papel, na ordem pedida. */
+  const viewsFor = (session, order) => order.filter((v) => canView(session, v));
+  /** Pode gravar nesta coleção? */
+  const canWrite = (session, store) => allowed(WRITE[roleOf(session)], store);
+  /** Pode executar esta ação da interface? */
+  const can = (session, action) => allowed(ACTIONS[roleOf(session)], action);
+
+  /** O paciente só enxerga o próprio perfil; o nutricionista, os perfis que são dele. */
+  function ownsProfile(session, profile) {
+    if (!profile) return false;
+    if (isPatient(session)) return profile.id === session.profileId;
+    return !profile.nutritionistId || profile.nutritionistId === session.nutritionistId;
+  }
+  /** Filtra uma lista de perfis pelo que a sessão pode ver. */
+  const visibleProfiles = (session, profiles) => (profiles || []).filter((p) => ownsProfile(session, p));
+
+  /**
+   * Motivo pelo qual a escrita seria recusada (null = pode gravar).
+   * @param {{role:string, nutritionistId?:string, profileId?:string}} session
+   * @param {string} store coleção do repositório
+   * @param {{profileId?:string}} [record]
+   */
+  function denyWrite(session, store, record) {
+    if (!canWrite(session, store)) return `O perfil de ${ROLE_LABEL[roleOf(session)].toLowerCase()} não grava em ${store}`;
+    if (isPatient(session) && record && record.profileId && record.profileId !== session.profileId) return 'Um paciente só registra os próprios dados';
+    return null;
+  }
+
+  /* ---------------- PIN de acesso (separação de papel no aparelho) ---------------- */
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  /** Hash do PIN com sal (SHA-256). O PIN em si nunca é gravado. */
+  async function pinHash(pin, salt) {
+    const data = new TextEncoder().encode(`${salt}:${String(pin)}`);
+    return hex(await root.crypto.subtle.digest('SHA-256', data));
+  }
+  const newSalt = () => BT.core.uuid();
+  /** Confere o PIN contra o hash guardado. */
+  async function pinOk(pin, record) {
+    if (!record || !record.pinHash || !record.pinSalt) return false;
+    return (await pinHash(pin, record.pinSalt)) === record.pinHash;
+  }
+  const PIN_RE = /^\d{4,8}$/;
+  const validatePin = (pin) => (PIN_RE.test(String(pin || '')) ? [] : [{ field: 'pin', message: 'O PIN tem de 4 a 8 dígitos' }]);
+
+  /* ---------------- validação do nutricionista ---------------- */
+  function validateNutritionist(n, others = []) {
+    const e = [], E = (field, message) => e.push({ field, message });
+    const name = String(n.name || '').trim();
+    if (!name || name.length > 80) E('name', 'Nome do nutricionista com até 80 caracteres');
+    if (others.some((o) => o.id !== n.id && o.name.trim().toLowerCase() === name.toLowerCase())) E('name', 'Já existe um nutricionista com este nome');
+    if (n.registry != null && String(n.registry).length > 40) E('registry', 'Registro (CRN) com até 40 caracteres');
+    if (n.title != null && String(n.title).length > 80) E('title', 'Título com até 80 caracteres');
+    if (n.contact != null && String(n.contact).length > 120) E('contact', 'Contato com até 120 caracteres');
+    if (n.logo != null && String(n.logo).length > 420000) E('logo', 'Logotipo grande demais');
+    if (!n.pinHash || !n.pinSalt) E('pin', 'Defina um PIN de acesso');
+    return e;
+  }
+
+  BT.access = {
+    ROLES, ROLE_LABEL, VIEWS, WRITE, ACTIONS, PATIENT_ACTS,
+    roleOf, isPro, isPatient, canView, viewsFor, canWrite, can, ownsProfile, visibleProfiles, denyWrite,
+    pinHash, newSalt, pinOk, validatePin, validateNutritionist,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -3626,6 +3771,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const proto = protocols.get(p.protocolId);
     if (!proto) e.push(E('protocolId', 'Selecione o protocolo'));
     else if (proto.sex && ['M', 'F'].includes(p.sex) && proto.sex !== p.sex) e.push(E('protocolId', 'Protocolo não corresponde ao sexo do perfil'));
+    if (p.nutritionistId != null && !/^[0-9a-f-]{8,64}$/i.test(String(p.nutritionistId))) e.push(E('nutritionistId', 'Nutricionista inválido'));
     if (requireConsent) e.push(...consent.validate(p.consent, p.birthDate));
     return e;
   }
@@ -3974,9 +4120,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const BT = root.BT;
   const { core } = BT;
 
-  const ENTITIES = { profiles: 'profile', assessments: 'assessment', methods: 'method', meals: 'meal', measures: 'measure', plans: 'plan', foods: 'food', weights: 'weight', goals: 'goal', days: 'day', anamneses: 'anamnesis', exams: 'exam', supplements: 'supplement', energy: 'energy', protocols: 'protocol' };
+  const ENTITIES = { nutritionists: 'nutritionist', profiles: 'profile', assessments: 'assessment', methods: 'method', meals: 'meal', measures: 'measure', plans: 'plan', foods: 'food', weights: 'weight', goals: 'goal', days: 'day', anamneses: 'anamnesis', exams: 'exam', supplements: 'supplement', energy: 'energy', protocols: 'protocol' };
   /** Campos preservados na lápide (o restante é apagado: minimização de dados). */
-  const TOMBSTONE_KEEP = { profile: ['id'], assessment: ['id', 'profileId'], method: ['id', 'profileId'], meal: ['id', 'profileId'], measure: ['id', 'foodRef'], plan: ['id', 'profileId'], food: ['id'], weight: ['id', 'profileId'], goal: ['id', 'profileId'], day: ['id', 'profileId'], anamnesis: ['id', 'profileId'], exam: ['id', 'profileId'], supplement: ['id', 'profileId'], energy: ['id', 'profileId'], protocol: ['id', 'profileId'] };
+  const TOMBSTONE_KEEP = { nutritionist: ['id'], profile: ['id'], assessment: ['id', 'profileId'], method: ['id', 'profileId'], meal: ['id', 'profileId'], measure: ['id', 'foodRef'], plan: ['id', 'profileId'], food: ['id'], weight: ['id', 'profileId'], goal: ['id', 'profileId'], day: ['id', 'profileId'], anamnesis: ['id', 'profileId'], exam: ['id', 'profileId'], supplement: ['id', 'profileId'], energy: ['id', 'profileId'], protocol: ['id', 'profileId'] };
 
   const isLive = (r) => !!r && !r.deletedAt;
   const revOf = (r) => (r && Number.isFinite(r.rev) ? r.rev : r ? 1 : 0);
@@ -4144,7 +4290,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 (function (root) {
   'use strict';
   const BT = root.BT;
-  const STORES = { profiles: 'id', assessments: 'id', methods: 'id', meals: 'id', measures: 'id', plans: 'id', foods: 'id', weights: 'id', goals: 'id', days: 'id', anamneses: 'id', exams: 'id', supplements: 'id', energy: 'id', protocols: 'id', audit: 'id', snapshots: 'id', meta: 'key', outbox: 'id' };
+  const STORES = { nutritionists: 'id', profiles: 'id', assessments: 'id', methods: 'id', meals: 'id', measures: 'id', plans: 'id', foods: 'id', weights: 'id', goals: 'id', days: 'id', anamneses: 'id', exams: 'id', supplements: 'id', energy: 'id', protocols: 'id', audit: 'id', snapshots: 'id', meta: 'key', outbox: 'id' };
   const clone = (x) => BT.core.clone(x);
 
   function createMemoryAdapter() {
@@ -4223,6 +4369,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         if (!db.objectStoreNames.contains('measures')) db.createObjectStore('measures', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('plans')) db.createObjectStore('plans', { keyPath: 'id' }).createIndex('byProfile', 'profileId');
         if (!db.objectStoreNames.contains('foods')) db.createObjectStore('foods', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('nutritionists')) db.createObjectStore('nutritionists', { keyPath: 'id' });
         for (const s of ['weights', 'goals', 'days', 'anamneses', 'exams', 'supplements', 'energy', 'protocols']) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }).createIndex('byProfile', 'profileId');
       };
       r.onsuccess = () => {
@@ -4403,7 +4550,18 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const byNewest = (a, b) => (b.seq || 0) - (a.seq || 0) || b.at.localeCompare(a.at);
 
     /** writes: [{ store, record, kind: 'upsert'|'delete' }] — registro + fila + auditoria em uma transação. */
+    /* Sessão: quem está usando o app (papel + a quem pertence). A interface esconde o que o papel
+       não pode; aqui a escrita é recusada de fato, para a regra não depender da tela. */
+    let session = { role: 'pro', nutritionistId: null, profileId: null };
+    const sessionApi = {
+      get: () => ({ ...session }),
+      set(next) { session = { role: 'pro', nutritionistId: null, profileId: null, ...(next || {}) }; return sessionApi.get(); },
+    };
     async function commit(writes, audits = []) {
+      for (const w of writes) {
+        const why = BT.access.denyWrite(session, w.store, w.record);
+        if (why) { const e = new Error(why); e.name = 'AccessError'; throw e; }
+      }
       const ops = [];
       for (const w of writes) {
         ops.push({ store: w.store, value: w.record });
@@ -4415,14 +4573,14 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
     /* ---------------- exportação / snapshots ---------------- */
     async function exportData({ profileId = null } = {}) {
-      const [profiles, assessments, methods, meals, measures, plans, foods] = (await Promise.all(['profiles', 'assessments', 'methods', 'meals', 'measures', 'plans', 'foods'].map((s) => adapter.getAll(s)))).map(live);
+      const [nutritionists, profiles, assessments, methods, meals, measures, plans, foods] = (await Promise.all(['nutritionists', 'profiles', 'assessments', 'methods', 'meals', 'measures', 'plans', 'foods'].map((s) => adapter.getAll(s)))).map(live);
       const perProfile = {};
       for (const s of Object.keys(PROFILE_STORES)) perProfile[s] = live(await adapter.getAll(s));
       // medidas e alimentos próprios não são dados pessoais: vão em qualquer backup
       const own = (l) => l.filter((x) => x.profileId === profileId);
       const pick = profileId
-        ? { profiles: profiles.filter((p) => p.id === profileId), assessments: own(assessments), methods: own(methods), meals: own(meals), plans: own(plans), ...Object.fromEntries(Object.entries(perProfile).map(([s, l]) => [s, own(l)])), measures, foods }
-        : { profiles, assessments, methods, meals, plans, ...perProfile, measures, foods };
+        ? { nutritionists, profiles: profiles.filter((p) => p.id === profileId), assessments: own(assessments), methods: own(methods), meals: own(meals), plans: own(plans), ...Object.fromEntries(Object.entries(perProfile).map(([s, l]) => [s, own(l)])), measures, foods }
+        : { nutritionists, profiles, assessments, methods, meals, plans, ...perProfile, measures, foods };
       const professional = await meta.get('professional'); // identidade dos relatórios (não é dado do paciente)
       const planTemplates = profileId ? null : await meta.get('planTemplates'); // modelos do profissional: só no backup completo
       const settings = { ...(professional ? { professional } : {}), ...(planTemplates && planTemplates.length ? { planTemplates } : {}) };
@@ -4474,6 +4632,8 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
           height: cleanHeight(draft.height), protocolId: draft.protocolId || 'jp7', displayMethodId: null,
           notes: String(draft.notes || '').trim(), consent: draft.consent || null, archivedAt: null, schemaVersion: core.SCHEMA_VERSION,
         };
+        if (draft.nutritionistId) p.nutritionistId = String(draft.nutritionistId);
+        if (draft.pinSalt && draft.pinHash) { p.pinSalt = draft.pinSalt; p.pinHash = draft.pinHash; }
         assertValid(validation.validateProfile(p, { requireConsent }));
         return saveProfile(null, p, 'PROFILE_CREATE', p.name, p.consent ? [auditOp('CONSENT_GRANT', { entity: 'profile', entityId: p.id, profileId: p.id, detail: consentDetail(p.consent) })] : []);
       },
@@ -4482,6 +4642,10 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         if (!cur) throw new Error('Perfil não encontrado');
         const p = { ...cur, ...changes, id };
         if ('height' in changes) p.height = cleanHeight(changes.height);
+        if ('nutritionistId' in changes) { if (changes.nutritionistId) p.nutritionistId = String(changes.nutritionistId); else delete p.nutritionistId; }
+        // PIN do paciente: null apaga, par salt+hash troca, ausente mantém
+        if ('pin' in changes) { if (changes.pin === null) { delete p.pinSalt; delete p.pinHash; } delete p.pin; }
+        if (changes.pinSalt && changes.pinHash) { p.pinSalt = changes.pinSalt; p.pinHash = changes.pinHash; }
         if ('name' in changes) p.name = String(changes.name || '').trim();
         if (changes.sex && changes.sex !== cur.sex) {
           if (live(await adapter.getByIndex('assessments', 'profileId', id)).length) fail('sex', 'O sexo não pode ser alterado em um perfil com avaliações: todas as equações mudariam.');
@@ -4753,6 +4917,46 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         if (!cur) return;
         await snapshots.create('antes de excluir o plano ' + cur.title);
         await commit([{ store: 'plans', record: SY.tombstone('plan', cur, actor), kind: 'delete' }], [auditOp('PLAN_DELETE', { entity: 'plan', entityId: id, profileId: cur.profileId, detail: cur.title })]);
+      },
+    };
+
+    /* ---------------- nutricionistas (donos dos perfis) ---------------- */
+    const nutritionists = {
+      async list() { return live(await adapter.getAll('nutritionists')).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')); },
+      get: (id) => getLive('nutritionists', id),
+      /** Cria ou atualiza. O PIN entra já em hash (campos pinSalt e pinHash). */
+      async save(draft) {
+        const cur = draft.id ? await getLive('nutritionists', draft.id) : null;
+        const n = {
+          id: (cur && cur.id) || draft.id || core.uuid(),
+          name: String(draft.name || '').trim(),
+          pinSalt: draft.pinSalt || (cur && cur.pinSalt), pinHash: draft.pinHash || (cur && cur.pinHash),
+          schemaVersion: core.SCHEMA_VERSION,
+        };
+        for (const k of ['registry', 'title', 'contact', 'logo']) {
+          const v = draft[k] !== undefined ? draft[k] : cur && cur[k];
+          if (String(v || '').trim()) n[k] = String(v).trim();
+        }
+        const others = await nutritionists.list();
+        assertValid(BT.access.validateNutritionist(n, others));
+        const r = SY.stamp(n, cur, actor);
+        await commit([{ store: 'nutritionists', record: r }], [auditOp(`NUTRI_${cur ? 'UPDATE' : 'CREATE'}`, { entity: 'nutritionist', entityId: r.id, detail: r.name })]);
+        return r;
+      },
+      /** Identidade usada nos relatórios (mesma forma do antigo settings.professional). */
+      professional(n) {
+        if (!n) return null;
+        const p = { name: n.name };
+        for (const k of ['registry', 'title', 'contact', 'logo']) if (n[k]) p[k] = n[k];
+        return p;
+      },
+      /** Pacientes do nutricionista. */
+      async patients(id) { return (await profiles.list({ includeArchived: true })).filter((p) => p.nutritionistId === id); },
+      /** Perfis anteriores à 12.0 não tinham dono: passam a ser deste nutricionista. */
+      async adopt(id) {
+        const orfaos = (await profiles.list({ includeArchived: true })).filter((p) => !p.nutritionistId);
+        for (const p of orfaos) await profiles.update(p.id, { nutritionistId: id });
+        return orfaos.length;
       },
     };
 
@@ -5110,7 +5314,17 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
           await commit([{ store, record: SY.stamp(incoming, cur, actor) }]);
           return true;
         };
-        for (const p of payload.profiles || []) {
+        // quem já existia AQUI antes de importar: só esses mantêm a posse dos perfis do backup
+        const donos = new Set((await nutritionists.list()).map((n) => n.id));
+        const atual = session.nutritionistId || [...donos][0] || null;
+        // nutricionistas do backup entram em seguida (o histórico não se perde)
+        for (const n of payload.nutritionists || []) {
+          if (BT.access.validateNutritionist(n, []).length) { report.skipped.push(`Nutricionista ${n.name || n.id}: dados inválidos`); continue; }
+          await merge('nutritionists', n);
+        }
+        for (const p0 of payload.profiles || []) {
+          // backup de outro aparelho: perfil cujo dono não existe aqui passa a ser de quem importou
+          const p = p0.nutritionistId && donos.has(p0.nutritionistId) ? p0 : { ...p0, ...(atual ? { nutritionistId: atual } : {}) };
           if (validation.validateProfile(p).length) { report.skipped.push(`Perfil ${p.name || p.id}: dados inválidos`); continue; }
           if (await merge('profiles', p)) report.profiles++;
           report.profileIds.push(p.id);
@@ -5178,7 +5392,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     }
 
     return {
-      adapter, profiles, assessments, methods, meals, measures, plans, foods, weights, goals, days, anamneses, exams, supplements, energy, protocols, audit, meta, templates, snapshots, sync: syncApi, workspace: workspaceApi, inspect, storage: { kind: adapter.kind, persistent: !!adapter.persistent }, exportData, importData,
+      adapter, nutritionists, profiles, assessments, methods, meals, measures, plans, foods, weights, goals, days, anamneses, exams, supplements, energy, protocols, audit, meta, templates, snapshots, sync: syncApi, workspace: workspaceApi, session: sessionApi, inspect, storage: { kind: adapter.kind, persistent: !!adapter.persistent }, exportData, importData,
       verify: (list) => integrity.verify(list),
     };
   }
@@ -5485,8 +5699,10 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
    * Carrega os pacientes de demonstração. Recusa se já existirem (nome terminado em "(demonstração)").
    * @returns {Promise<{profileIds: string[]}>}
    */
-  async function load(repo, { catalog, today = core.todayISO() } = {}) {
+  async function load(repo, { catalog, today = core.todayISO(), nutritionistId = null } = {}) {
     if (!catalog) throw new Error('Catálogo de alimentos ausente');
+    // todo paciente pertence a um nutricionista; sem sessão, usa o primeiro cadastrado
+    const dono = nutritionistId || (await repo.nutritionists.list())[0]?.id || null;
     if ((await existing(repo)).length) throw new Error('Os pacientes de demonstração já estão carregados. Exclua-os em Perfis para carregar de novo.');
     const custom = async (food) => (await repo.foods.list()).find((f) => f.name === food.name && f.brand === food.brand) || repo.foods.save(food);
     const whey = await custom(WHEY), milk = await custom(MILK);
@@ -5497,7 +5713,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       const R = rng(P.seed);
       const p = await repo.profiles.create({
         name: P.profile.name, sex: P.profile.sex, birthDate: yearsAgo(today, P.profile.age, 100), height: P.profile.height,
-        protocolId: P.profile.protocolId, kind: P.profile.kind, notes: `${NOTE} Modalidade: ${P.sport}.`, consent: BT.consent.grant(),
+        protocolId: P.profile.protocolId, nutritionistId: dono, notes: `${NOTE} Modalidade: ${P.sport}.`, consent: BT.consent.grant(),
       });
       ids.push(p.id);
       const as = await assessmentsFor(repo, p, P, R, today);
@@ -6049,6 +6265,114 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
 </script>
 <script>
+/* ui/gate.js */
+/* BodyTrack · interface · entrada: quem está usando o app
+   Hierarquia (domain/access.js): um nutricionista tem N pacientes; um paciente pertence a um
+   nutricionista. Esta tela escolhe o papel da sessão:
+     - Nutricionista: portal completo dos seus pacientes, protegido por PIN.
+     - Paciente: só o próprio perfil — estatísticas, dieta em leitura e o registro do dia a dia.
+   O PIN separa papéis no aparelho do consultório; não é autenticação de servidor (Fase 2). */
+(function (root) {
+  'use strict';
+  const BT = root.BT;
+  const { access: A } = BT;
+  const { $, $$, esc, ico, toast } = BT.ui;
+
+  const el = () => document.getElementById('gate');
+  const show = (html) => { const g = el(); g.innerHTML = `<div class="gate-box">${html}</div>`; g.hidden = false; document.body.classList.add('gated'); };
+  const hide = () => { const g = el(); g.hidden = true; g.innerHTML = ''; document.body.classList.remove('gated'); };
+
+  const head = (title, sub) => `<div class="gate-h"><span class="brand-mark">${ico('trend', 20)}</span><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div></div>`;
+  const errBox = (msg) => `<div class="callout crit gate-err">${ico('alert', 15)}<span>${esc(msg)}</span></div>`;
+
+  /* ---------------- primeiro uso: criar o nutricionista ---------------- */
+  function first(onDone) {
+    show(`${head('Bem-vindo ao BodyTrack', 'Primeiro acesso: cadastre o nutricionista responsável.')}
+      <div class="g2">
+        <label class="field" style="grid-column:1/-1"><span>Nome do nutricionista</span><input class="input" id="gt-name" maxlength="80" autocomplete="off" placeholder="ex.: Ana Souza"></label>
+        <label class="field"><span>Registro (CRN) <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" id="gt-reg" maxlength="40" placeholder="CRN-3 12345"></label>
+        <label class="field"><span>Contato <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" id="gt-contact" maxlength="120" placeholder="telefone ou e-mail"></label>
+        <label class="field"><span>PIN de acesso</span><input class="input num" id="gt-pin" inputmode="numeric" maxlength="8" placeholder="4 a 8 dígitos"></label>
+        <label class="field"><span>Repita o PIN</span><input class="input num" id="gt-pin2" inputmode="numeric" maxlength="8"></label>
+      </div>
+      <div id="gt-err"></div>
+      <p class="muted gate-note">O PIN protege o portal neste aparelho e separa o seu acesso do acesso dos pacientes. Ele não sai do navegador e não substitui o login do serviço online (Fase 2). Se esquecê-lo, dá para recomeçar apagando os dados do app.</p>
+      <button class="btn btn-primary btn-lg" id="gt-go">${ico('check', 16)}Criar e entrar</button>`);
+    const fail = (m) => { $('#gt-err').innerHTML = errBox(m); };
+    $('#gt-go').onclick = async () => {
+      const name = $('#gt-name').value.trim(), pin = $('#gt-pin').value, pin2 = $('#gt-pin2').value;
+      if (!name) return fail('Informe o nome do nutricionista.');
+      const pe = A.validatePin(pin);
+      if (pe.length) return fail(pe[0].message);
+      if (pin !== pin2) return fail('Os dois PINs não são iguais.');
+      try {
+        const salt = A.newSalt();
+        const n = await BT.app.state.repo.nutritionists.save({ name, registry: $('#gt-reg').value, contact: $('#gt-contact').value, pinSalt: salt, pinHash: await A.pinHash(pin, salt) });
+        await onDone({ role: 'pro', nutritionistId: n.id });
+      } catch (e) { fail(e && e.errors ? e.errors[0].message : (e.message || 'Não foi possível criar.')); }
+    };
+    $('#gt-name').focus();
+  }
+
+  /* ---------------- escolha do papel ---------------- */
+  function choose(nutritionists, patients, onDone) {
+    const multi = nutritionists.length > 1;
+    show(`${head('Quem está usando?', 'O portal completo é do nutricionista; o paciente vê o que é dele.')}
+      <div class="gate-roles">
+        <button type="button" class="gate-role" id="gt-pro">${ico('users', 22)}<span><b>Sou o nutricionista</b><small>Pacientes, avaliações, prontuário e prescrição. Pede o PIN.</small></span>${ico('chev', 16)}</button>
+        <button type="button" class="gate-role" id="gt-pat" ${patients.length ? '' : 'disabled'}>${ico('home', 22)}<span><b>Sou paciente</b><small>${patients.length ? 'Minhas estatísticas, minha dieta e meu registro do dia.' : 'Nenhum paciente cadastrado ainda.'}</small></span>${ico('chev', 16)}</button>
+      </div>`);
+    $('#gt-pro').onclick = () => pro(nutritionists, multi, onDone, () => choose(nutritionists, patients, onDone));
+    if (patients.length) $('#gt-pat').onclick = () => patient(patients, onDone, () => choose(nutritionists, patients, onDone));
+  }
+
+  /** Entrada do nutricionista: escolhe quem é (se houver mais de um) e digita o PIN. */
+  function pro(list, multi, onDone, back) {
+    show(`${head('Entrar como nutricionista', 'Digite o PIN para abrir o portal.')}
+      ${multi ? `<label class="field"><span>Nutricionista</span><select class="input" id="gt-who">${list.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('')}</select></label>` : `<p class="gate-who">${ico('users', 16)}<b>${esc(list[0].name)}</b>${list[0].registry ? ` <span class="muted">· ${esc(list[0].registry)}</span>` : ''}</p>`}
+      <label class="field"><span>PIN</span><input class="input num" id="gt-pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+      <div id="gt-err"></div>
+      <div class="row" style="gap:8px"><button class="btn" id="gt-back">Voltar</button><span class="spacer"></span><button class="btn btn-primary" id="gt-go">${ico('check', 16)}Entrar</button></div>`);
+    const go = async () => {
+      const id = multi ? $('#gt-who').value : list[0].id;
+      const n = list.find((x) => x.id === id);
+      if (await A.pinOk($('#gt-pin').value, n)) return onDone({ role: 'pro', nutritionistId: n.id });
+      $('#gt-err').innerHTML = errBox('PIN incorreto.');
+      $('#gt-pin').value = ''; $('#gt-pin').focus();
+    };
+    $('#gt-go').onclick = go;
+    $('#gt-pin').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    $('#gt-back').onclick = back;
+    $('#gt-pin').focus();
+  }
+
+  /** Entrada do paciente: escolhe o próprio nome (e o PIN, se o nutricionista tiver definido um). */
+  function patient(patients, onDone, back) {
+    show(`${head('Entrar como paciente', 'Você verá suas estatísticas, sua dieta e o seu registro do dia.')}
+      <label class="field"><span>Quem é você?</span><select class="input" id="gt-who">${patients.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+      <div id="gt-pinf"></div>
+      <div id="gt-err"></div>
+      <div class="row" style="gap:8px"><button class="btn" id="gt-back">Voltar</button><span class="spacer"></span><button class="btn btn-primary" id="gt-go">${ico('check', 16)}Entrar</button></div>`);
+    const sel = $('#gt-who');
+    const refresh = () => {
+      const p = patients.find((x) => x.id === sel.value);
+      $('#gt-pinf').innerHTML = p && p.pinHash ? '<label class="field"><span>PIN</span><input class="input num" id="gt-pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>' : '';
+    };
+    sel.onchange = refresh; refresh();
+    $('#gt-go').onclick = async () => {
+      const p = patients.find((x) => x.id === sel.value);
+      if (!p) return;
+      if (p.pinHash && !(await A.pinOk(($('#gt-pin') || {}).value, p))) { $('#gt-err').innerHTML = errBox('PIN incorreto.'); return; }
+      onDone({ role: 'patient', nutritionistId: p.nutritionistId || null, profileId: p.id });
+    };
+    $('#gt-back').onclick = back;
+  }
+
+  BT.gate = { show, hide, first, choose };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
 /* ui/app.js */
 /* BodyTrack · interface · aplicação (estado, rotas, shell, ações, inicialização)
    As telas (BT.views.*) leem o estado por BT.app e gravam somente via repositório. */
@@ -6060,11 +6384,17 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
   const state = {
     repo: null, profiles: [], profile: null, assessments: [], weights: [], goals: [], methods: [],
+    session: { role: 'pro' }, nutritionist: null, nutritionists: [],
     integrity: { available: true, valid: 0, total: 0 }, legacy: null, storageWarning: null,
     ui: { view: 'inicio', period: 365, evoTab: 'composicao', evoMode: 'chart', skinScale: 'own', homeMode: 'chart', bodyLayer: 'skin', bodySide: 'front', bodyRef: 'first', bodyIndex: null, bodyTimer: null, cmpA: null, cmpB: null, showArchived: false },
   };
   const ORDER = { main: ['inicio', 'corpo', 'evolucao', 'avaliacoes', 'prontuario', 'dieta', 'alimentacao'], config: ['perfis', 'formulas', 'dados', 'roadmap'] };
-  const mainViews = () => ORDER.main;
+  const A = BT.access;
+  const mainViews = () => A.viewsFor(state.session, ORDER.main);
+  const configViews = () => A.viewsFor(state.session, ORDER.config);
+  const isPatient = () => A.isPatient(state.session);
+  /** A interface pergunta aqui antes de mostrar botão que grava. */
+  const can = (action) => A.can(state.session, action);
   const PERIODS = [['90', '3 meses'], ['180', '6 meses'], ['365', '12 meses'], ['all', 'Tudo']];
   const actions = {};
 
@@ -6108,16 +6438,16 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   /* ---------------- carga ---------------- */
   async function reload(preferId) {
     const { repo } = state;
-    state.profiles = await repo.profiles.list({ includeArchived: true });
-    const want = preferId || (await repo.meta.get('activeProfileId'));
+    state.profiles = A.visibleProfiles(state.session, await repo.profiles.list({ includeArchived: true }));
+    const want = isPatient() ? state.session.profileId : preferId || (await repo.meta.get('activeProfileId'));
     const act = activeProfiles();
-    state.profile = act.find((p) => p.id === want) || act[0] || null;
+    state.profile = (isPatient() ? state.profiles.find((p) => p.id === want) : act.find((p) => p.id === want) || act[0]) || null;
     state.methods = await repo.methods.list();
     state.assessments = state.profile ? await repo.assessments.listByProfile(state.profile.id) : [];
     state.weights = state.profile ? await repo.weights.listByProfile(state.profile.id) : [];
     state.goals = state.profile ? await repo.goals.listByProfile(state.profile.id) : [];
     state.integrity = await repo.verify(state.assessments);
-    if (state.profile && state.profile.id !== want) await repo.meta.set('activeProfileId', state.profile.id);
+    if (!isPatient() && state.profile && state.profile.id !== want) await repo.meta.set('activeProfileId', state.profile.id);
   }
   async function switchProfile(id) {
     stopBodyPlay();
@@ -6138,17 +6468,57 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     }
   }
 
+  /* ---------------- sessão (papel de quem está usando) ---------------- */
+  /** Abre a sessão: guarda o papel, leva a identidade do nutricionista aos relatórios e recarrega. */
+  async function startSession(next) {
+    const { repo } = state;
+    state.session = repo.session.set(next);
+    await repo.meta.set('session', state.session);
+    state.nutritionists = await repo.nutritionists.list();
+    state.nutritionist = state.session.nutritionistId ? state.nutritionists.find((n) => n.id === state.session.nutritionistId) || null : null;
+    if (state.nutritionist) {
+      await repo.meta.set('professional', repo.nutritionists.professional(state.nutritionist));
+      if (A.isPro(state.session)) await repo.nutritionists.adopt(state.nutritionist.id); // perfis de antes da 12.0 ganham dono
+    }
+    Object.assign(state.ui, { view: 'inicio', bodyIndex: null, cmpA: null, cmpB: null });
+    await reload();
+    BT.gate.hide();
+    renderShell();
+    go(location.hash.replace('#/', '') || 'inicio');
+  }
+  /** Sai da sessão e volta à tela de entrada (os dados continuam no aparelho). */
+  async function endSession() {
+    await state.repo.meta.set('session', null);
+    state.repo.session.set({ role: 'pro' });
+    stopBodyPlay();
+    await openGate();
+  }
+  /** Mostra a tela de entrada conforme o que já existe no aparelho. */
+  async function openGate() {
+    const { repo } = state;
+    state.nutritionists = await repo.nutritionists.list();
+    if (!state.nutritionists.length) return BT.gate.first((sess) => startSession(sess));
+    const all = await repo.profiles.list();
+    BT.gate.choose(state.nutritionists, all, (sess) => startSession(sess));
+  }
+
   /* ---------------- shell ---------------- */
   function navBtn(v) { const V = BT.views[v]; return `<button class="nav-item" data-go="${v}" ${state.ui.view === v ? 'aria-current="page"' : ''}>${ico(V.icon, 19)}${V.title}</button>`; }
   function renderShell() {
     $('#brandIco').innerHTML = ico('trend', 18);
-    $('#sideNav').innerHTML = `<div class="nav-label">Acompanhamento</div>${mainViews().map(navBtn).join('')}<div class="nav-label">Configuração</div>${ORDER.config.map(navBtn).join('')}`;
+    const who = isPatient() ? (state.profile ? state.profile.name : 'Paciente') : (state.nutritionist ? state.nutritionist.name : 'Nutricionista');
+    $('#sessionBtn').innerHTML = `${ico(isPatient() ? 'home' : 'users', 18)}<span style="flex:1;min-width:0;text-align:left"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(who)}</b><small class="muted">${isPatient() ? 'paciente · sair' : 'nutricionista · sair'}</small></span>${ico('chev', 15)}`;
+    const cfg = configViews();
+    $('#sideNav').innerHTML = `<div class="nav-label">Acompanhamento</div>${mainViews().map(navBtn).join('')}${cfg.length ? `<div class="nav-label">Configuração</div>${cfg.map(navBtn).join('')}` : ''}`;
     const tabs = mainViews();
     $('#tabBar').classList.toggle('dense', tabs.length > 6); // perfil de atleta: 8 itens na barra
     $('#tabBar').innerHTML = tabs.map((v) => `<button class="tab" data-go="${v}" ${state.ui.view === v ? 'aria-current="page"' : ''} title="${BT.views[v].title}">${ico(BT.views[v].icon, 22)}<span class="tab-l">${BT.views[v].tab || BT.views[v].title}</span></button>`).join('')
-      + `<button class="tab" data-act="more" ${ORDER.config.includes(state.ui.view) ? 'aria-current="page"' : ''}>${ico('more', 22)}Mais</button>`;
+      + `<button class="tab" data-act="more" ${cfg.includes(state.ui.view) ? 'aria-current="page"' : ''}>${ico('more', 22)}Mais</button>`;
     $('#newBtn').innerHTML = ico('plus', 18) + '<span class="btn-new-label">Nova avaliação</span>';
     $('#newBtn').disabled = !state.profile;
+    $('#newBtn').hidden = !can('*') && !can('assessment:write');
+    $('.formula-pick').hidden = isPatient();
+    $('#profileBtn').disabled = isPatient();
     const p = state.profile;
     $('#profileBtn').innerHTML = p
       ? `${avatar(p)}<span class="pb-text"><span class="pn">${esc(p.name)}</span><span class="pm">${ageYears(p.birthDate)} anos · ${M.SEXES[p.sex].toLowerCase()}</span></span>${ico('chevDown', 16)}`
@@ -6161,6 +6531,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       if (sel.value !== displayPref()) sel.value = defaultMethod();
     } else { sel.innerHTML = '<option>—</option>'; sel.disabled = true; }
     renderThemeBtn();
+    watchRole();
   }
   function renderProfileMenu() {
     const act = activeProfiles();
@@ -6185,7 +6556,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
   /* ---------------- rotas ---------------- */
   function go(v) {
-    if (!BT.views[v]) v = 'inicio';
+    if (!BT.views[v] || !A.canView(state.session, v)) v = 'inicio';
     if (v !== 'corpo') stopBodyPlay();
     state.ui.view = v;
     if (location.hash !== '#/' + v) history.replaceState(null, '', '#/' + v);
@@ -6205,6 +6576,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const v = state.ui.view, V = BT.views[v], el = $('#v-' + v);
     if (V.needsProfile && !state.profile) { BT.views.perfis.renderOnboarding(el); return; }
     V.render(el);
+    applyRole(el);
     BT.charts.flush();
   }
   function stopBodyPlay() { if (state.ui.bodyTimer) { clearInterval(state.ui.bodyTimer); state.ui.bodyTimer = null; } }
@@ -6220,12 +6592,31 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     toast('Tema ' + (n === 'dark' ? 'escuro' : n === 'light' ? 'claro' : 'automático'));
   }
 
+  /** Tira da tela os botões que o papel não pode acionar (a recusa real está no repositório). */
+  let roleWatch = null, roleBusy = false;
+  function applyRole(scope) {
+    if (!isPatient() || roleBusy) return;
+    roleBusy = true;
+    for (const el of (scope || document).querySelectorAll('[data-act]')) if (!A.can(state.session, el.dataset.act)) el.remove();
+    roleBusy = false;
+  }
+  /** As telas desenham em tempos diferentes (carregam dados antes): observa e limpa de novo. */
+  function watchRole() {
+    if (roleWatch) { roleWatch.disconnect(); roleWatch = null; }
+    if (!isPatient()) return;
+    const alvos = [$('.content'), $('#drawer')].filter(Boolean);
+    roleWatch = new MutationObserver(() => { for (const a of alvos) applyRole(a); });
+    for (const a of alvos) roleWatch.observe(a, { childList: true, subtree: true });
+    for (const a of alvos) applyRole(a);
+  }
+
   /* ---------------- ações globais ---------------- */
   const on = (name, fn) => { actions[name] = fn; };
   on('more', () => {
-    BT.ui.openDrawer('Mais', '', `<div class="stack" style="gap:6px">${ORDER.config.map((v) => `<button class="nav-item" data-go="${v}" style="padding:14px">${ico(BT.views[v].icon, 20)}<span style="flex:1"><b style="color:var(--ink)">${BT.views[v].title}</b><br><span class="muted" style="font-size:12.5px;font-weight:400">${BT.views[v].subtitle}</span></span>${ico('chev', 16)}</button>`).join('')}<button class="nav-item" data-act="theme" style="padding:14px">${ico('auto', 20)}<b style="color:var(--ink);flex:1">Alternar tema</b></button></div>`, '');
+    BT.ui.openDrawer('Mais', '', `<div class="stack" style="gap:6px">${configViews().map((v) => `<button class="nav-item" data-go="${v}" style="padding:14px">${ico(BT.views[v].icon, 20)}<span style="flex:1"><b style="color:var(--ink)">${BT.views[v].title}</b><br><span class="muted" style="font-size:12.5px;font-weight:400">${BT.views[v].subtitle}</span></span>${ico('chev', 16)}</button>`).join('')}<button class="nav-item" data-act="theme" style="padding:14px">${ico('auto', 20)}<b style="color:var(--ink);flex:1">Alternar tema</b></button><button class="nav-item" data-act="end-session" style="padding:14px">${ico('users', 20)}<b style="color:var(--ink);flex:1">Trocar de papel ou sair</b></button></div>`, '');
   });
   on('theme', cycleTheme);
+  on('end-session', () => { closeDrawer(); endSession(); });
   on('profile-menu', () => toggleProfileMenu());
   on('switch-profile', (el) => { toggleProfileMenu(false); closeDrawer(); if (!state.profile || el.dataset.id !== state.profile.id) switchProfile(el.dataset.id); });
   on('new-profile', () => { toggleProfileMenu(false); BT.views.perfis.openEditor(); });
@@ -6267,6 +6658,11 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       const legacy = await BT.storage.readLegacy();
       if (legacy && migration.isLegacyState(legacy) && legacy.collections.length) state.legacy = legacy;
     }
+    // sessão guardada: volta direto; senão, a tela de entrada decide o papel
+    const saved = await state.repo.meta.get('session');
+    const nutris = await state.repo.nutritionists.list();
+    const ok = saved && nutris.length && (saved.role !== 'pro' || nutris.some((n) => n.id === saved.nutritionistId));
+    if (ok) { state.session = state.repo.session.set(saved); state.nutritionists = nutris; state.nutritionist = nutris.find((n) => n.id === saved.nutritionistId) || null; }
     await reload();
     $('#calcMethod').addEventListener('change', (e) => guard(async () => {
       await state.repo.profiles.setDisplayMethod(state.profile.id, e.target.value === defaultMethod() ? null : e.target.value);
@@ -6286,7 +6682,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themePref() === 'auto') render(); });
     renderShell();
     state.ready = true;
-    go(location.hash.replace('#/', '') || 'inicio');
+    if (ok) go(location.hash.replace('#/', '') || 'inicio'); else await openGate();
     if (state.storageWarning) toast(state.storageWarning, 'error');
   }
 
@@ -6294,6 +6690,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     state, PERIODS, rows, calc, findMethod, methodsForProfile, displayPref, defaultMethod, sumLabel, profileTem, siteMdc, sumMdc, consentStatus, formulaNote, windowRows, qualityFooter,
     weightSeries, currentWeight, activeGoals, goalRows, goalRefs,
     activeProfiles, reload, switchProfile, guard, go, render, renderShell, on, stopBodyPlay, init,
+    isPatient, can, startSession, endSession, openGate,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -7137,6 +7534,14 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         <label class="field"><span>Protocolo padrão</span><select class="input" id="pf-proto" data-field="protocolId" ${hasData ? 'title="Novas avaliações usarão este protocolo"' : ''}>${protoOptions(p.protocolId, p.sex)}</select><small id="pf-proto-d">${esc(P.get(p.protocolId).description)}</small></label>
         <label class="field" style="grid-column:1/-1"><span>Observações <span class="muted" style="font-weight:400">· opcional</span></span><textarea class="input" id="pf-notes" maxlength="500">${esc(p.notes || '')}</textarea></label>
       </div></div>
+      <div class="d-sec"><h3>Acesso do paciente</h3>
+        <p class="muted" style="font-size:12.5px;margin:0 0 10px">O paciente entra no modo paciente e vê as próprias estatísticas, a dieta em leitura e registra refeições, água e peso. O PIN é opcional: sem ele, basta escolher o nome na tela de entrada.</p>
+        <div class="g2">
+          ${BT.app.state.nutritionists.length > 1 ? `<label class="field"><span>Nutricionista responsável</span><select class="input" id="pf-nutri">${BT.app.state.nutritionists.map((n) => `<option value="${esc(n.id)}" ${(p.nutritionistId || (BT.app.state.nutritionist || {}).id) === n.id ? 'selected' : ''}>${esc(n.name)}</option>`).join('')}</select></label>` : ''}
+          <label class="field"><span>PIN do paciente <span class="muted" style="font-weight:400">· opcional</span></span><input class="input num" id="pf-pin" inputmode="numeric" maxlength="8" placeholder="${editing && p.pinHash ? 'definido · digite para trocar' : '4 a 8 dígitos'}"><small>${editing && p.pinHash ? 'Deixe em branco para manter. Para remover, apague o PIN com o botão abaixo.' : 'Em branco: sem PIN.'}</small></label>
+          ${editing && p.pinHash ? `<button type="button" class="btn btn-sm" id="pf-pinrm" style="align-self:end">Remover PIN</button>` : ''}
+        </div>
+      </div>
       <div class="d-sec"><h3>Consentimento (LGPD)</h3>${consentBlock(editing ? p : null)}</div>
       ${editing ? `<div class="d-sec"><h3>Zona de risco</h3><div class="callout" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><span>Excluir remove o perfil e todas as suas avaliações e fórmulas. Um snapshot é criado antes.</span><button class="btn btn-sm btn-danger" data-act="delete-profile" data-id="${esc(p.id)}">${ico('trash', 15)}Excluir perfil</button></div></div>` : ''}`;
     const dBody = openDrawer(editing ? 'Editar perfil' : 'Novo perfil', editing ? esc(p.name) : 'Cadastre uma pessoa para acompanhar', body,
@@ -7144,11 +7549,22 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     let sex = p.sex;
     const proto = $('#pf-proto');
     const refreshProtocols = () => { const keep = P.get(proto.value); proto.innerHTML = protoOptions(keep && (!keep.sex || keep.sex === sex) ? proto.value : 'jp7', sex); $('#pf-proto-d').textContent = P.get(proto.value).description; };
+    let removePin = false;
+    if ($('#pf-pinrm')) $('#pf-pinrm').onclick = () => { removePin = true; $('#pf-pin').value = ''; toast('O PIN será removido ao salvar'); };
     $$('.pf-sex', dBody).forEach((b) => { b.onclick = () => { sex = b.dataset.v; $$('.pf-sex', dBody).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); refreshProtocols(); }; });
     proto.onchange = () => { $('#pf-proto-d').textContent = P.get(proto.value).description; };
     wireConsent(dBody, $('#pf-birth'));
     $('#pf-save').onclick = () => app.guard(async () => {
       const draft = { name: $('#pf-name').value, sex, birthDate: $('#pf-birth').value, height: num($('#pf-height').value), protocolId: proto.value, notes: $('#pf-notes').value };
+      const nutri = $('#pf-nutri');
+      draft.nutritionistId = nutri ? nutri.value : (p.nutritionistId || (BT.app.state.nutritionist || {}).id || null);
+      const pin = $('#pf-pin').value.trim();
+      if (pin) {
+        const pe = BT.access.validatePin(pin);
+        if (pe.length) { showErrors(dBody, pe); return; }
+        const salt = BT.access.newSalt();
+        draft.pinSalt = salt; draft.pinHash = await BT.access.pinHash(pin, salt);
+      } else if (removePin) draft.pin = null;
       const consent = readConsent(dBody);
       const needConsent = !editing || consent !== undefined && consent !== null;
       const errs = V.validateProfile({ ...draft, name: draft.name.trim(), consent }, { requireConsent: needConsent });
@@ -7613,7 +8029,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const app = BT.app, { state } = app;
     if (!confirm('Carregar 2 pacientes FICTÍCIOS de demonstração?\nEles ficam marcados como "(demonstração)" e podem ser excluídos a qualquer momento em Perfis.')) return;
     app.guard(async () => {
-      const { profileIds } = await BT.demo.load(state.repo, { catalog: BT.views.alimentacao.catalog() });
+      const { profileIds } = await BT.demo.load(state.repo, { catalog: BT.views.alimentacao.catalog(), nutritionistId: state.session.nutritionistId });
       await state.repo.meta.set('activeProfileId', profileIds[0]);
       await app.reload(profileIds[0]);
       app.renderShell(); app.go('inicio');
@@ -8425,7 +8841,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const FU = BT.foodUI;
   const cat = FU.cat;
 
-  const TABS = [['dia', 'Diário'], ['semana', 'Semana'], ['plano', 'Plano e metas'], ['alimentos', 'Meus alimentos']];
+  const ALL_TABS = [['dia', 'Diário'], ['semana', 'Semana'], ['plano', 'Plano e metas'], ['alimentos', 'Meus alimentos']];
+  /** O paciente registra o próprio dia e lê o plano; cadastro de alimentos é do nutricionista. */
+  const tabs = () => (BT.app.isPatient() ? ALL_TABS.filter(([k]) => k !== 'alimentos') : ALL_TABS);
   const DEFAULT_TYPES = ['breakfast', 'lunch', 'afternoon_snack', 'pre_workout', 'post_workout', 'dinner'];
   const STREAK_DAYS = 14;
   const MACRO_COLORS = { protein: 'var(--lean)', carbohydrate: 'var(--sum)', fat: 'var(--fat)' };
@@ -8454,7 +8872,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const load = tab === 'plano' ? BT.planUI.load() : tab === 'alimentos' ? BT.myFoodsUI.load() : tab === 'semana' ? BT.weekUI.load() : loadDay();
     load.then((data) => {
       if (!el.isConnected || BT.app.state.ui.view !== 'alimentacao' || BT.app.state.ui.foodTab !== tab) return;
-      el.innerHTML = `<div class="food-tabs">${segHTML('foodTab', TABS, tab)}</div><div id="food-body"></div>`;
+      el.innerHTML = `<div class="food-tabs">${segHTML('foodTab', tabs(), tab)}</div><div id="food-body"></div>`;
       const body = $('#food-body', el);
       if (tab === 'plano') BT.planUI.draw(body, data);
       else if (tab === 'alimentos') BT.myFoodsUI.draw(body, data);
@@ -9613,13 +10031,14 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const targets = plan ? P.resolveTargets(plan, FU.cat(), c.weight) : null;
     const steps = D.steps({ energy, plan, strategy, targets });
 
+    const pac = BT.app.isPatient();
     el.innerHTML = `
-      <div class="card plan-head"><div class="card-h" style="margin-bottom:0"><div><h2 style="font-size:18px">Montar a dieta de ${esc(c.profile.name)}</h2>
+      <div class="card plan-head"><div class="card-h" style="margin-bottom:0"><div><h2 style="font-size:18px">${pac ? 'Minha dieta' : `Montar a dieta de ${esc(c.profile.name)}`}</h2>
         <p>${c.weight ? `${fmt(c.weight, 1)} kg${c.leanMass ? ` · ${fmt(c.leanMass, 1)} kg de massa magra` : ''}` : 'Registre uma avaliação ou pesagem para começar'}</p></div>
         <button class="btn btn-primary btn-sm" data-act="dt-new">${ico('plus', 15)}Nova dieta</button></div>
         ${dietList(d)}
-        ${plan ? '' : '<div class="empty" style="padding:14px;margin-top:12px">Nenhuma dieta ainda. Crie a primeira para começar.</div>'}
-        <ol class="dt-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="n">${s.done ? ico('check', 14) : i + 1}</span><b>${esc(s.label)}</b><small>${esc(s.hint)}</small></li>`).join('')}</ol></div>
+        ${plan ? '' : `<div class="empty" style="padding:14px;margin-top:12px">${pac ? 'Seu nutricionista ainda não prescreveu uma dieta.' : 'Nenhuma dieta ainda. Crie a primeira para começar.'}</div>`}
+        ${pac ? '' : `<ol class="dt-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="n">${s.done ? ico('check', 14) : i + 1}</span><b>${esc(s.label)}</b><small>${esc(s.hint)}</small></li>`).join('')}</ol>`}</div>
       ${!c.weight ? `<div class="card empty" style="margin-top:16px;padding:18px">Sem peso de referência. Registre uma avaliação ou uma pesagem para o app calcular o gasto e distribuir os macronutrientes.</div>`
         : `${spendBlock(c, d)}${strategyBlock(c, d, spend, strategy)}${macroBlock(c, d, spend, strategy, targets)}${menuBlock(c, d, targets)}`}`;
 
@@ -10809,8 +11228,11 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
     { id: 'relatorio-treinador', phase: 'f1b', status: 'dropped', effort: 'P', local: true, title: 'Relatório para o treinador', why: 'O treinador precisa da evolução, não do prontuário.',
       deliverables: ['Uma página com peso, massa magra, gordura, Σ dobras e metas, sem anamnese, exames, suplementos ou plano', 'A cada geração: destinatário e quem autorizou (atleta ou responsável), registrados na auditoria', 'Orientação opcional ao treinador e assinatura do profissional', 'Próximo: versão por equipe, uma linha por atleta (Visão de equipe/clube)'], depends: ['relatorio-pro', 'lgpd-local'] },
 
+    { id: 'papeis', phase: 'f1b', status: 'done', effort: 'M', local: true, release: '12.0', title: 'Nutricionista e paciente (hierarquia e permissões)', why: 'O portal é do nutricionista; o paciente precisa só do que é dele. Sem essa divisão não dá para colocar vários nutricionistas online.',
+      deliverables: ['Nutricionista como entidade dona dos perfis: um nutricionista tem N pacientes, cada paciente tem um nutricionista', 'Tela de entrada com os dois papéis; PIN do nutricionista e PIN opcional por paciente', 'Paciente vê Início, Evolução, Dieta (leitura) e Alimentação, e registra refeições, água e peso', 'Permissões declaradas em um lugar só (domain/access.js): telas, coleções graváveis e botões', 'O repositório recusa a escrita fora do papel, não só a interface', 'Backup leva o nutricionista; importado em outro aparelho, o perfil fica com quem importou'], depends: ['multiperfil', 'lgpd-local'] },
+
     /* ---------------- Fase 2a ---------------- */
-    { id: 'servidor', phase: 'f2a', status: 'planned', effort: 'G', local: false, title: 'Servidor e API', why: 'Dados acessíveis em vários aparelhos, com backup central.',
+    { id: 'servidor', phase: 'f2a', status: 'planned', effort: 'G', local: false, title: 'Servidor e API', why: 'Dados acessíveis em vários aparelhos, com backup central. A hierarquia nutricionista → pacientes já está no modelo local (12.0).',
       deliverables: ['API validada pelos JSON Schemas', 'Banco relacional espelhando as coleções', 'Adaptador HTTP no lugar do IndexedDB'], depends: ['contrato', 'sync-ready', 'lgpd-hospedagem'] },
     { id: 'login', phase: 'f2a', status: 'planned', effort: 'M', local: false, title: 'Login e papéis', why: 'Cada pessoa vê só o que lhe cabe.',
       deliverables: ['Profissional, assistente e paciente', 'Clínica com vários profissionais (multi-inquilino)'], depends: ['servidor'] },
