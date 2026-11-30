@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 11.10.0 · gerado em 2026-11-30T10:41:29.398Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 11.10.1 · gerado em 2026-11-30T11:26:58.066Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -165,6 +165,7 @@ textarea.input{height:auto;min-height:84px;padding:10px 11px;resize:vertical}
 .tile .t-ctx .badge{white-space:normal;height:auto;line-height:1.35;padding-top:2px;padding-bottom:2px}
 .ex-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 64px 32px;gap:6px;align-items:start}
 .ex-row label{display:flex;flex-direction:column;gap:2px}.ex-row small{font-size:11px;color:var(--ink-3);text-align:center}
+.en-ex-sum{margin:8px 0 0;font-size:12.5px}
 .ex-row .ex-label{grid-column:1/5}.ex-row .ex-kcal{grid-column:1/-1;font-size:11.5px;text-align:left}.ex-row .ex-kcal:empty{display:none}
 .exi-row{display:grid;grid-template-columns:minmax(0,1.6fr) 78px 78px 72px 72px 32px;gap:6px}
 @media (max-width:700px){.anam-grid{grid-template-columns:minmax(0,1fr)}.exi-row{grid-template-columns:minmax(0,1fr) 78px 32px}.exi-row .exi-unit,.exi-row .exi-lo,.exi-row .exi-hi{grid-row:2}.exi-row .exi-unit{grid-column:1}.ex-row{grid-template-columns:minmax(0,1fr) 54px 54px 54px 32px}}
@@ -983,7 +984,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '11.10.0',
+    APP_VERSION: '11.10.1',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -2099,7 +2100,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     ['Jumping / jump (trampolim)', 7.0, 'Aulas coletivas'],
     ['Fitdance / dança fitness', 7.3, 'Aulas coletivas'],
     ['Ginástica aeróbica (baixo impacto)', 5.0, 'Aulas coletivas'],
-    ['Dança de salão', 5.5, 'Aulas coletivas'],
+    ['Dança de salão (lenta: valsa, bolero)', 3.0, 'Aulas coletivas'],
+    ['Dança de salão (rápida: samba, forró, salsa)', 5.5, 'Aulas coletivas'],
+    ['Zumba / dança latina (aula)', 6.5, 'Aulas coletivas'],
     // corrida e caminhada
     ['Caminhada leve (4 km/h)', 3.0, 'Corrida e caminhada'],
     ['Caminhada rápida (6 km/h)', 5.0, 'Corrida e caminhada'],
@@ -5876,7 +5879,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       await repo.anamneses.save({ profileId: p.id, date: rows[0].date, answers: base, note: 'Primeira consulta.' });
       await repo.anamneses.save({ profileId: p.id, date: at(42), answers: { ...base, competition: at(-60), season: 'Período competitivo', sleepHours: 7, sleepQuality: 'Boa', currentSupplements: 'Vitamina D3 e creatina', complaints: 'Cansaço melhorou depois do ajuste do ferro' }, note: 'Retorno: prova-alvo marcada.' });
       const r = near(42);
-      await repo.energy.save({ profileId: p.id, date: at(42), note: 'Base para o plano de performance. A ênfase (déficit) fica na dieta.', inputs: { equation: 'cunningham', weight: r.weight, height: P.profile.height, age: age(42), sex: 'F', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.3, trainDays: 5,
+      await repo.energy.save({ profileId: p.id, date: at(42), note: 'Base para o plano de performance. A ênfase (déficit) fica na dieta.', inputs: { equation: 'cunningham', weight: r.weight, height: P.profile.height, age: age(42), sex: 'F', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.3,
         exercises: [{ label: 'Corrida a 10 km/h', met: 9.8, minutes: 55, perWeek: 4 }, { label: 'Musculação (esforço moderado)', met: 3.5, minutes: 50, perWeek: 2 }] } });
       await repo.exams.save({ profileId: p.id, date: at(150), kind: 'lab', title: 'Exames de rotina', lab: 'Laboratório da demonstração', items: [ref(12.4, 12, 16, 'g/dL', 'Hemoglobina'), ref(13, 15, 150, 'ng/mL', 'Ferritina'), ref(24, 30, 100, 'ng/mL', '25-OH vitamina D'), ref(86, 70, 99, 'mg/dL', 'Glicemia de jejum')] });
       await repo.exams.save({ profileId: p.id, date: at(50), kind: 'lab', title: 'Exames de controle', lab: 'Laboratório da demonstração', items: [ref(13.1, 12, 16, 'g/dL', 'Hemoglobina'), ref(34, 15, 150, 'ng/mL', 'Ferritina'), ref(36, 30, 100, 'ng/mL', '25-OH vitamina D')] });
@@ -5891,7 +5894,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         injuries: 'Entorse de tornozelo há 8 meses, recuperado', bowel: 'Regular', sleepHours: 8, sleepQuality: 'Boa', water: 3, alcohol: 'Semanal', smoking: 'Não', diet: 'Onívoro', mealsDay: 4,
         preferences: 'Carnes, massas, ovos', aversions: 'Legumes cozidos', routine: 'Mora com os pais; almoça no clube', currentSupplements: 'Whey às vezes', usualWeight: 72, complaints: 'Pouco apetite no café da manhã' } });
       const r = near(45);
-      await repo.energy.save({ profileId: p.id, date: at(45), note: 'Superávit moderado para ganho de massa magra.', inputs: { equation: 'cunningham', weight: r.weight, height: P.profile.height, age: age(45), sex: 'M', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.4, trainDays: 5,
+      await repo.energy.save({ profileId: p.id, date: at(45), note: 'Superávit moderado para ganho de massa magra.', inputs: { equation: 'cunningham', weight: r.weight, height: P.profile.height, age: age(45), sex: 'M', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.4,
         exercises: [{ label: 'Futebol (treino)', met: 7, minutes: 90, perWeek: 4 }, { label: 'Futebol (jogo)', met: 10, minutes: 90, perWeek: 1 }, { label: 'Musculação (esforço intenso)', met: 6, minutes: 60, perWeek: 2 }] } });
       await repo.exams.save({ profileId: p.id, date: at(80), kind: 'lab', title: 'Exames da pré-temporada', lab: 'Laboratório da demonstração', items: [ref(15.2, 13.5, 17.5, 'g/dL', 'Hemoglobina'), ref(420, null, 190, 'U/L', 'CK (creatinoquinase)'), ref(1.1, 0.7, 1.3, 'mg/dL', 'Creatinina'), ref(41, 30, 100, 'ng/mL', '25-OH vitamina D')], note: 'Coleta no dia seguinte ao jogo: CK elevada esperada.' });
       await repo.supplements.save({ profileId: p.id, name: 'Whey protein', dose: '1 scoop (30 g)', timing: 'pós-treino', purpose: 'completar a proteína do dia', brand: 'Marca demonstração', startDate: at(45) });
@@ -5908,7 +5911,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       cycle: 'Regular', sleepHours: 6, sleepQuality: 'Regular', water: 1.2, alcohol: 'Ocasional', smoking: 'Não', diet: 'Onívoro', mealsDay: 3,
       preferences: 'Frutas, frango, saladas', aversions: 'Fígado', routine: 'Almoça no trabalho; janta em casa', usualWeight: 70, complaints: 'Belisca à noite; cansaço à tarde' } });
     const r = rows[0];
-    await repo.energy.save({ profileId: p.id, date: rows[0].date, note: 'Déficit moderado.', inputs: { equation: 'mifflin', weight: r.weight, height: P.profile.height, age: age(120), sex: 'F', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.3, trainDays: 3,
+    await repo.energy.save({ profileId: p.id, date: rows[0].date, note: 'Déficit moderado.', inputs: { equation: 'mifflin', weight: r.weight, height: P.profile.height, age: age(120), sex: 'F', leanMass: Math.round(r.leanMass * 10) / 10, activityFactor: 1.3,
       exercises: [{ label: 'Caminhada rápida (6 km/h)', met: 5, minutes: 40, perWeek: 3 }] } });
     await repo.exams.save({ profileId: p.id, date: at(125), kind: 'lab', title: 'Exames de rotina', lab: 'Laboratório da demonstração', items: [ref(108, 70, 99, 'mg/dL', 'Glicemia de jejum'), ref(142, null, 130, 'mg/dL', 'Colesterol LDL'), ref(180, null, 150, 'mg/dL', 'Triglicerídeos'), ref(22, 30, 100, 'ng/mL', '25-OH vitamina D')] });
     await repo.exams.save({ profileId: p.id, date: at(20), kind: 'lab', title: 'Exames de controle', lab: 'Laboratório da demonstração', items: [ref(96, 70, 99, 'mg/dL', 'Glicemia de jejum'), ref(124, null, 130, 'mg/dL', 'Colesterol LDL'), ref(132, null, 150, 'mg/dL', 'Triglicerídeos'), ref(34, 30, 100, 'ng/mL', '25-OH vitamina D')] });
@@ -9434,16 +9437,14 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
 
   /* =============================== ENERGIA =============================== */
   /** Entradas sugeridas a partir do perfil, da última avaliação, do peso mais recente e do último cálculo. */
-  function defaults(last, plan) {
+  function defaults(last) {
     const app = BT.app, p = app.state.profile, ref = app.rows().filter((r) => r.applicable).at(-1), cw = app.currentWeight();
     const height = p.height || (ref && ref.height) || null, leanMass = ref && Number.isFinite(ref.leanMass) ? Math.round(ref.leanMass * 10) / 10 : null;
-    const train = plan && (plan.dayTypes || []).find((d) => d.key === 'train');
     const li = (last && last.inputs) || {};
     return {
       equation: li.equation && (!EN.missingFor(li.equation, { weight: 1, age: 1, height, leanMass }).length) ? li.equation : leanMass ? 'cunningham' : height ? 'mifflin' : 'fao',
       weight: cw ? cw.weight : null, height, leanMass, age: ageYears(p.birthDate), sex: p.sex,
       activityFactor: li.activityFactor || 1.4,
-      trainDays: train && train.weekdays.length ? train.weekdays.length : li.trainDays || null,
       exercises: li.exercises ? li.exercises.map((x) => ({ ...x })) : [],
       refDate: ref && ref.date, weightDate: cw && cw.date,
     };
@@ -9504,8 +9505,8 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
   }
   async function openEnergy() {
     const app = BT.app, { state } = app, repo = state.repo, pid = state.profile.id;
-    const [list, plan] = [(await repo.energy.listByProfile(pid)).reverse(), await repo.plans.activeFor(pid, core.todayISO())];
-    const d = defaults(list[0], plan);
+    const list = (await repo.energy.listByProfile(pid)).reverse();
+    const d = defaults(list[0]);
     const body = `
       <div class="d-sec"><div class="g2">
         <label class="field"><span>Data</span><input class="input" type="date" id="en-date" data-field="date" value="${core.todayISO()}" max="${core.todayISO()}"></label>
@@ -9521,9 +9522,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
       <div class="d-sec"><h3>Rotina e treino</h3>
         <label class="field"><span>Fator de atividade da rotina ${opt('sem contar o treino')}</span><select class="input" id="en-af" data-field="inputs.activityFactor">${EN.ACTIVITY.map(([v, l]) => `<option value="${v}" ${v === d.activityFactor ? 'selected' : ''}>${fmt(v, 1)} · ${esc(l)}</option>`).join('')}</select></label>
       <div class="field" style="margin-top:10px" data-field="inputs.exercises"><span>Atividades da semana ${opt('estimativa: modalidade, duração e frequência')}</span><div id="en-ex" class="stack" style="gap:6px">${d.exercises.map(exRowHTML).join('')}</div>
-        <div class="row" style="gap:10px;margin-top:6px;align-items:flex-end"><button type="button" class="btn btn-sm" id="en-ex-add">${ico('plus', 14)}Atividade</button>
-          <label class="field" style="max-width:170px"><span>Dias de treino/semana</span><input class="input num" id="en-td" data-field="inputs.trainDays" inputmode="numeric" value="${esc(nv(d.trainDays))}" placeholder="pelas sessões"></label></div>
-        <small>MET do Compêndio de Atividades Físicas, ajustável. Os dias de treino repartem o gasto das sessões; em branco, saem da frequência das atividades. O BodyTrack não registra treino por treino: aqui entra a rotina que o paciente relata.</small></div>
+        <button type="button" class="btn btn-sm" id="en-ex-add" style="margin-top:6px;align-self:flex-start">${ico('plus', 14)}Atividade</button>
+        <p class="muted en-ex-sum" id="en-ex-sum" aria-live="polite"></p>
+        <small>MET do Compêndio de Atividades Físicas, ajustável. Os dias de treino saem da frequência das atividades acima (uma sessão por dia, até 7) e repartem o gasto entre dia de treino e de descanso. O BodyTrack não registra treino por treino: aqui entra a rotina que o paciente relata.</small></div>
       </div>
       <div class="d-sec"><h3>Gasto estimado</h3><div id="en-out"></div>
         <small class="muted" style="display:block;margin-top:8px">Esta tela estima só o gasto. O déficit ou o superávit é escolhido na tela <b>Dieta</b>, na ênfase (restrição, normocalórica ou superávit).</small></div>
@@ -9531,7 +9532,7 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
     const dBody = openDrawer('Necessidades energéticas', esc(state.profile.name), body, `<button class="btn" data-close>Cancelar</button><span class="spacer"></span><button class="btn btn-primary" id="en-save">Salvar cálculo</button>`);
     const read = () => ({
       equation: $('#en-eq').value, weight: num($('#en-w').value), leanMass: num($('#en-ffm').value), height: num($('#en-h').value), age: num($('#en-age').value), sex: state.profile.sex,
-      activityFactor: +$('#en-af').value, trainDays: num($('#en-td').value), adjust: 0,
+      activityFactor: +$('#en-af').value, trainDays: null, adjust: 0, // dias de treino: pela frequência das atividades
       exercises: $$('.ex-row', dBody).map((r) => ({ label: ($('.ex-act', r).value || $('.ex-label', r).value).trim(), met: num($('.ex-met', r).value), minutes: num($('.ex-min', r).value), perWeek: num($('.ex-wk', r).value) })).filter((x) => x.label || x.met || x.minutes || x.perWeek),
     });
     const update = () => {
@@ -9552,6 +9553,12 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;padding:6px 0}
         const k = i.weight > 0 && e.met >= 1 && e.minutes > 0 ? EN.sessionKcal(e, i.weight) : null;
         $('.ex-kcal', r).textContent = k == null ? '' : `≈ ${fmt(k, 0)} kcal por sessão${wk > 0 ? ` · ${fmt(k * wk, 0)} kcal na semana` : ''}`;
       });
+      // o que as atividades acima somam (sem repetir campo nenhum)
+      const ses = i.exercises.reduce((s, e) => s + (+e.perWeek || 0), 0);
+      const min = i.exercises.reduce((s, e) => s + (+e.minutes || 0) * (+e.perWeek || 0), 0);
+      $('#en-ex-sum').innerHTML = ses > 0
+        ? `<b>${fmt(ses, 0)} sessão(ões) por semana</b>${min > 0 ? ` · ${fmt(min, 0)} min` : ''} · <b>${fmt(Math.min(7, ses), 0)} dia(s) de treino</b>${ses > 7 ? ' (limite de 7)' : ''}`
+        : 'Nenhuma atividade: o cálculo fica só com a rotina.';
       $('#en-out').innerHTML = x ? `<div class="kv"><span>TMB (repouso)</span><b>${fmt(x.bmr, 0)} kcal</b></div><div class="kv"><span>Rotina (TMB × ${fmt(i.activityFactor, 1)})</span><b>${fmt(x.base, 0)} kcal</b></div><div class="kv"><span>Treinos (média por dia)</span><b>${fmt(x.exerciseDaily, 0)} kcal</b>${x.minutesWeekly ? `<small class="muted"> · ${fmt(x.minutesWeekly, 0)} min/semana</small>` : ''}</div>
         <div class="kv"><span><b>Gasto médio por dia</b></span><b>${fmt(x.tee, 0)} kcal</b></div>${x.teeTrain != null ? `<div class="kv"><span>Dia de treino · descanso</span><b>${fmt(x.teeTrain, 0)} · ${fmt(x.teeRest, 0)} kcal</b><small class="muted"> · ${fmt(x.trainDays, 0)} dia(s) de treino</small></div>` : ''}${x.availability != null ? `<div class="kv"><span>Disponibilidade energética</span><b>${fmt(x.availability, 1)} kcal/kg MLG</b></div>` : ''}`
         : `<p class="muted">${miss.length ? `Para ${esc(EN.EQUATIONS[i.equation].short)}, informe: ${miss.map((m) => ({ leanMass: 'massa magra', height: 'estatura', weight: 'peso', age: 'idade' }[m] || m)).join(', ')}.` : 'Complete MET, minutos e sessões de cada atividade.'}</p>`;
@@ -11819,7 +11826,7 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
 
     /* ---------------- Fase 2b ---------------- */
     { id: 'energia', phase: 'f2b', status: 'done', effort: 'M', local: true, release: '11.0', title: 'Necessidades energéticas', why: 'Liga a avaliação corporal à prescrição.',
-      deliverables: ['TMB por 7 equações lado a lado: Cunningham, Tinsley (massa magra e peso), Katch-McArdle, Mifflin, Harris-Benedict e FAO/OMS', 'Massa magra das dobras e peso mais recente como entrada', 'Rotina (fator de atividade) + treinos por MET líquido; gasto em dia de treino e de descanso', 'Só o gasto: o déficit ou o superávit é a ênfase da tela Dieta, que grava energia e macronutrientes de uma vez (11.10)', 'Medidas do paciente resumidas em uma linha, com ajuste sob demanda', 'Disponibilidade energética (kcal/kg de massa magra) com classificação', 'Lista de modalidades comuns por grupo, com gasto por sessão e por semana na própria linha', 'Próximo: minutos e calorias de treino vindos do Google Health (ver Google Health / Health Connect)'] },
+      deliverables: ['TMB por 7 equações lado a lado: Cunningham, Tinsley (massa magra e peso), Katch-McArdle, Mifflin, Harris-Benedict e FAO/OMS', 'Massa magra das dobras e peso mais recente como entrada', 'Rotina (fator de atividade) + treinos por MET líquido; gasto em dia de treino e de descanso', 'Só o gasto: o déficit ou o superávit é a ênfase da tela Dieta, que grava energia e macronutrientes de uma vez (11.10)', 'Medidas do paciente resumidas em uma linha, com ajuste sob demanda', 'Disponibilidade energética (kcal/kg de massa magra) com classificação', 'Lista de modalidades comuns por grupo, com gasto por sessão e por semana na própria linha', 'Dias de treino deduzidos da frequência das atividades, sem campo repetido (11.10.1)', 'Próximo: minutos e calorias de treino vindos do Google Health (ver Google Health / Health Connect)'] },
     { id: 'reds', phase: 'f2b', status: 'next', effort: 'M', local: true, title: 'Disponibilidade energética e RED-S', why: 'Risco de saúde que não pode passar despercebido.',
       deliverables: ['Disponibilidade energética no cálculo de energia (11.0)', 'Questionário LEAF-Q para atletas mulheres', 'Disponibilidade pelo consumo real do diário (não só pela meta)', 'Alertas no painel'], depends: ['energia'] },
     /* ---------------- Trilha de alimentação ---------------- */
