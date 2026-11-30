@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 12.0.0 · gerado em 2026-11-30T16:03:58.445Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.0.1 · gerado em 2026-11-30T16:06:17.512Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -937,7 +937,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.0.0',
+    APP_VERSION: '12.0.1',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -4341,7 +4341,7 @@ body.gated{overflow:hidden}
   'use strict';
   const BT = root.BT;
   const DB_NAME = 'BodyTrack';
-  const DB_VERSION = 9; // v9: protocolos medicamentosos · v8: provas (nutrição esportiva) · v2: fila de saída (outbox) · v3: refeições · v4: medidas próprias · v5: planos e alimentos próprios · v6: pesagens, metas e dias · v7: prontuário (anamnese, exames, suplementos, energia)
+  const DB_VERSION = 10; // v10: nutricionistas (dono dos perfis) · v9: protocolos medicamentosos · v8: provas (nutrição esportiva) · v2: fila de saída (outbox) · v3: refeições · v4: medidas próprias · v5: planos e alimentos próprios · v6: pesagens, metas e dias · v7: prontuário (anamnese, exames, suplementos, energia)
   const LEGACY_DB = 'BodyTrackR7';
   const LEGACY_LS = 'bt-r7-recovery';
 
