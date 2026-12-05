@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 12.0.1 · gerado em 2026-11-30T16:06:17.512Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.3.0 · gerado em 2026-12-05T01:49:05.033Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -384,6 +384,101 @@ body.gated{overflow:hidden}
 .gate-note{font-size:11.5px;margin:0}
 .gate-err{margin:0}
 .btn-lg{padding:12px 16px;font-size:15px;justify-content:center}
+/* ---------------- telas do paciente: Meu dia, Meu plano ---------------- */
+.pt-hello{margin:0 0 14px}
+.pt-hello h1{font-size:24px;margin:0;letter-spacing:-.01em}
+.pt-hello p{margin:2px 0 0;font-size:13.5px}
+.pt-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+.pt-next{border-left:4px solid var(--accent)}
+.pt-next.done{border-left-color:var(--good)}
+.pt-next h2{display:flex;align-items:center;gap:8px;font-size:20px;margin:2px 0 10px}
+.pt-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.pt-items{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column}
+.pt-items li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:15px}
+.pt-items li:last-child{border-bottom:0}
+.pt-items b{font-weight:700;white-space:nowrap;color:var(--ink-2)}
+.pt-note{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--ink-2)}
+.pt-acts{gap:8px;flex-wrap:wrap}
+.pt-acts .btn-primary{padding:11px 16px;font-size:15px}
+.pt-day{list-style:none;margin:0;padding:0}
+.pt-day li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.pt-day li:last-child{border-bottom:0}
+.pt-day .pt-t{font-variant-numeric:tabular-nums;color:var(--ink-3);font-weight:600}
+.pt-day .pt-s{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:4px}
+.pt-day li.ok .pt-n{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--border-strong)}
+.pt-day li.ok .pt-s{color:var(--good-ink)}
+.pt-day li.next{font-weight:700}
+.pt-day li.next .pt-s{color:var(--accent);font-weight:700}
+.pt-water h2,.pt-week h2,.pt-body h2{display:flex;align-items:center;gap:7px}
+.pt-big{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 8px}
+.pt-big small{font-size:16px;font-weight:600;color:var(--ink-3)}
+.pt-water .tbar i{background:var(--lean)}
+.pt-week h2{font-size:16px;margin:0 0 8px}
+.pt-msg{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.pt-msg b{color:var(--ink)}
+.pt-dots{display:flex;gap:6px;margin-top:12px}
+.pt-dots i{flex:1;height:8px;border-radius:99px;background:var(--surface-3)}
+.pt-dots i.on{background:var(--good)}
+.pt-kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.pt-kv:last-of-type{border-bottom:0}
+.pt-kv span{font-size:13.5px;color:var(--ink-2)}
+.pt-kv b{font-size:16px}
+.pt-kv small{grid-column:1/-1;font-size:12.5px;color:var(--ink-3)}
+.pt-planh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.pt-planh h2{font-size:18px;margin:0}
+.pt-planh p{margin:2px 0 0;font-size:13px}
+.pt-days{margin:14px 0 4px}
+.pt-meals{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}
+.pt-meal .pt-mh{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.pt-meal .pt-mh h2{font-size:17px;margin:0}
+.pt-meal .pt-t{font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);font-size:14px}
+.pt-opt+.pt-opt{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.pt-ol{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
+.pt-macros{font-size:12.5px;color:var(--ink-3);margin:-4px 0 10px}
+@media (max-width:900px){.pt-grid{grid-template-columns:minmax(0,1fr)}.pt-meals{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.pt-hello h1{font-size:21px}.pt-items li{font-size:14.5px}.pt-acts .btn{flex:1;justify-content:center}}
+/* ---------------- fila de pacientes (nutricionista) ---------------- */
+.q-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.q-sum .tile.warn .t-value{color:var(--warn-ink)}
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--border)}
+.q-tbl tbody tr{cursor:pointer}
+.q-tbl tbody tr:hover,.q-tbl tbody tr:focus{background:var(--surface-2);outline:none}
+.q-tbl tbody tr.sel{background:var(--accent-soft)}
+.q-tbl td{vertical-align:top;white-space:normal}
+.q-who{display:flex;gap:10px;align-items:center}
+.q-who span{display:flex;flex-direction:column;min-width:0}
+.q-issues{display:flex;flex-wrap:wrap;gap:4px}
+.q-tbl .badge{white-space:normal;text-align:left}
+.q-tbl td:nth-child(3){max-width:190px}
+.q-tbl{min-width:0}
+@media (max-width:1100px){.q-tbl th:nth-child(3),.q-tbl td:nth-child(3){display:none}}
+@media (max-width:900px){.q-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* seletor de fórmula dentro das telas (saiu da barra de topo) e busca de paciente */
+.formula-inline{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-3);font-weight:600}
+.formula-inline select{width:auto;max-width:220px}
+.sr-list{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.sr-item{padding:10px}
+.sr-item.first{background:var(--surface-2)}
+/* modo consulta: barra fixa com os passos */
+.consult-bar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.cb-in{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 24px}
+.cb-who{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.cb-steps{display:flex;gap:4px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.cb-steps button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);border-radius:99px;padding:5px 11px 5px 6px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.cb-steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:99px;background:var(--surface-3);font-size:11px}
+.cb-steps li.done button{color:var(--good-ink)}
+.cb-steps li.done .n{background:var(--good);color:#fff}
+.cb-steps li.cur button{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.cb-steps li.cur .n{background:var(--accent);color:#fff}
+.cb-hint{flex:1;min-width:200px;font-size:12.5px;color:var(--ink-3)}
+.cb-acts{display:flex;gap:6px;align-items:center}
+@media (max-width:700px){.cb-in{padding:8px 12px}.cb-hint{display:none}}
+/* Dieta em duas colunas no desktop: gasto fixo à direita */
+.dt-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+.dt-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dt-main>.dt-card,.dt-side>.dt-card{margin-top:0}
+@media (min-width:1180px){.dt-cols{grid-template-columns:minmax(0,1fr) 360px}.dt-side{order:2;position:sticky;top:16px;align-self:start}.dt-main{order:1}}
+@media (max-width:1179px){.dt-side{order:-1}}
 /* água do dia */
 .water{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
 .wa-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -897,11 +992,13 @@ body.gated{overflow:hidden}
     <header class="topbar">
       <div class="page-title"><h1 id="pageTitle">BodyTrack</h1><p id="pageSub"></p></div>
       <div class="top-actions">
+        <button class="btn btn-ghost btn-icon" id="searchBtn" type="button" data-act="search-open" aria-label="Buscar paciente (Ctrl+K)" title="Buscar paciente (Ctrl+K)"></button>
         <button class="profile-btn" id="profileBtn" type="button" data-act="profile-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Trocar de perfil"></button>
         <label class="formula-pick"><span>Fórmula</span><select id="calcMethod" class="input" aria-label="Fórmula usada para exibir os resultados"></select></label>
         <button class="btn btn-primary btn-new" id="newBtn" type="button" data-act="new-assessment" aria-label="Nova avaliação"></button>
       </div>
     </header>
+    <div class="consult-bar" id="consultBar" hidden></div>
     <main class="content">
       <section class="view" id="v-inicio"></section>
       <section class="view" id="v-corpo"></section>
@@ -937,7 +1034,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.0.1',
+    APP_VERSION: '12.3.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -1387,6 +1484,32 @@ body.gated{overflow:hidden}
     'report', 'rp-close', 'rp-print', 'plan-report', 'hm-plan-report', 'plan-shopping', 'sl-copy',
     // a dieta é só leitura: trocar qual versão está sendo olhada é permitido
     'dt-pick', 'dt-menu', 'open-assessment',
+    // telas próprias do paciente
+    'pt-detail', 'pt-day', 'pt-data', 'pt-export',
+  ];
+  /**
+   * Botões que só o nutricionista aciona. Não é usado para liberar nada (o nutricionista pode
+   * tudo): existe para que toda ação nova seja classificada de propósito. Um teste varre o código
+   * e falha se aparecer um data-act que não esteja em PATIENT_ACTS nem aqui.
+   */
+  const PRO_ACTS = [
+    // pacientes e sessão
+    'new-profile', 'edit-profile', 'delete-profile', 'archive-profile', 'unarchive-profile', 'revoke-consent', 'profile-menu', 'search-open', 'search-pick', 'q-open',
+    // avaliação e fórmulas
+    'new-assessment', 'edit-assessment', 'delete-assessment', 'clone-method', 'edit-method', 'delete-method', 'use-method', 'rp-pro', 'rp-recs',
+    // modo consulta
+    'consult-start', 'consult-go', 'consult-next', 'consult-prev', 'consult-end',
+    // prontuário
+    'anam-new', 'anam-edit', 'anam-rm', 'exam-new', 'exam-edit', 'exam-rm', 'supp-new', 'supp-edit', 'supp-rm', 'supp-stop',
+    'energy-new', 'energy-rm', 'pr-new', 'pr-edit', 'pr-rm', 'pr-exames', 'pk-scale', 'pk-molar', 'pk-calib', 'goal-add', 'goal-edit', 'goal-close',
+    // dieta e plano (prescrição)
+    'dt-apply', 'dt-energy', 'dt-kind', 'dt-mag', 'dt-new', 'dt-new-blank', 'dt-new-copy', 'dt-pront', 'dt-reset',
+    'plan-new', 'plan-edit', 'plan-del', 'plan-version', 'plan-export', 'plan-import', 'plan-mobile', 'plan-opt', 'plan-opt-add', 'plan-opt-edit', 'plan-opt-rm',
+    'plan-meal-add', 'plan-meal-edit', 'plan-meal-rm', 'plan-item-add', 'plan-item-rm', 'tm-save', 'tm-apply', 'tm-browse', 'tm-export', 'tm-import', 'tm-rm',
+    // alimentos próprios e receitas
+    'food-new', 'food-edit', 'food-rm', 'recipe-new',
+    // dados, backup e demonstração
+    'export-all', 'export-profile', 'import-file', 'csv-export', 'snapshot', 'restore-snapshot', 'demo-load', 'migrate-legacy', 'open-legacy', 'dismiss-legacy',
   ];
   const ACTIONS = { pro: '*', patient: PATIENT_ACTS };
 
@@ -1456,7 +1579,7 @@ body.gated{overflow:hidden}
   }
 
   BT.access = {
-    ROLES, ROLE_LABEL, VIEWS, WRITE, ACTIONS, PATIENT_ACTS,
+    ROLES, ROLE_LABEL, VIEWS, WRITE, ACTIONS, PATIENT_ACTS, PRO_ACTS,
     roleOf, isPro, isPatient, canView, viewsFor, canWrite, can, ownsProfile, visibleProfiles, denyWrite,
     pinHash, newSalt, pinOk, validatePin, validateNutritionist,
   };
@@ -4557,6 +4680,15 @@ body.gated{overflow:hidden}
       get: () => ({ ...session }),
       set(next) { session = { role: 'pro', nutritionistId: null, profileId: null, ...(next || {}) }; return sessionApi.get(); },
     };
+    /**
+     * Operações que gravam sem passar pelo commit (snapshot, restauração, importação) são do
+     * portal do nutricionista. As que ficam abertas são do sistema, não do usuário: semear a fila
+     * de sincronização, garantir o espaço de trabalho, aplicar mudanças do servidor e a meta
+     * (preferências e a própria sessão).
+     */
+    function assertPro(what) {
+      if (BT.access.isPatient(session)) { const e = new Error(`O perfil de paciente não pode ${what}`); e.name = 'AccessError'; throw e; }
+    }
     async function commit(writes, audits = []) {
       for (const w of writes) {
         const why = BT.access.denyWrite(session, w.store, w.record);
@@ -4579,7 +4711,9 @@ body.gated{overflow:hidden}
       // medidas e alimentos próprios não são dados pessoais: vão em qualquer backup
       const own = (l) => l.filter((x) => x.profileId === profileId);
       const pick = profileId
-        ? { nutritionists, profiles: profiles.filter((p) => p.id === profileId), assessments: own(assessments), methods: own(methods), meals: own(meals), plans: own(plans), ...Object.fromEntries(Object.entries(perProfile).map(([s, l]) => [s, own(l)])), measures, foods }
+        // backup de UM perfil não leva nutricionistas: o registro deles tem o PIN (em hash) do profissional.
+        // Importado onde o dono existe, a posse se mantém; onde não existe, quem importa adota.
+        ? { profiles: profiles.filter((p) => p.id === profileId), assessments: own(assessments), methods: own(methods), meals: own(meals), plans: own(plans), ...Object.fromEntries(Object.entries(perProfile).map(([s, l]) => [s, own(l)])), measures, foods }
         : { nutritionists, profiles, assessments, methods, meals, plans, ...perProfile, measures, foods };
       const professional = await meta.get('professional'); // identidade dos relatórios (não é dado do paciente)
       const planTemplates = profileId ? null : await meta.get('planTemplates'); // modelos do profissional: só no backup completo
@@ -4590,6 +4724,7 @@ body.gated{overflow:hidden}
     const snapshots = {
       async list() { return (await adapter.getAll('snapshots')).sort((a, b) => b.at.localeCompare(a.at)); },
       async create(reason) {
+        assertPro('criar snapshots');
         const s = { id: core.uuid(), at: core.nowISO(), reason, data: await exportData() };
         await adapter.batch([{ store: 'snapshots', value: s }, auditOp('SNAPSHOT', { detail: reason })]);
         const all = await snapshots.list();
@@ -4598,6 +4733,7 @@ body.gated{overflow:hidden}
       },
       /** Restaura como diferença sincronizável: registros do snapshot voltam com nova revisão; os que não existiam viram lápides. */
       async restore(id) {
+        assertPro('restaurar snapshots');
         const s = await adapter.get('snapshots', id);
         if (!s || !s.data) throw new Error('Snapshot não encontrado');
         await snapshots.create('antes de restaurar snapshot de ' + s.at);
@@ -5282,7 +5418,24 @@ body.gated{overflow:hidden}
     }
 
     /* ---------------- importação ---------------- */
+    /**
+     * O paciente recebe os PRÓPRIOS dados num aparelho (o arquivo que o nutricionista exporta, ou a
+     * cópia que ele mesmo baixou). Só aceita backup de um perfil, e só onde não há dados de outra
+     * pessoa: é a ponte até o serviço online, não uma porta para importar qualquer coisa.
+     */
+    async function importForPatient(payload) {
+      if (!migration.isBackupV2(payload) || payload.scope !== 'profile' || !Array.isArray(payload.profiles) || payload.profiles.length !== 1) {
+        fail('file', 'Este arquivo não é o backup de um paciente. Peça ao seu nutricionista o arquivo exportado em Dados e backup → exportar o perfil.');
+      }
+      const pid = payload.profiles[0].id;
+      const aqui = await profiles.list({ includeArchived: true });
+      if (aqui.some((p) => p.id !== pid)) fail('file', 'Este aparelho já tem dados de outra pessoa: o arquivo não foi importado.');
+      const antes = session;
+      session = { role: 'pro', nutritionistId: null, profileId: null }; // só durante a importação, com as checagens acima
+      try { return { ...(await importData(payload)), profileId: pid }; } finally { session = antes; }
+    }
     async function importData(payload, { legacyDraft = {} } = {}) {
+      assertPro('importar dados');
       const report = { profiles: 0, assessments: 0, methods: 0, skipped: [], profileIds: [] };
       if (migration.isLegacyState(payload)) {
         const r = migration.fromLegacy(payload, legacyDraft, {
@@ -5392,7 +5545,7 @@ body.gated{overflow:hidden}
     }
 
     return {
-      adapter, nutritionists, profiles, assessments, methods, meals, measures, plans, foods, weights, goals, days, anamneses, exams, supplements, energy, protocols, audit, meta, templates, snapshots, sync: syncApi, workspace: workspaceApi, session: sessionApi, inspect, storage: { kind: adapter.kind, persistent: !!adapter.persistent }, exportData, importData,
+      adapter, nutritionists, profiles, assessments, methods, meals, measures, plans, foods, weights, goals, days, anamneses, exams, supplements, energy, protocols, audit, meta, templates, snapshots, sync: syncApi, workspace: workspaceApi, session: sessionApi, inspect, storage: { kind: adapter.kind, persistent: !!adapter.persistent }, exportData, importData, importForPatient,
       verify: (list) => integrity.verify(list),
     };
   }
@@ -5785,6 +5938,7 @@ body.gated{overflow:hidden}
     upload: '<path d="M12 16V4M7 9l5-5 5 5M4 21h16"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
     chevDown: '<path d="M6 9l6 6 6-6"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
@@ -6368,7 +6522,56 @@ body.gated{overflow:hidden}
     $('#gt-back').onclick = back;
   }
 
-  BT.gate = { show, hide, first, choose };
+  /* ---------------- app do paciente (dist/paciente.html) ---------------- */
+  /** Aparelho novo, sem dados: o paciente recebe o arquivo que o nutricionista exporta. */
+  function receive(onDone) {
+    show(`${head('Bem-vindo ao BodyTrack', 'Este é o app do paciente. Para começar, abra o arquivo que o seu nutricionista enviou.')}
+      <label class="btn btn-primary btn-lg" style="cursor:pointer">${ico('upload', 16)}Abrir o arquivo do nutricionista<input type="file" id="gt-file" accept=".json,application/json" hidden></label>
+      <div id="gt-err"></div>
+      <div id="gt-pwbox" hidden><label class="field"><span>Senha do arquivo</span><input class="input" type="password" id="gt-pw" autocomplete="off"><small>O nutricionista protegeu o arquivo com senha: peça a ele.</small></label><button class="btn btn-primary" id="gt-pwgo" style="margin-top:8px">Abrir</button></div>
+      <p class="muted gate-note">O arquivo traz a sua avaliação, o seu plano e o seu histórico, e fica só neste aparelho. Depois, em “Meus dados”, você baixa o que registrou para levar ao nutricionista.</p>`);
+    const fail = (err) => { $('#gt-err').innerHTML = errBox(err && err.errors ? err.errors[0].message : err instanceof SyntaxError ? 'O arquivo não é um backup do BodyTrack.' : (err.message || 'Não foi possível abrir o arquivo.')); };
+    /** Recebe o conteúdo (já sem senha) e abre a sessão do paciente. */
+    const accept = async (payload) => {
+      const r = await BT.app.state.repo.importForPatient(payload);
+      const p = await BT.app.state.repo.profiles.get(r.profileId);
+      await onDone({ role: 'patient', nutritionistId: (p && p.nutritionistId) || null, profileId: r.profileId });
+      toast(`Pronto: ${r.meals || 0} refeição(ões) e ${r.assessments || 0} avaliação(ões) recebidas`);
+    };
+    $('#gt-file').onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      $('#gt-err').innerHTML = '';
+      try {
+        const box = JSON.parse(await f.text());
+        // arquivo protegido (o padrão da exportação): pede a senha e decifra aqui mesmo
+        if (BT.backupCrypto && BT.backupCrypto.isEncrypted(box)) {
+          $('#gt-pwbox').hidden = false; $('#gt-pw').focus();
+          const go = async () => { try { await accept(await BT.backupCrypto.decrypt(box, $('#gt-pw').value)); } catch (err) { fail(/senha|decrypt|operation/i.test(String(err && err.message)) ? new Error('Senha incorreta.') : err); } };
+          $('#gt-pwgo').onclick = go;
+          $('#gt-pw').onkeydown = (k) => { if (k.key === 'Enter') go(); };
+          return;
+        }
+        const payload = box;
+        const r = await BT.app.state.repo.importForPatient(payload);
+        const p = await BT.app.state.repo.profiles.get(r.profileId);
+        await onDone({ role: 'patient', nutritionistId: (p && p.nutritionistId) || null, profileId: r.profileId });
+        toast(`Pronto: ${r.meals || 0} refeição(ões) e ${r.assessments || 0} avaliação(ões) recebidas`);
+      } catch (err) {
+        $('#gt-err').innerHTML = errBox(err && err.errors ? err.errors[0].message : err instanceof SyntaxError ? 'O arquivo não é um backup do BodyTrack.' : (err.message || 'Não foi possível abrir o arquivo.'));
+      }
+    };
+  }
+  /** App do paciente com dados: só a escolha de quem é (e o PIN, se houver). */
+  function patientOnly(patients, onDone) {
+    if (!patients.length) return receive(onDone);
+    if (patients.length === 1 && !patients[0].pinHash) return onDone({ role: 'patient', nutritionistId: patients[0].nutritionistId || null, profileId: patients[0].id });
+    patient(patients, onDone, () => patientOnly(patients, onDone));
+    const back = document.getElementById('gt-back');
+    if (back) back.remove();
+  }
+
+  BT.gate = { show, hide, first, choose, receive, patientOnly };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -6390,8 +6593,9 @@ body.gated{overflow:hidden}
   };
   const ORDER = { main: ['inicio', 'corpo', 'evolucao', 'avaliacoes', 'prontuario', 'dieta', 'alimentacao'], config: ['perfis', 'formulas', 'dados', 'roadmap'] };
   const A = BT.access;
-  const mainViews = () => A.viewsFor(state.session, ORDER.main);
-  const configViews = () => A.viewsFor(state.session, ORDER.config);
+  // só as telas que existem neste arquivo (o app do paciente não traz as do portal)
+  const mainViews = () => A.viewsFor(state.session, ORDER.main).filter((v) => BT.views[v]);
+  const configViews = () => A.viewsFor(state.session, ORDER.config).filter((v) => BT.views[v]);
   const isPatient = () => A.isPatient(state.session);
   /** A interface pergunta aqui antes de mostrar botão que grava. */
   const can = (action) => A.can(state.session, action);
@@ -6497,6 +6701,7 @@ body.gated{overflow:hidden}
   async function openGate() {
     const { repo } = state;
     state.nutritionists = await repo.nutritionists.list();
+    if (root.BT_PATIENT_ONLY) return BT.gate.patientOnly(await repo.profiles.list(), (sess) => startSession(sess));
     if (!state.nutritionists.length) return BT.gate.first((sess) => startSession(sess));
     const all = await repo.profiles.list();
     BT.gate.choose(state.nutritionists, all, (sess) => startSession(sess));
@@ -6517,11 +6722,13 @@ body.gated{overflow:hidden}
     $('#newBtn').innerHTML = ico('plus', 18) + '<span class="btn-new-label">Nova avaliação</span>';
     $('#newBtn').disabled = !state.profile;
     $('#newBtn').hidden = !can('*') && !can('assessment:write');
-    $('.formula-pick').hidden = isPatient();
+    $('.formula-pick').hidden = true; // vive dentro de Evolução e Avaliações (formulaPickHTML)
+    $('#searchBtn').innerHTML = ico('search', 18);
+    $('#searchBtn').hidden = isPatient();
     $('#profileBtn').disabled = isPatient();
     const p = state.profile;
     $('#profileBtn').innerHTML = p
-      ? `${avatar(p)}<span class="pb-text"><span class="pn">${esc(p.name)}</span><span class="pm">${ageYears(p.birthDate)} anos · ${M.SEXES[p.sex].toLowerCase()}</span></span>${ico('chevDown', 16)}`
+      ? `${avatar(p)}<span class="pb-text"><span class="pn">${esc(p.name)}</span><span class="pm">${ageYears(p.birthDate)} anos · ${M.SEXES[p.sex].toLowerCase()}</span></span>${isPatient() ? '' : ico('chevDown', 16)}`
       : `<span class="avatar" style="background:var(--surface-3);color:var(--ink-3)">?</span><span class="pb-text"><span class="pn">Sem perfil</span></span>${ico('chevDown', 16)}`;
     const sel = $('#calcMethod');
     if (p) {
@@ -6531,7 +6738,7 @@ body.gated{overflow:hidden}
       if (sel.value !== displayPref()) sel.value = defaultMethod();
     } else { sel.innerHTML = '<option>—</option>'; sel.disabled = true; }
     renderThemeBtn();
-    watchRole();
+    applyRoleStyle();
   }
   function renderProfileMenu() {
     const act = activeProfiles();
@@ -6562,8 +6769,9 @@ body.gated{overflow:hidden}
     if (location.hash !== '#/' + v) history.replaceState(null, '', '#/' + v);
     $$('.view').forEach((s) => s.classList.toggle('active', s.id === 'v-' + v));
     const V = BT.views[v];
-    $('#pageTitle').textContent = V.title;
-    $('#pageSub').textContent = V.subtitle;
+    const pt = isPatient() && V.patient ? V.patient : V;
+    $('#pageTitle').textContent = pt.title;
+    $('#pageSub').textContent = pt.subtitle;
     document.title = V.title + ' · BodyTrack';
     $$('[data-go]').forEach((b) => (b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
     const more = $('[data-act="more"]');
@@ -6574,9 +6782,10 @@ body.gated{overflow:hidden}
   function render() {
     BT.charts.hideTooltip();
     const v = state.ui.view, V = BT.views[v], el = $('#v-' + v);
-    if (V.needsProfile && !state.profile) { BT.views.perfis.renderOnboarding(el); return; }
+    if (V.needsProfile && !state.profile) { if (BT.views.perfis) BT.views.perfis.renderOnboarding(el); else el.innerHTML = '<div class="card empty">Perfil não encontrado neste aparelho.</div>'; return; }
     V.render(el);
-    applyRole(el);
+    setTimeout(syncFormulaPicks, 0);
+    if (BT.consult) BT.consult.bar();
     BT.charts.flush();
   }
   function stopBodyPlay() { if (state.ui.bodyTimer) { clearInterval(state.ui.bodyTimer); state.ui.bodyTimer = null; } }
@@ -6592,23 +6801,58 @@ body.gated{overflow:hidden}
     toast('Tema ' + (n === 'dark' ? 'escuro' : n === 'light' ? 'claro' : 'automático'));
   }
 
-  /** Tira da tela os botões que o papel não pode acionar (a recusa real está no repositório). */
-  let roleWatch = null, roleBusy = false;
-  function applyRole(scope) {
-    if (!isPatient() || roleBusy) return;
-    roleBusy = true;
-    for (const el of (scope || document).querySelectorAll('[data-act]')) if (!A.can(state.session, el.dataset.act)) el.remove();
-    roleBusy = false;
+  /**
+   * O papel vira um atributo do <body> e uma regra de CSS gerada da mesma tabela de permissões
+   * (domain/access.js): todo botão com data-act fora da lista do paciente fica escondido. Nada é
+   * removido do DOM, então não briga com as telas que redesenham depois de carregar dados.
+   * A recusa de verdade continua no repositório; o clique também é barrado no despachante.
+   */
+  function applyRoleStyle() {
+    document.body.dataset.role = A.roleOf(state.session);
+    let st = document.getElementById('roleStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'roleStyle'; document.head.appendChild(st); }
+    const allow = A.PATIENT_ACTS.map((a) => `:not([data-act="${a}"])`).join('');
+    st.textContent = `body[data-role="patient"] [data-act]${allow}{display:none!important}`;
   }
-  /** As telas desenham em tempos diferentes (carregam dados antes): observa e limpa de novo. */
-  function watchRole() {
-    if (roleWatch) { roleWatch.disconnect(); roleWatch = null; }
-    if (!isPatient()) return;
-    const alvos = [$('.content'), $('#drawer')].filter(Boolean);
-    roleWatch = new MutationObserver(() => { for (const a of alvos) applyRole(a); });
-    for (const a of alvos) roleWatch.observe(a, { childList: true, subtree: true });
-    for (const a of alvos) applyRole(a);
+
+  /** Seletor de fórmula para as telas que mostram resultados (espelha o #calcMethod do topo). */
+  function formulaPickHTML() {
+    if (isPatient() || !state.profile) return '';
+    const sel = $('#calcMethod');
+    return `<label class="formula-inline"><span>Fórmula</span><select class="input input-sm" data-formula aria-label="Fórmula usada para exibir os resultados">${sel.innerHTML}</select></label>`;
   }
+  document.addEventListener('change', (e) => {
+    const s = e.target.closest && e.target.closest('[data-formula]');
+    if (!s) return;
+    const top = $('#calcMethod');
+    top.value = s.value;
+    top.dispatchEvent(new Event('change'));
+  });
+  // depois de desenhar, cada seletor embutido mostra a fórmula em uso
+  const syncFormulaPicks = () => { const v = $('#calcMethod').value; for (const s of $$('[data-formula]')) s.value = v; };
+
+  /** Busca de paciente: Ctrl+K (ou /) abre, digita, Enter troca. */
+  function openSearch() {
+    if (isPatient()) return;
+    const list = state.profiles.filter((p) => !p.archivedAt);
+    const body = `<input class="input" id="sr-q" placeholder="Nome do paciente" autocomplete="off" aria-label="Buscar paciente"><div id="sr-l" class="sr-list" role="listbox"></div>`;
+    BT.ui.openDrawer('Buscar paciente', `${list.length} paciente(s) · Enter abre o primeiro`, body, '<button class="btn" data-close>Fechar</button>');
+    const q = $('#sr-q'), box = $('#sr-l');
+    const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const draw = () => {
+      const t = norm(q.value.trim());
+      const hit = list.filter((p) => !t || norm(p.name).includes(t)).slice(0, 30);
+      box.innerHTML = hit.length ? hit.map((p, i) => `<button class="nav-item sr-item ${i === 0 ? 'first' : ''}" role="option" data-act="search-pick" data-id="${esc(p.id)}">${avatar(p)}<span style="flex:1;min-width:0;text-align:left"><b>${esc(p.name)}</b><br><small class="muted">${ageYears(p.birthDate)} anos</small></span>${state.profile && state.profile.id === p.id ? ico('check', 16) : ''}</button>`).join('') : '<div class="empty" style="padding:12px">Nenhum paciente com esse nome.</div>';
+    };
+    q.oninput = draw;
+    q.onkeydown = (e) => { if (e.key === 'Enter') { const f = box.querySelector('[data-act="search-pick"]'); if (f) f.click(); } };
+    draw(); q.focus();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!state.ready || isPatient() || document.body.classList.contains('gated')) return;
+    const typing = /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '');
+    if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) { e.preventDefault(); openSearch(); }
+  });
 
   /* ---------------- ações globais ---------------- */
   const on = (name, fn) => { actions[name] = fn; };
@@ -6616,6 +6860,8 @@ body.gated{overflow:hidden}
     BT.ui.openDrawer('Mais', '', `<div class="stack" style="gap:6px">${configViews().map((v) => `<button class="nav-item" data-go="${v}" style="padding:14px">${ico(BT.views[v].icon, 20)}<span style="flex:1"><b style="color:var(--ink)">${BT.views[v].title}</b><br><span class="muted" style="font-size:12.5px;font-weight:400">${BT.views[v].subtitle}</span></span>${ico('chev', 16)}</button>`).join('')}<button class="nav-item" data-act="theme" style="padding:14px">${ico('auto', 20)}<b style="color:var(--ink);flex:1">Alternar tema</b></button><button class="nav-item" data-act="end-session" style="padding:14px">${ico('users', 20)}<b style="color:var(--ink);flex:1">Trocar de papel ou sair</b></button></div>`, '');
   });
   on('theme', cycleTheme);
+  on('search-open', () => openSearch());
+  on('search-pick', (el) => { closeDrawer(); if (!state.profile || el.dataset.id !== state.profile.id) switchProfile(el.dataset.id); });
   on('end-session', () => { closeDrawer(); endSession(); });
   on('profile-menu', () => toggleProfileMenu());
   on('switch-profile', (el) => { toggleProfileMenu(false); closeDrawer(); if (!state.profile || el.dataset.id !== state.profile.id) switchProfile(el.dataset.id); });
@@ -6627,7 +6873,7 @@ body.gated{overflow:hidden}
     if (!e.target.closest('#profileMenu,#profileBtn')) toggleProfileMenu(false);
     if (!t) return;
     if (t.hasAttribute('data-close')) { closeDrawer(); return; }
-    if (t.dataset.go) { if (t.dataset.tab) state.ui.evoTab = t.dataset.tab; toggleProfileMenu(false); closeDrawer(); go(t.dataset.go); return; }
+    if (t.dataset.go) { if (t.dataset.tab) { if (t.dataset.go === 'alimentacao') state.ui.foodTab = t.dataset.tab; else state.ui.evoTab = t.dataset.tab; } toggleProfileMenu(false); closeDrawer(); go(t.dataset.go); return; }
     if (t.dataset.seg) {
       const n = t.dataset.seg, v = t.dataset.val;
       state.ui[n] = n === 'period' ? (v === 'all' ? 'all' : +v) : v;
@@ -6638,6 +6884,7 @@ body.gated{overflow:hidden}
       return;
     }
     const act = t.dataset.act;
+    if (act && !A.can(state.session, act)) { e.preventDefault(); return; } // fora do papel: nem chega à ação
     if (act && actions[act]) { e.preventDefault(); actions[act](t, e); }
   });
   document.addEventListener('keydown', (e) => {
@@ -6661,7 +6908,8 @@ body.gated{overflow:hidden}
     // sessão guardada: volta direto; senão, a tela de entrada decide o papel
     const saved = await state.repo.meta.get('session');
     const nutris = await state.repo.nutritionists.list();
-    const ok = saved && nutris.length && (saved.role !== 'pro' || nutris.some((n) => n.id === saved.nutritionistId));
+    // no app do paciente só vale sessão de paciente (e não exige nutricionista cadastrado no aparelho)
+    const ok = root.BT_PATIENT_ONLY ? !!(saved && saved.role === 'patient' && saved.profileId) : saved && nutris.length && (saved.role !== 'pro' || nutris.some((n) => n.id === saved.nutritionistId));
     if (ok) { state.session = state.repo.session.set(saved); state.nutritionists = nutris; state.nutritionist = nutris.find((n) => n.id === saved.nutritionistId) || null; }
     await reload();
     $('#calcMethod').addEventListener('change', (e) => guard(async () => {
@@ -6690,8 +6938,76 @@ body.gated{overflow:hidden}
     state, PERIODS, rows, calc, findMethod, methodsForProfile, displayPref, defaultMethod, sumLabel, profileTem, siteMdc, sumMdc, consentStatus, formulaNote, windowRows, qualityFooter,
     weightSeries, currentWeight, activeGoals, goalRows, goalRefs,
     activeProfiles, reload, switchProfile, guard, go, render, renderShell, on, stopBodyPlay, init,
-    isPatient, can, startSession, endSession, openGate,
+    isPatient, can, startSession, endSession, openGate, formulaPickHTML, openSearch,
   };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* ui/consult.js */
+/* BodyTrack · interface · modo consulta (nutricionista)
+   O roteiro da Início mostra em que pé está cada passo; o modo consulta CONDUZ: uma barra fixa no
+   topo com os cinco passos da consulta e "próximo", que leva à tela certa (e abre o relatório e o
+   plano impresso quando é a vez deles), sem o nutricionista ter de procurar no menu.
+   Passos: avaliação → relatório → dieta → adesão → entrega. */
+(function (root) {
+  'use strict';
+  const BT = root.BT;
+  const { core } = BT;
+  const { $, esc, ico } = BT.ui;
+
+  const STEPS = [
+    { key: 'avaliacao', label: 'Avaliação', hint: 'Registre a avaliação de hoje (ou confira a última).', go: () => BT.app.go('avaliacoes') },
+    { key: 'relatorio', label: 'Relatório', hint: 'Imprima ou salve o relatório da avaliação para o paciente.', go: () => { BT.app.go('inicio'); const r = BT.app.rows(); if (r.length) BT.report.open(r.at(-1).id); } },
+    { key: 'dieta', label: 'Dieta', hint: 'Reveja o gasto, a ênfase e os macronutrientes; crie uma nova versão se for ajustar.', go: () => BT.app.go('dieta') },
+    { key: 'adesao', label: 'Adesão', hint: 'Converse sobre a semana: o que foi seguido, o que ficou difícil.', go: () => { BT.app.state.ui.foodTab = 'semana'; BT.app.go('alimentacao'); } },
+    { key: 'entrega', label: 'Entrega', hint: 'Imprima o plano (ou gere o QR) para o paciente levar.', go: async () => { BT.app.go('alimentacao'); BT.planReport.open(await BT.planUI.currentId()); } },
+  ];
+
+  const state = () => BT.app.state;
+  const active = () => !!(state().ui.consult && state().profile && state().ui.consult.profileId === state().profile.id);
+
+  /** Barra da consulta (desenhada a cada render enquanto a consulta estiver aberta). */
+  function bar() {
+    const el = $('#consultBar');
+    if (!el) return;
+    if (!active() || BT.app.isPatient()) { el.hidden = true; el.innerHTML = ''; return; }
+    const i = state().ui.consult.step, s = STEPS[i];
+    el.hidden = false;
+    el.innerHTML = `<div class="cb-in"><span class="cb-who">${ico('users', 16)}Consulta · <b>${esc(state().profile.name)}</b></span>
+      <ol class="cb-steps">${STEPS.map((x, k) => `<li class="${k < i ? 'done' : k === i ? 'cur' : ''}"><button type="button" data-act="consult-go" data-step="${k}" aria-current="${k === i ? 'step' : 'false'}"><span class="n">${k < i ? ico('check', 12) : k + 1}</span>${esc(x.label)}</button></li>`).join('')}</ol>
+      <span class="cb-hint">${esc(s.hint)}</span>
+      <span class="cb-acts">${i > 0 ? '<button class="btn btn-sm btn-ghost" data-act="consult-prev">Anterior</button>' : ''}${i < STEPS.length - 1 ? `<button class="btn btn-sm btn-primary" data-act="consult-next">Próximo: ${esc(STEPS[i + 1].label)} ${ico('chev', 14)}</button>` : '<button class="btn btn-sm btn-primary" data-act="consult-end">Concluir consulta</button>'}<button class="btn btn-sm btn-ghost btn-icon" data-act="consult-end" aria-label="Encerrar a consulta" title="Encerrar a consulta">${ico('x', 15)}</button></span></div>`;
+  }
+
+  function start() {
+    const st = state();
+    if (!st.profile) return;
+    st.ui.consult = { profileId: st.profile.id, step: 0, at: core.nowISO() };
+    STEPS[0].go(); bar();
+    st.repo.audit.log('CONSULT_START', { entity: 'profile', entityId: st.profile.id, profileId: st.profile.id, detail: 'modo consulta' }).catch(() => {});
+  }
+  function goto(k) {
+    const st = state();
+    if (!active()) return;
+    st.ui.consult.step = Math.max(0, Math.min(STEPS.length - 1, k));
+    STEPS[st.ui.consult.step].go(); bar();
+  }
+  function end() {
+    const st = state();
+    if (st.ui.consult && st.profile) st.repo.audit.log('CONSULT_END', { entity: 'profile', entityId: st.profile.id, profileId: st.profile.id, detail: `modo consulta até o passo ${st.ui.consult.step + 1}` }).catch(() => {});
+    st.ui.consult = null; bar();
+    BT.ui.toast('Consulta encerrada');
+  }
+
+  const app = BT.app;
+  app.on('consult-start', () => start());
+  app.on('consult-go', (el) => goto(+el.dataset.step));
+  app.on('consult-next', () => goto(state().ui.consult.step + 1));
+  app.on('consult-prev', () => goto(state().ui.consult.step - 1));
+  app.on('consult-end', () => end());
+
+  BT.consult = { STEPS, start, goto, end, bar, active };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -6859,7 +7175,7 @@ body.gated{overflow:hidden}
     const step = (n, label, state, action, done) => `<li class="${done ? 'done' : ''}"><span class="n">${done ? ico('check', 13) : n}</span>
       <span class="hs-b"><b>${label}</b><small>${state}</small></span>${action}</li>`;
     const btn = (txt, attrs, primary) => `<button class="btn btn-sm ${primary ? 'btn-primary' : ''}" ${attrs}>${txt}</button>`;
-    return `<div class="card hm-flow"><div class="card-h"><div><h2>Roteiro da consulta</h2><p>Do que medir até o que entregar ao paciente</p></div></div>
+    return `<div class="card hm-flow"><div class="card-h"><div><h2>Roteiro da consulta</h2><p>Do que medir até o que entregar ao paciente</p></div>${BT.consult && BT.consult.active() ? '<span class="badge good">consulta em andamento</span>' : `<button class="btn btn-sm btn-primary" data-act="consult-start">${ico('flag', 15)}Iniciar consulta</button>`}</div>
       <ol class="hm-steps">
         ${step(1, 'Avaliação', cur ? `última há ${span(since)}` : 'nenhuma ainda', btn(cur ? 'Nova' : 'Registrar', 'data-act="new-assessment"', !cur), !!cur)}
         ${step(2, 'Relatório', cur ? `de ${df(cur.date)}` : 'depois da avaliação', cur ? btn('Imprimir', `data-act="report" data-id="${esc(cur.id)}"`) : '', !!cur)}
@@ -6920,6 +7236,7 @@ body.gated{overflow:hidden}
   }
 
   function render(el) {
+    if (BT.app.isPatient()) { BT.app.state.ui.mealDate = core.todayISO(); BT.patientUI.renderHome(el); return; }
     const app = BT.app, { state } = app, profile = state.profile, all = app.rows();
     if (!all.length) {
       el.innerHTML = flowCard(all) + `<div class="card onb"><span class="avatar lg" style="background:var(--accent);margin:0 auto 12px">${ico('plus', 22)}</span><h2>Nenhuma avaliação de ${esc(profile.name)}</h2><p class="muted">Registre a primeira avaliação para começar a acompanhar a composição corporal.</p><button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>`;
@@ -6943,7 +7260,7 @@ body.gated{overflow:hidden}
     const cs = app.consentStatus();
 
     el.innerHTML = `
-    <div class="filters">${segHTML('period', app.PERIODS, state.ui.period)}<span class="context">${dmy(ref.date)} → ${dmy(cur.date)} · ${w.length} avaliações · ${span(days)} · ${app.formulaNote()}</span><span class="spacer"></span><button class="btn btn-sm" data-act="report" data-id="${esc(cur.id)}">${ico('download', 15)}Relatório PDF</button></div>
+    <div class="filters">${segHTML('period', app.PERIODS, state.ui.period)}<span class="context">${dmy(ref.date)} → ${dmy(cur.date)} · ${w.length} avaliações · ${span(days)} · ${app.formulaNote()}</span><span class="spacer"></span>${app.formulaPickHTML()}<button class="btn btn-sm" data-act="report" data-id="${esc(cur.id)}">${ico('download', 15)}Relatório PDF</button></div>
     ${cs !== 'ok' ? `<div class="callout warn" style="margin-bottom:12px">${ico('shield')}<div><b>${cs === 'revoked' ? 'Consentimento revogado' : cs === 'outdated' ? 'Termo de consentimento atualizado' : 'Consentimento não registrado'}</b> para ${esc(profile.name)}. Dados de saúde exigem autorização do titular (ou responsável legal). <button class="link" data-act="edit-profile" data-id="${esc(profile.id)}">${cs === 'revoked' ? 'Ver perfil' : 'Registrar consentimento'}</button></div></div>` : ''}
     ${notApplicable ? `<div class="callout warn" style="margin-bottom:12px">${ico('alert')}<span>${notApplicable} avaliação(ões) não podem ser calculadas com <b>${esc(all.find((r) => !r.applicable).method.name)}</b> (faltam pontos ou estatura) e ficam fora dos gráficos de composição.</span></div>` : ''}
     ${since > 45 ? `<div class="callout warn" style="margin-bottom:12px">${ico('info')}<div><b>Última avaliação há ${span(since)}.</b> Para acompanhar tendências com segurança, mantenha um intervalo regular (ex.: a cada 4 semanas). <button class="link" data-act="new-assessment">Registrar nova avaliação</button></div></div>` : ''}
@@ -6994,7 +7311,295 @@ body.gated{overflow:hidden}
   BT.app.on('hm-diario', () => { const ui = BT.app.state.ui; ui.foodTab = 'dia'; ui.mealDate = core.todayISO(); BT.app.go('alimentacao'); });
 
   BT.views = BT.views || {};
-  BT.views.inicio = { title: 'Início', tab: 'Início', subtitle: 'Resumo da composição corporal e da qualidade das avaliações', icon: 'home', needsProfile: true, render, tableHTML };
+  BT.views.inicio = { title: 'Início', patient: { title: 'Meu dia', subtitle: 'Sua próxima refeição, a água, o peso e como foram os últimos dias' }, tab: 'Início', subtitle: 'Resumo da composição corporal e da qualidade das avaliações', icon: 'home', needsProfile: true, render, tableHTML };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* ui/views/patient.js */
+/* BodyTrack · telas do paciente
+   O paciente não é um nutricionista com botões a menos: ele precisa de outra conversa.
+   - "Meu dia" (Início): a próxima refeição do plano, o que já foi registrado hoje, a água, o peso
+     e como foram os últimos dias, em frases, sem jargão clínico.
+   - "Meu plano" (Alimentação → Plano): cartões por refeição com horário e medidas caseiras, e o
+     "comi isso" em destaque; gramas e macronutrientes ficam atrás de "ver detalhes".
+   - "Meus dados": o que está guardado sobre ele, o consentimento e a cópia dos próprios dados
+     (direito de acesso e portabilidade da LGPD, art. 18).
+   Só leitura do que é prescrição; o registro do dia a dia (refeições, água, peso) é dele. */
+(function (root) {
+  'use strict';
+  const BT = root.BT;
+  const { core, plans: P, foods: F } = BT;
+  const { esc, fmt, df, ico } = BT.ui;
+  // BT.foodUI é carregado depois deste arquivo: resolver na hora do uso
+  const FU = new Proxy({}, { get: (_, k) => BT.foodUI[k] });
+
+  const shift = (iso, n) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const short = (s) => String(s).split(',')[0];
+  const slugOf = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
+  const nowHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const L = (ml) => fmt(ml / 1000, 2).replace(/,?0+$/, '');
+  const GREETING = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+
+  /** Itens de uma opção em linguagem de cozinha: "2 fatias de pão integral". */
+  function itemsText(o, c) {
+    return o.items.map((it) => {
+      const f = c.get(it.foodRef), name = short(f ? f.description : it.description || it.foodRef);
+      return `<li><span>${esc(name)}</span><b>${it.measure ? `${FU.fq(it.measure.qty)} ${esc(it.measure.label)}` : `${FU.fg(it.grams)} g`}</b></li>`;
+    }).join('');
+  }
+
+  /**
+   * Dias dos últimos 7 em que o paciente seguiu o plano (≥ 70% das refeições previstas seguidas ou
+   * trocadas por equivalentes). O dia de hoje fica de fora: ainda está em andamento.
+   */
+  function weekAdherence(c, plans, meals, today) {
+    const byDate = {};
+    for (const m of meals) (byDate[m.date] = byDate[m.date] || []).push(m);
+    let days = 0, good = 0, logged = 0;
+    for (let i = 1; i <= 7; i++) {
+      const date = shift(today, -i), pl = P.activePlan(plans, date);
+      if (!pl) continue;
+      const list = P.mealsFor(pl, P.dayTypeFor(pl, date));
+      if (!list.length) continue;
+      days++;
+      const got = Object.fromEntries((byDate[date] || []).map((m) => [m.type, m]));
+      if (Object.keys(got).length) logged++;
+      const ok = list.filter((pm) => ['followed', 'equivalent'].includes(P.mealAdherence(c, pm, got[pm.type]).status)).length;
+      if (ok / list.length >= 0.7) good++;
+    }
+    return { days, good, logged };
+  }
+
+  /* =============================== MEU DIA =============================== */
+  async function renderHome(el) {
+    const app = BT.app, { state } = app, p = state.profile, repo = state.repo, today = core.todayISO();
+    if (!el.firstChild) el.innerHTML = '<div class="empty">Carregando…</div>';
+    const c = FU.cat();
+    await FU.refresh();
+    const [plans, todayMeals, weekMeals, day, energies] = await Promise.all([
+      repo.plans.listByProfile(p.id), repo.meals.listByProfile(p.id, { from: today, to: today }),
+      repo.meals.listByProfile(p.id, { from: shift(today, -7), to: shift(today, -1) }), repo.days.forDate(p.id, today), repo.energy.listByProfile(p.id),
+    ]);
+    if (!el.isConnected || state.ui.view !== 'inicio') return;
+    const plan = P.activePlan(plans, today);
+    const planned = plan ? P.sortMeals(P.mealsFor(plan, P.dayTypeFor(plan, today))) : [];
+    const got = Object.fromEntries(todayMeals.map((m) => [m.type, m]));
+    const now = nowHHMM();
+    const pending = planned.filter((pm) => !got[pm.type]);
+    const next = pending.find((pm) => !pm.time || pm.time >= now) || pending[0] || null;
+    const wk = plan ? weekAdherence(c, plans, weekMeals, today) : null;
+    const cw = app.currentWeight(), ws = app.weightSeries();
+    const first = ws.length ? ws[0] : null;
+    const all = app.rows().filter((r) => r.applicable);
+    const lastA = all.at(-1), firstA = all[0];
+    const water = (day && day.waterMl) || 0;
+    const res = energies.length ? energies.at(-1).result : null;
+    const wt = BT.hydration.waterTarget(cw && cw.weight, res ? res.minutesDaily || 0 : 0);
+    const name = esc(String(p.name).replace(/\s*\(.*\)$/, '').split(' ')[0]);
+
+    // a próxima refeição, com o "comi isso" em destaque
+    const nextCard = !plan
+      ? `<div class="card pt-next"><h2>${ico('meal', 18)}Ainda sem plano</h2><p class="muted">Quando o seu nutricionista prescrever a dieta, ela aparece aqui, refeição por refeição.</p><button class="btn" data-go="alimentacao">${ico('plus', 15)}Registrar o que comi</button></div>`
+      : !next
+        ? `<div class="card pt-next done"><h2>${ico('check', 18)}Refeições de hoje registradas</h2><p class="muted">Você registrou todas as ${planned.length} refeições previstas para hoje.</p><button class="btn" data-go="alimentacao">Ver o meu dia</button></div>`
+        : `<div class="card pt-next"><div class="pt-k">${next.time && next.time >= now ? `Próxima refeição · ${esc(next.time)}` : 'Ainda não registrada'}</div>
+            <h2>${esc(next.label || F.MEAL_LABEL[next.type])}</h2>
+            ${next.options[0] && next.options[0].items.length ? `<ul class="pt-items">${itemsText(next.options[0], c)}</ul>` : '<p class="muted">Sem alimentos definidos nesta refeição.</p>'}
+            ${next.options[0] && next.options[0].note ? `<p class="pt-note">${esc(next.options[0].note)}</p>` : ''}
+            <div class="row pt-acts">${next.options[0] && next.options[0].items.length ? `<button class="btn btn-primary" data-act="meal-follow" data-type="${esc(next.type)}" data-opt="0">${ico('check', 16)}Comi isso</button>` : ''}${next.options.length > 1 ? `<button class="btn" data-go="alimentacao" data-tab="plano">Ver ${next.options.length - 1} substituição(ões)</button>` : ''}<button class="btn btn-ghost" data-act="meal-add" data-type="${esc(next.type)}">Comi outra coisa</button></div></div>`;
+
+    // o dia em uma linha por refeição
+    const dayList = planned.length ? `<div class="card"><div class="card-h"><div><h2>Hoje</h2><p>${Object.keys(got).length} de ${planned.length} refeições registradas</p></div><button class="btn btn-sm" data-go="alimentacao">${ico('meal', 15)}Diário</button></div>
+      <ol class="pt-day">${planned.map((pm) => `<li class="${got[pm.type] ? 'ok' : pm === next ? 'next' : ''}"><span class="pt-t">${esc(pm.time || '—')}</span><span class="pt-n">${esc(pm.label || F.MEAL_LABEL[pm.type])}</span><span class="pt-s">${got[pm.type] ? `${ico('check', 14)}registrada` : pm === next ? 'próxima' : ''}</span></li>`).join('')}</ol></div>` : '';
+
+    // água, com os botões de sempre
+    const waterCard = `<div class="card pt-water"><div class="card-h"><div><h2>${ico('drop', 17)}Água</h2><p>${wt ? `Meta de hoje: ${L(wt.total)} L` : 'Registre o peso para calcular a meta'}</p></div></div>
+      <div class="pt-big">${water ? L(water) : '0'}<small> L</small></div>
+      ${wt ? `<div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(water / wt.total, 1) * 100)}" aria-label="Água de hoje"><i style="width:${Math.min(water / wt.total, 1) * 100}%"></i></div>` : ''}
+      <div class="row" style="gap:6px;margin-top:10px"><button class="btn btn-sm" data-act="water-add" data-ml="250">+ 1 copo</button><button class="btn btn-sm" data-act="water-add" data-ml="500">+ 1 garrafa</button>${water ? '<button class="btn btn-ghost btn-sm" data-act="water-add" data-ml="-250">Desfazer</button>' : ''}</div></div>`;
+
+    // como foram os últimos dias, sem porcentagem
+    const weekCard = wk && wk.days ? `<div class="card pt-week"><h2>${ico('trend', 17)}Últimos 7 dias</h2>
+      <p class="pt-msg">${wk.good >= wk.days - 1 ? `<b>Você seguiu o plano em ${wk.good} de ${wk.days} dias.</b> Continue assim.` : wk.good ? `<b>Você seguiu o plano em ${wk.good} de ${wk.days} dias.</b> Cada refeição registrada ajuda o seu nutricionista a ajustar a dieta.` : wk.logged ? 'Você registrou refeições, mas o que comeu ficou diferente do plano. Converse sobre isso na próxima consulta: o plano pode ser ajustado.' : 'Nenhuma refeição registrada nos últimos dias. Registrar, mesmo quando sair do plano, é o que permite ajustar a dieta.'}</p>
+      <div class="pt-dots" aria-hidden="true">${Array.from({ length: wk.days }, (_, i) => `<i class="${i < wk.good ? 'on' : ''}"></i>`).join('')}</div></div>` : '';
+
+    // peso e composição em frases
+    const dW = cw && first && first.weight !== cw.weight ? cw.weight - first.weight : null;
+    const bodyCard = `<div class="card pt-body"><div class="card-h"><div><h2>${ico('body', 17)}Seu corpo</h2><p>${lastA ? `Última avaliação em ${df(lastA.date)}` : 'Ainda sem avaliação'}</p></div><button class="btn btn-sm" data-go="evolucao">Evolução ${ico('chev', 14)}</button></div>
+      <div class="pt-kv"><span>Peso</span><b>${cw ? `${fmt(cw.weight, 1)} kg` : '—'}</b>${dW != null ? `<small>${dW < 0 ? 'menos' : 'mais'} ${fmt(Math.abs(dW), 1)} kg desde ${df(first.date)}</small>` : ''}</div>
+      ${lastA ? `<div class="pt-kv"><span>Gordura corporal</span><b>${fmt(lastA.bodyFat, 1)}%</b>${firstA && firstA !== lastA ? `<small>${Math.abs(lastA.bodyFat - firstA.bodyFat) < 0.5 ? 'praticamente igual à' : lastA.bodyFat < firstA.bodyFat ? `${fmt(firstA.bodyFat - lastA.bodyFat, 1)} ponto(s) abaixo da` : `${fmt(lastA.bodyFat - firstA.bodyFat, 1)} ponto(s) acima da`} primeira avaliação</small>` : ''}</div>` : ''}
+      <button class="btn btn-sm" data-act="weight-add" style="margin-top:10px">${ico('plus', 14)}Registrar peso de hoje</button></div>`;
+
+    el.innerHTML = `<div class="pt-hello"><h1>${GREETING()}, ${name}</h1><p class="muted">${df(today)}${plan ? ` · ${esc(plan.title)}` : ''}</p></div>
+      <div class="grid pt-grid">
+        <div class="stack">${nextCard}${dayList}</div>
+        <div class="stack">${waterCard}${weekCard}${bodyCard}
+          <button class="btn btn-ghost btn-sm" data-act="pt-data" style="align-self:flex-start">${ico('shield', 15)}Meus dados e privacidade</button></div>
+      </div>`;
+  }
+
+  /* =============================== MEU PLANO =============================== */
+  /** Plano em cartões, para quem vai comer, não para quem prescreve. */
+  async function renderPlan(el) {
+    const { state } = BT.app, p = state.profile, today = core.todayISO();
+    await FU.refresh();
+    const c = FU.cat();
+    const plans = await state.repo.plans.listByProfile(p.id);
+    const plan = P.activePlan(plans, today);
+    if (!plan) { el.innerHTML = '<div class="card empty" style="padding:20px">Seu nutricionista ainda não prescreveu uma dieta. Quando ele fizer isso, o plano aparece aqui.</div>'; return; }
+    const ui = state.ui, types = plan.dayTypes || [];
+    const dayKey = types.length ? (ui.ptDay && types.some((d) => d.key === ui.ptDay) ? ui.ptDay : P.dayTypeFor(plan, today)) : null;
+    const meals = P.sortMeals(P.mealsFor(plan, dayKey));
+    const open = new Set(ui.ptOpen || []);
+    const card = (pm) => {
+      const id = pm.type, detail = open.has(id);
+      const opts = pm.options.filter((o) => o.items.length);
+      return `<div class="card pt-meal"><div class="pt-mh"><span class="pt-t">${esc(pm.time || '')}</span><h2>${esc(pm.label || F.MEAL_LABEL[pm.type])}</h2></div>
+        ${opts.length ? opts.map((o, i) => `<div class="pt-opt">${opts.length > 1 ? `<div class="pt-ol">${esc(P.optionLabel(pm, pm.options.indexOf(o)))}</div>` : ''}<ul class="pt-items">${itemsText(o, c)}</ul>${o.note ? `<p class="pt-note">${esc(o.note)}</p>` : ''}
+          ${detail ? (() => { const t = P.optionTotals(c, o); return `<div class="pt-macros">${fmt(t.energy_kcal.value, 0)} kcal · proteína ${fmt(t.protein_g.value, 0)} g · carboidrato ${fmt(t.carbohydrate_g.value, 0)} g · gordura ${fmt(t.fat_g.value, 0)} g</div>`; })() : ''}</div>`).join('') : '<p class="muted">Sem alimentos definidos.</p>'}
+        <div class="row pt-acts">${opts.length ? `<button class="btn btn-sm btn-primary" data-act="meal-follow" data-type="${esc(id)}" data-opt="${pm.options.indexOf(opts[0])}">${ico('check', 14)}Comi isso hoje</button>` : ''}<button class="btn btn-ghost btn-sm" data-act="pt-detail" data-id="${esc(id)}">${detail ? 'Esconder detalhes' : 'Ver detalhes'}</button></div></div>`;
+    };
+    el.innerHTML = `<div class="card pt-planh"><div><h2>${esc(plan.title)}</h2><p class="muted">Desde ${df(plan.startDate)}${plan.author ? ` · prescrito por ${esc(plan.author)}` : ''}</p></div>
+        <div class="row" style="gap:6px"><button class="btn btn-sm" data-act="plan-report">${ico('download', 15)}Imprimir</button><button class="btn btn-sm" data-act="plan-shopping">${ico('list', 15)}Lista de compras</button></div>
+        ${plan.note ? `<p class="pt-note" style="flex-basis:100%">${esc(plan.note)}</p>` : ''}</div>
+      ${types.length > 1 ? `<div class="seg pt-days" role="radiogroup" aria-label="Tipo de dia">${types.map((d) => `<button type="button" role="radio" aria-pressed="${d.key === dayKey}" data-act="pt-day" data-v="${esc(d.key)}">${esc(d.label)}</button>`).join('')}</div>` : ''}
+      <div class="pt-meals">${meals.map(card).join('')}</div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0">“Comi isso hoje” registra a refeição no seu diário exatamente como no plano. Se comeu outra coisa, registre pelo Diário.</p>`;
+  }
+
+  /* =============================== MEUS DADOS =============================== */
+  async function openData() {
+    const { state } = BT.app, p = state.profile, repo = state.repo;
+    const [as, meals, ws, plans] = await Promise.all([repo.assessments.listByProfile(p.id), repo.meals.listByProfile(p.id), repo.weights.listByProfile(p.id), repo.plans.listByProfile(p.id)]);
+    const cs = BT.consent.status(p), n = state.nutritionist;
+    const body = `<p class="muted" style="margin-top:0;font-size:13px">Pela LGPD (art. 18), você pode saber o que está guardado sobre você, receber uma cópia e revogar o consentimento.</p>
+      <div class="d-sec"><h3>O que está guardado</h3>
+        <div class="kv"><span>Avaliações corporais</span><b>${as.length}</b></div>
+        <div class="kv"><span>Refeições registradas</span><b>${meals.length}</b></div>
+        <div class="kv"><span>Pesagens</span><b>${ws.length}</b></div>
+        <div class="kv"><span>Planos alimentares</span><b>${plans.length}</b></div>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Também há a sua anamnese, exames e suplementos registrados pelo nutricionista. Tudo fica neste aparelho; nada é enviado a servidor.</p></div>
+      <div class="d-sec"><h3>Consentimento</h3>
+        <p style="margin:0;font-size:13.5px">${cs === 'ok' ? `${ico('shield', 15)} Concedido em <b>${df(p.consent.at.slice(0, 10))}</b>${p.consent.by === 'guardian' ? ` por ${esc(p.consent.guardianName)} (responsável)` : ''}.` : cs === 'revoked' ? 'Revogado.' : 'Ainda não registrado.'}</p>
+        <p class="muted" style="font-size:12.5px;margin:6px 0 0">Para revogar, peça ao seu nutricionista${n ? ` (${esc(n.name)}${n.contact ? `, ${esc(n.contact)}` : ''})` : ''}: a revogação é registrada na auditoria e encerra o acompanhamento.</p></div>
+      <div class="d-sec"><h3>Cópia dos meus dados</h3>
+        <p class="muted" style="font-size:12.5px;margin:0 0 8px">Um arquivo com tudo o que é seu (sem dados de outros pacientes). Serve também para levar o seu registro ao nutricionista em outro aparelho: ele importa em Dados e backup.</p>
+        <button class="btn btn-primary" data-act="pt-export">${ico('download', 15)}Baixar meus dados</button></div>`;
+    BT.ui.openDrawer('Meus dados e privacidade', esc(p.name), body, '<button class="btn" data-close>Fechar</button>');
+  }
+  /** Cópia dos dados do próprio paciente (backup do perfil, sem os nutricionistas). */
+  async function exportOwn() {
+    const { state } = BT.app, p = state.profile;
+    const data = await state.repo.exportData({ profileId: p.id });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bodytrack-meus-dados-${slugOf(p.name.replace(/\s*\(.*\)$/, ''))}-${core.todayISO()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    state.repo.audit.log('EXPORT', { entity: 'profile', entityId: p.id, profileId: p.id, detail: 'cópia dos próprios dados (paciente)' }).catch(() => {});
+    BT.ui.toast('Arquivo com os seus dados baixado');
+  }
+
+  const app = BT.app;
+  app.on('pt-detail', (el) => { const ui = app.state.ui, s = new Set(ui.ptOpen || []); if (s.has(el.dataset.id)) s.delete(el.dataset.id); else s.add(el.dataset.id); ui.ptOpen = [...s]; app.render(); });
+  app.on('pt-day', (el) => { app.state.ui.ptDay = el.dataset.v; app.render(); });
+  app.on('pt-data', () => openData());
+  app.on('pt-export', () => exportOwn());
+
+  BT.patientUI = { renderHome, renderPlan, openData, exportOwn, weekAdherence };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* ui/views/queue.js */
+/* BodyTrack · tela · Meus pacientes como fila de trabalho (nutricionista)
+   Ao abrir o portal, o nutricionista precisa saber QUEM pede atenção, não ver uma galeria:
+   avaliação vencida, paciente que parou de registrar, sem dieta vigente, adesão baixa,
+   consentimento pendente. Cada linha diz o porquê e abre o paciente com um clique. */
+(function (root) {
+  'use strict';
+  const BT = root.BT;
+  const { core, plans: P } = BT;
+  const { esc, fmt, df, ico, avatar, ageYears, segHTML } = BT.ui;
+
+  /** Limites de atenção (dias). */
+  const LIMITS = { assessment: 45, silence: 7, adherence: 0.6 };
+  const shift = (iso, n) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+
+  /** Situação de um paciente: datas, adesão e as pendências que pedem atenção. */
+  async function statusOf(repo, p, cat, today) {
+    const [as, plans, meals, ws, days] = await Promise.all([
+      repo.assessments.listByProfile(p.id), repo.plans.listByProfile(p.id), repo.meals.listByProfile(p.id), repo.weights.listByProfile(p.id), repo.days.listByProfile(p.id),
+    ]);
+    const lastA = as.length ? as.reduce((m, a) => (a.date > m ? a.date : m), as[0].date) : null;
+    const lastLog = [...meals.map((m) => m.date), ...ws.map((w) => w.date), ...days.filter((d) => d.waterMl).map((d) => d.date)].sort().at(-1) || null;
+    const plan = P.activePlan(plans, today);
+    const week = plan ? BT.patientUI.weekAdherence(cat, plans, meals.filter((m) => m.date >= shift(today, -7) && m.date < today), today) : null;
+    const cs = BT.consent.status(p);
+    const sinceA = lastA ? core.daysBetween(lastA, today) : null, sinceLog = lastLog ? core.daysBetween(lastLog, today) : null;
+    const issues = [];
+    if (cs !== 'ok') issues.push({ tone: 'crit', text: cs === 'revoked' ? 'consentimento revogado' : cs === 'outdated' ? 'termo desatualizado' : 'sem consentimento' });
+    if (!lastA) issues.push({ tone: 'warn', text: 'sem avaliação' });
+    else if (sinceA > LIMITS.assessment) issues.push({ tone: 'warn', text: `reavaliar (há ${sinceA} dias)` });
+    if (!plan) issues.push({ tone: 'warn', text: 'sem dieta vigente' });
+    if (plan && (sinceLog == null || sinceLog > LIMITS.silence)) issues.push({ tone: 'warn', text: sinceLog == null ? 'nunca registrou' : `sem registro há ${sinceLog} dias` });
+    if (week && week.days >= 3 && week.good / week.days < LIMITS.adherence) issues.push({ tone: 'warn', text: `adesão baixa (${week.good} de ${week.days} dias)` });
+    return { p, lastA, sinceA, lastLog, sinceLog, plan, week, cs, issues };
+  }
+
+  function rowHTML(s, cur) {
+    const p = s.p, crit = s.issues.some((i) => i.tone === 'crit');
+    return `<tr class="${cur ? 'sel' : ''}" data-act="q-open" data-id="${esc(p.id)}" tabindex="0" title="Abrir ${esc(p.name)}">
+      <td class="l"><span class="q-who">${avatar(p)}<span><b>${esc(p.name)}</b><small class="muted">${ageYears(p.birthDate)} anos${p.archivedAt ? ' · arquivado' : ''}</small></span></span></td>
+      <td class="l">${s.lastA ? `${df(s.lastA)}<br><small class="muted">há ${s.sinceA} dias</small>` : '<span class="muted">—</span>'}</td>
+      <td class="l">${s.plan ? `${esc(s.plan.title)}${s.plan.strategy && BT.diet.STRATEGIES[s.plan.strategy.kind] ? `<br><small class="muted">${esc(BT.diet.STRATEGIES[s.plan.strategy.kind].short)}</small>` : ''}` : '<span class="muted">—</span>'}</td>
+      <td class="l">${s.lastLog ? `${s.sinceLog === 0 ? 'hoje' : `há ${s.sinceLog} dia(s)`}` : '<span class="muted">nunca</span>'}${s.week && s.week.days ? `<br><small class="muted">seguiu ${s.week.good} de ${s.week.days} dias</small>` : ''}</td>
+      <td class="l">${s.issues.length ? `<span class="q-issues">${s.issues.map((i) => `<span class="badge ${i.tone}">${esc(i.text)}</span>`).join('')}</span>` : `<span class="badge good">${ico('check', 12)}em dia</span>`}</td>
+    </tr>`;
+  }
+
+  const SORTS = [['prioridade', 'Prioridade'], ['nome', 'Nome'], ['avaliacao', 'Avaliação mais antiga'], ['registro', 'Sem registro há mais tempo']];
+  function sortList(list, by) {
+    const w = (s) => s.issues.reduce((n, i) => n + (i.tone === 'crit' ? 10 : 1), 0);
+    const cmp = {
+      prioridade: (a, b) => w(b) - w(a) || a.p.name.localeCompare(b.p.name, 'pt-BR'),
+      nome: (a, b) => a.p.name.localeCompare(b.p.name, 'pt-BR'),
+      avaliacao: (a, b) => (b.sinceA ?? 1e9) - (a.sinceA ?? 1e9),
+      registro: (a, b) => (b.sinceLog ?? 1e9) - (a.sinceLog ?? 1e9),
+    }[by] || (() => 0);
+    return list.slice().sort(cmp);
+  }
+
+  /** Desenha a fila em `el` (os dados chegam depois: a tela abre com o esqueleto). */
+  async function render(el, profiles) {
+    const { state } = BT.app, ui = state.ui, today = core.todayISO();
+    el.innerHTML = '<div class="empty" style="padding:16px">Montando a fila…</div>';
+    await BT.foodUI.refresh();
+    const cat = BT.foodUI.cat();
+    const all = await Promise.all(profiles.map((p) => statusOf(state.repo, p, cat, today)));
+    if (!el.isConnected) return;
+    const by = ui.qSort || 'prioridade';
+    const list = sortList(all, by);
+    const pend = all.filter((s) => s.issues.length).length;
+    el.innerHTML = `<div class="q-sum">
+        <div class="card tile"><div class="t-label">Pacientes</div><div class="t-value">${all.length}</div></div>
+        <div class="card tile ${pend ? 'warn' : ''}"><div class="t-label">Pedem atenção</div><div class="t-value">${pend}</div></div>
+        <div class="card tile"><div class="t-label">Reavaliação vencida</div><div class="t-value">${all.filter((s) => s.sinceA != null && s.sinceA > LIMITS.assessment).length}</div></div>
+        <div class="card tile"><div class="t-label">Sem registro há 7+ dias</div><div class="t-value">${all.filter((s) => s.plan && (s.sinceLog == null || s.sinceLog > LIMITS.silence)).length}</div></div>
+      </div>
+      <div class="card p0" style="margin-top:14px"><div class="q-head"><b>Fila de trabalho</b><label class="row" style="gap:6px;font-size:13px">Ordenar por <select class="input input-sm" id="qSort" style="width:auto">${SORTS.map(([k, l]) => `<option value="${k}" ${k === by ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+        <div class="tbl-wrap"><table class="tbl q-tbl"><thead><tr><th class="l">Paciente</th><th class="l">Última avaliação</th><th class="l">Dieta vigente</th><th class="l">Registro do paciente</th><th class="l">Atenção</th></tr></thead>
+        <tbody>${list.map((s) => rowHTML(s, state.profile && state.profile.id === s.p.id)).join('')}</tbody></table></div></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Reavaliar depois de ${LIMITS.assessment} dias; "sem registro" conta refeições, água e peso lançados pelo paciente; adesão baixa = seguiu o plano em menos de ${Math.round(LIMITS.adherence * 100)}% dos dias da semana.</p>`;
+    el.querySelector('#qSort').onchange = (e) => { ui.qSort = e.target.value; render(el, profiles); };
+  }
+
+  const app = BT.app;
+  app.on('q-open', async (el) => { const id = el.dataset.id; if (!app.state.profile || app.state.profile.id !== id) await app.switchProfile(id); app.go('inicio'); });
+
+  BT.queueUI = { render, statusOf, sortList, LIMITS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -7129,17 +7734,23 @@ body.gated{overflow:hidden}
     { key: 'sum', name: 'Soma das dobras', short: 'Σ dobras', unit: 'mm', color: 'var(--sum)', dec: 0, pol: 'down' },
   ];
   /** Séries com o rótulo da soma conforme o protocolo do perfil e o MDC da soma. */
-  const comp = () => COMP.map((c) => (c.key === 'sum' ? { ...c, name: `Soma das dobras (${BT.app.sumLabel()})`, short: BT.app.sumLabel() + ' dobras', mdc: BT.app.sumMdc() } : c));
+  /** Nomes para o paciente: sem jargão clínico. */
+  const PATIENT_NAME = { bodyFat: 'Gordura corporal', fatMass: 'Gordura (em kg)', leanMass: 'Músculo, osso e água (estimado)', weight: 'Peso' };
+  const comp = () => {
+    if (BT.app.isPatient()) return COMP.filter((c) => c.key !== 'sum').map((c) => ({ ...c, name: PATIENT_NAME[c.key] || c.name, short: PATIENT_NAME[c.key] || c.short }));
+    return COMP.map((c) => (c.key === 'sum' ? { ...c, name: `Soma das dobras (${BT.app.sumLabel()})`, short: BT.app.sumLabel() + ' dobras', mdc: BT.app.sumMdc() } : c));
+  };
 
   function render(el) {
     const app = BT.app, { state } = app, ui = state.ui, profile = state.profile, all = app.rows();
-    if (!all.length) { el.innerHTML = `<div class="card empty">Nenhuma avaliação neste perfil.<br><br><button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>`; return; }
-    const w = app.windowRows(all), t0 = core.tm(w[0].date), t1 = core.tm(w.at(-1).date), tab = ui.evoTab === 'isak' ? 'composicao' : ui.evoTab; // a aba ISAK saiu na 11.11
+    const pac = app.isPatient();
+    if (!all.length) { el.innerHTML = pac ? '<div class="card empty">Você ainda não tem avaliação corporal. Depois da primeira consulta, a sua evolução aparece aqui.</div>' : `<div class="card empty">Nenhuma avaliação neste perfil.<br><br><button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>`; return; }
+    const w = app.windowRows(all), t0 = core.tm(w[0].date), t1 = core.tm(w.at(-1).date), tab = ui.evoTab === 'isak' || (pac && ui.evoTab === 'dobras') ? 'composicao' : ui.evoTab; // ISAK saiu na 11.11; dobras são técnicas demais para o paciente
     const table = BT.views.inicio.tableHTML;
     const sites = P.displaySites(profile.protocolId);
     const footer = app.qualityFooter;
     const COMP = comp(), siteMdc = app.siteMdc();
-    const mdcNote = siteMdc ? ` · ponto vazado = variação menor que o erro de medida (MDC ±${fmt(siteMdc, 1)} mm por ponto)` : '';
+    const mdcNote = pac ? (siteMdc ? ' · ponto vazado = mudança pequena demais para ter certeza' : '') : siteMdc ? ` · ponto vazado = variação menor que o erro de medida (MDC ±${fmt(siteMdc, 1)} mm por ponto)` : '';
     let body = '';
 
     if (tab === 'composicao') {
@@ -7176,18 +7787,18 @@ body.gated{overflow:hidden}
         ${A.protocolId !== B.protocolId ? `<div class="callout warn" style="margin-bottom:12px">${ico('alert')}<span>Protocolos diferentes: soma de dobras e %GC não são comparáveis.</span></div>` : ''}
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Medida</th><th>${df(A.date)}</th><th>${df(B.date)}</th><th>Variação</th></tr></thead><tbody>
         ${COMP.map((c) => line(`${c.name} (${c.unit})`, A[c.key], B[c.key], c.unit, c.dec, c.pol)).join('')}
-        <tr><td class="l" colspan="4" style="padding-top:18px"><b>Dobras cutâneas (mm)</b></td></tr>${cmpSites.map((k) => line(P.siteName(k), A[k], B[k], 'mm', 1, 'down')).join('')}
+        ${pac ? '' : `<tr><td class="l" colspan="4" style="padding-top:18px"><b>Dobras cutâneas (mm)</b></td></tr>${cmpSites.map((k) => line(P.siteName(k), A[k], B[k], 'mm', 1, 'down')).join('')}`}
         <tr><td class="l" colspan="4" style="padding-top:18px"><b>Perímetros (cm)</b></td></tr>${P.PERIM_ORDER.map((k) => line(P.perimName(k), gp(A, k), gp(B, k), 'cm', 1, 'none')).join('')}
         </tbody></table></div></div>`;
     }
 
-    const tabs = [['composicao', 'Composição'], ['dobras', 'Dobras'], ['perimetros', 'Perímetros'], ['comparar', 'Comparar']];
-    el.innerHTML = `<div class="filters">${segHTML('evoTab', tabs, tab)}${tab !== 'comparar' ? segHTML('period', app.PERIODS, ui.period) : ''}<span class="spacer"></span>${tab !== 'comparar' ? segHTML('evoMode', [['chart', 'Gráfico'], ['table', 'Tabela']], ui.evoMode) : ''}</div>${tab !== 'comparar' ? `<p class="context" style="margin:-8px 0 14px">${dmy(w[0].date)} → ${dmy(w.at(-1).date)} · ${w.length} avaliações · ${app.formulaNote()} · linhas pontilhadas indicam períodos longos sem avaliação${mdcNote}</p>` : ''}${body}`;
+    const tabs = pac ? [['composicao', 'Composição'], ['perimetros', 'Medidas'], ['comparar', 'Comparar']] : [['composicao', 'Composição'], ['dobras', 'Dobras'], ['perimetros', 'Perímetros'], ['comparar', 'Comparar']];
+    el.innerHTML = `<div class="filters">${segHTML('evoTab', tabs, tab)}${tab !== 'comparar' ? segHTML('period', app.PERIODS, ui.period) : ''}<span class="spacer"></span>${app.formulaPickHTML()}${tab !== 'comparar' ? segHTML('evoMode', [['chart', 'Gráfico'], ['table', 'Tabela']], ui.evoMode) : ''}</div>${tab !== 'comparar' ? `<p class="context" style="margin:-8px 0 14px">${dmy(w[0].date)} → ${dmy(w.at(-1).date)} · ${w.length} avaliações${pac ? "" : ` · ${app.formulaNote()}`} · linhas pontilhadas indicam períodos longos sem avaliação${mdcNote}</p>` : ''}${body}`;
     const a = $('#cmpA'), b = $('#cmpB');
     if (a) { a.onchange = () => { ui.cmpA = a.value; app.render(); }; b.onchange = () => { ui.cmpB = b.value; app.render(); }; }
   }
 
-  BT.views.evolucao = { title: 'Evolução', tab: 'Evolução', subtitle: 'Séries históricas com eixo cronológico real', icon: 'trend', needsProfile: true, render, comp };
+  BT.views.evolucao = { title: 'Evolução', patient: { title: 'Minha evolução', subtitle: 'Como o seu corpo mudou entre as avaliações' }, tab: 'Evolução', subtitle: 'Séries históricas com eixo cronológico real', icon: 'trend', needsProfile: true, render, comp };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -7300,7 +7911,7 @@ body.gated{overflow:hidden}
     const app = BT.app, { state } = app, all = app.rows().reverse(), sl = app.sumLabel();
     const evals = Q.byEvaluator(state.assessments);
     const anyTem = evals.some((e) => e.tem != null);
-    el.innerHTML = `<div class="filters"><span class="context">${all.length} avaliações${all.length ? ` · ${df(all.at(-1).date)} a ${df(all[0].date)}` : ''} · valores pela ${app.formulaNote()}</span><span class="spacer"></span><button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>
+    el.innerHTML = `<div class="filters"><span class="context">${all.length} avaliações${all.length ? ` · ${df(all.at(-1).date)} a ${df(all[0].date)}` : ''} · valores pela ${app.formulaNote()}</span><span class="spacer"></span>${app.formulaPickHTML()}<button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>
     ${all.length ? `<div class="card p0">
       <div class="tbl-wrap tbl-desk"><table class="tbl clickable"><thead><tr><th>Data</th><th>Peso</th><th>Gordura</th><th>Massa gorda</th><th>Massa magra</th><th>${sl}</th><th class="l">Avaliador</th><th class="l">Qualidade</th><th></th></tr></thead><tbody>
       ${all.map((r) => `<tr data-act="open-assessment" data-id="${esc(r.id)}" tabindex="0"><td><b>${df(r.date)}</b></td><td>${fmt(r.weight)} kg</td><td>${fmt(r.bodyFat)}%</td><td>${fmt(r.fatMass)} kg</td><td>${fmt(r.leanMass)} kg</td><td>${fa(r.sum)} mm</td><td class="l">${r.context && r.context.evaluator ? esc(r.context.evaluator) : '<span class="muted">—</span>'}</td><td class="l">${qualityBadge(Q.assess(r).level)}</td><td class="muted">${ico('chev', 16)}</td></tr>`).join('')}
@@ -7450,7 +8061,7 @@ body.gated{overflow:hidden}
   'use strict';
   const BT = root.BT;
   const { core, protocols: P, methods: M, migration, validation: V, consent: C } = BT;
-  const { $, $$, esc, fmt, df, ico, avatar, ageYears, toast, openDrawer, closeDrawer, showErrors, num } = BT.ui;
+  const { $, $$, esc, fmt, df, ico, avatar, ageYears, toast, openDrawer, closeDrawer, showErrors, num, segHTML } = BT.ui;
 
   const protoOptions = (sel, sex) => P.list(sex).map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   const CONSENT_BADGE = { ok: '', missing: '<span class="badge warn">Sem consentimento</span>', outdated: '<span class="badge warn">Termo desatualizado</span>', revoked: '<span class="badge crit">Consentimento revogado</span>' };
@@ -7460,9 +8071,14 @@ body.gated{overflow:hidden}
     if (!state.profiles.length) { renderOnboarding(el); return; }
     const list = state.profiles.filter((p) => state.ui.showArchived || !p.archivedAt);
     const archived = state.profiles.filter((p) => p.archivedAt).length;
-    el.innerHTML = `<div class="filters"><span class="context">${app.activeProfiles().length} perfil(is) ativo(s)${archived ? ` · ${archived} arquivado(s)` : ''}</span>${archived ? `<label class="row" style="gap:6px;font-size:13px;color:var(--ink-2)"><input type="checkbox" id="showArch" ${state.ui.showArchived ? 'checked' : ''}>Mostrar arquivados</label>` : ''}<span class="spacer"></span><button class="btn btn-primary" data-act="new-profile">${ico('plus')}Novo perfil</button></div>
-      <div class="callout" style="margin-bottom:16px">${ico('info')}<span>Cada perfil tem avaliações, fórmulas personalizadas e preferências separadas. O <b>sexo</b> define as equações disponíveis e o <b>protocolo</b> define quais dobras são medidas. Dados de saúde exigem <b>consentimento</b> do titular ou do responsável legal.</span></div>
-      <div id="pList">${groups(list, null)}</div>`;
+    el.innerHTML = `<div class="filters"><span class="context">${app.activeProfiles().length} perfil(is) ativo(s)${archived ? ` · ${archived} arquivado(s)` : ''}</span>${archived ? `<label class="row" style="gap:6px;font-size:13px;color:var(--ink-2)"><input type="checkbox" id="showArch" ${state.ui.showArchived ? 'checked' : ''}>Mostrar arquivados</label>` : ''}<span class="spacer"></span>${segHTML('pView', [['fila', 'Fila de trabalho'], ['cartoes', 'Cartões']], state.ui.pView || 'fila')}<button class="btn btn-primary" data-act="new-profile">${ico('plus')}Novo perfil</button></div>
+      <div id="pList">${(state.ui.pView || 'fila') === 'fila' ? '' : groups(list, null)}</div>`;
+    if ((state.ui.pView || 'fila') === 'fila') {
+      const sa0 = $('#showArch');
+      if (sa0) sa0.onchange = () => { state.ui.showArchived = sa0.checked; app.render(); };
+      BT.queueUI.render($('#pList'), list);
+      return;
+    }
     const sa = $('#showArch');
     if (sa) sa.onchange = () => { state.ui.showArchived = sa.checked; app.render(); };
     Promise.all(list.map((p) => state.repo.assessments.listByProfile(p.id))).then((res) => {
@@ -7656,7 +8272,7 @@ body.gated{overflow:hidden}
     }).catch(() => {});
   });
 
-  BT.views.perfis = { title: 'Perfis', subtitle: 'Pessoas acompanhadas, cada uma com seus próprios dados', icon: 'users', needsProfile: false, render, openEditor, renderOnboarding, consentBlock, wireConsent, readConsent };
+  BT.views.perfis = { title: 'Meus pacientes', tab: 'Pacientes', subtitle: 'Quem pede atenção agora: avaliação vencida, sem registro, sem dieta, adesão baixa', icon: 'users', needsProfile: false, render, openEditor, renderOnboarding, consentBlock, wireConsent, readConsent };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -8874,7 +9490,7 @@ body.gated{overflow:hidden}
       if (!el.isConnected || BT.app.state.ui.view !== 'alimentacao' || BT.app.state.ui.foodTab !== tab) return;
       el.innerHTML = `<div class="food-tabs">${segHTML('foodTab', tabs(), tab)}</div><div id="food-body"></div>`;
       const body = $('#food-body', el);
-      if (tab === 'plano') BT.planUI.draw(body, data);
+      if (tab === 'plano') { if (BT.app.isPatient()) BT.patientUI.renderPlan(body); else BT.planUI.draw(body, data); }
       else if (tab === 'alimentos') BT.myFoodsUI.draw(body, data);
       else if (tab === 'semana') BT.weekUI.draw(body, data);
       else drawDay(body, data);
@@ -9131,7 +9747,7 @@ body.gated{overflow:hidden}
   app.on('meal-today', () => { app.state.ui.mealDate = core.todayISO(); app.render(); });
   app.on('meal-copy', copyPrevious);
 
-  BT.views.alimentacao = { title: 'Alimentação', tab: 'Refeições', subtitle: 'Diário, plano alimentar e metas', icon: 'meal', needsProfile: true, render, catalog: cat };
+  BT.views.alimentacao = { title: 'Alimentação', patient: { title: 'Alimentação', subtitle: 'O que você comeu, o seu plano e a semana' }, tab: 'Refeições', subtitle: 'Diário, plano alimentar e metas', icon: 'meal', needsProfile: true, render, catalog: cat };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -10040,7 +10656,8 @@ body.gated{overflow:hidden}
         ${plan ? '' : `<div class="empty" style="padding:14px;margin-top:12px">${pac ? 'Seu nutricionista ainda não prescreveu uma dieta.' : 'Nenhuma dieta ainda. Crie a primeira para começar.'}</div>`}
         ${pac ? '' : `<ol class="dt-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="n">${s.done ? ico('check', 14) : i + 1}</span><b>${esc(s.label)}</b><small>${esc(s.hint)}</small></li>`).join('')}</ol>`}</div>
       ${!c.weight ? `<div class="card empty" style="margin-top:16px;padding:18px">Sem peso de referência. Registre uma avaliação ou uma pesagem para o app calcular o gasto e distribuir os macronutrientes.</div>`
-        : `${spendBlock(c, d)}${strategyBlock(c, d, spend, strategy)}${macroBlock(c, d, spend, strategy, targets)}${menuBlock(c, d, targets)}`}`;
+        // desktop largo: o gasto fica fixo à direita e a montagem (ênfase, macros, cardápio) à esquerda
+        : `<div class="dt-cols"><div class="dt-main">${strategyBlock(c, d, spend, strategy)}${macroBlock(c, d, spend, strategy, targets)}${menuBlock(c, d, targets)}</div><aside class="dt-side">${spendBlock(c, d)}</aside></div>`}`;
 
     wire(el, c, d, spend, strategy);
   }
@@ -10238,7 +10855,7 @@ body.gated{overflow:hidden}
     }).catch(() => {});
   });
 
-  BT.views.dieta = { title: 'Dieta', tab: 'Dieta', subtitle: 'Gasto energético, ênfase, macronutrientes e cardápio', icon: 'target', needsProfile: true, render, load };
+  BT.views.dieta = { title: 'Dieta', patient: { title: 'Minha dieta', subtitle: 'O que o seu nutricionista prescreveu e por quê' }, tab: 'Dieta', subtitle: 'Gasto energético, ênfase, macronutrientes e cardápio', icon: 'target', needsProfile: true, render, load };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -11230,6 +11847,9 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
 
     { id: 'papeis', phase: 'f1b', status: 'done', effort: 'M', local: true, release: '12.0', title: 'Nutricionista e paciente (hierarquia e permissões)', why: 'O portal é do nutricionista; o paciente precisa só do que é dele. Sem essa divisão não dá para colocar vários nutricionistas online.',
       deliverables: ['Nutricionista como entidade dona dos perfis: um nutricionista tem N pacientes, cada paciente tem um nutricionista', 'Tela de entrada com os dois papéis; PIN do nutricionista e PIN opcional por paciente', 'Paciente vê Início, Evolução, Dieta (leitura) e Alimentação, e registra refeições, água e peso', 'Permissões declaradas em um lugar só (domain/access.js): telas, coleções graváveis e botões', 'O repositório recusa a escrita fora do papel, não só a interface', 'Backup leva o nutricionista; importado em outro aparelho, o perfil fica com quem importou'], depends: ['multiperfil', 'lgpd-local'] },
+
+    { id: 'telas-papel', phase: 'f1b', status: 'done', effort: 'M', local: true, release: '12.3', title: 'Telas por papel: paciente e nutricionista', why: 'Depois de separar os papéis, cada um precisa de telas para a própria conversa, não das mesmas telas com botões a menos.',
+      deliverables: ['Paciente: Meu dia, Meu plano em cartões, Evolução sem jargão e Meus dados (LGPD, art. 18)', 'Nutricionista: fila de pacientes, busca com Ctrl+K, modo consulta guiado e Dieta em duas colunas', 'Papel aplicado por CSS gerado das permissões (sem remover nada do DOM) e barrado também no despachante de ações', 'Snapshot, restauração e importação recusados fora do portal; teste que obriga a classificar toda ação nova', 'App do paciente em arquivo próprio (cerca de 30% menor) e a ponte de dados por arquivo até a Fase 2'], depends: ['papeis'] },
 
     /* ---------------- Fase 2a ---------------- */
     { id: 'servidor', phase: 'f2a', status: 'planned', effort: 'G', local: false, title: 'Servidor e API', why: 'Dados acessíveis em vários aparelhos, com backup central. A hierarquia nutricionista → pacientes já está no modelo local (12.0).',
