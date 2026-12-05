@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack · paciente</title>
-<!-- BodyTrack 12.4.0 · app do paciente · gerado em 2026-12-05T11:50:50.211Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.5.0 · app do paciente · gerado em 2026-12-05T12:18:43.122Z a partir de src/ — não edite este arquivo -->
 <script>window.BT_PATIENT_ONLY = true;</script>
 <style>
 /* =========================================================
@@ -1045,7 +1045,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.4.0',
+    APP_VERSION: '12.5.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -1514,9 +1514,9 @@ body.gated{overflow:hidden}
     'anam-new', 'anam-edit', 'anam-rm', 'exam-new', 'exam-edit', 'exam-rm', 'supp-new', 'supp-edit', 'supp-rm', 'supp-stop',
     'energy-new', 'energy-rm', 'pr-new', 'pr-edit', 'pr-rm', 'pr-exames', 'pk-scale', 'pk-molar', 'pk-calib', 'goal-add', 'goal-edit', 'goal-close',
     // dieta e plano (prescrição)
-    'dt-apply', 'dt-energy', 'dt-kind', 'dt-mag', 'dt-new', 'dt-new-blank', 'dt-new-copy', 'dt-pront', 'dt-reset',
+    'dt-energy', 'dt-kind', 'dt-mag', 'dt-new', 'dt-new-blank', 'dt-new-copy', 'dt-pront', 'dt-reset',
     'plan-new', 'plan-edit', 'plan-del', 'plan-version', 'plan-export', 'plan-import', 'plan-mobile', 'plan-opt', 'plan-opt-add', 'plan-opt-edit', 'plan-opt-rm',
-    'plan-meal-add', 'plan-meal-edit', 'plan-meal-rm', 'plan-item-add', 'plan-item-rm', 'plan-opt-dup', 'plan-scale', 'tm-save', 'tm-apply', 'tm-browse', 'tm-export', 'tm-import', 'tm-rm',
+    'plan-meal-add', 'plan-meal-edit', 'plan-meal-rm', 'plan-item-add', 'plan-item-rm', 'plan-opt-dup', 'plan-scale', 'plan-generate', 'tm-save', 'tm-apply', 'tm-browse', 'tm-export', 'tm-import', 'tm-rm',
     // alimentos próprios e receitas
     'food-new', 'food-edit', 'food-rm', 'recipe-new', 'plan-deliver', 'deliver-link', 'deliver-app',
     // dados, backup e demonstração
@@ -2349,9 +2349,48 @@ body.gated{overflow:hidden}
   /** Grupos na ordem em que aparecem na lista. */
   const ACTIVITY_GROUPS = ACTIVITIES.reduce((a, [, , g]) => (a.includes(g) ? a : a.concat(g)), []);
   /** MET da atividade conhecida pelo rótulo exato, ou null. */
-  const metFor = (label) => { const hit = ACTIVITIES.find(([l]) => l === label); return hit ? hit[1] : null; };
+  /** @type {(label: string) => number|null} */
+  const metFor = (label) => { const hit = ACTIVITIES.find(([l]) => l === label); return hit ? Number(hit[1]) : null; };
 
   const LIMITS = { exercises: 12 };
+
+  /* Palavras do relato → atividade da lista (a primeira que bater vale: as mais específicas vêm antes). */
+  /** @type {Array<[RegExp, string]>} */
+  const SCHEDULE_WORDS = [
+    [/hyrox/, 'Hyrox / treino híbrido'], [/crossfit|\bcross\b/, 'Crossfit / treino cruzado'], [/muscula|academia|\bgym\b/, 'Musculação (esforço moderado)'],
+    [/funcional|hiit/, 'Treino funcional / HIIT'], [/pilates/, 'Pilates'], [/yoga|ioga|alongamento/, 'Yoga / alongamento'],
+    [/spinning|bike indoor/, 'Spinning / bike indoor'], [/jump/, 'Jumping / jump (trampolim)'], [/fitdance/, 'Fitdance / dança fitness'], [/zumba/, 'Zumba / dança latina (aula)'],
+    [/danca de salao|forro|samba|salsa|bolero|valsa/, 'Dança de salão (rápida: samba, forró, salsa)'], [/danca/, 'Fitdance / dança fitness'],
+    [/corrida|correr|corro|running/, 'Corrida a 8 km/h'], [/trilha/, 'Trilha / caminhada em terreno'], [/caminhada leve/, 'Caminhada leve (4 km/h)'], [/caminhada|caminhar|caminho/, 'Caminhada rápida (6 km/h)'],
+    [/mountain|\bmtb\b/, 'Mountain bike'], [/ciclismo|pedal|bicicleta|\bbike\b/, 'Ciclismo leve (16–19 km/h)'],
+    [/padel/, 'Padel'], [/beach/, 'Beach tennis'], [/tenis/, 'Tênis (simples)'], [/futsal/, 'Futsal'], [/futebol|pelada/, 'Futebol (treino)'],
+    [/volei de praia|futevolei/, 'Vôlei de praia'], [/volei/, 'Vôlei (recreativo)'], [/basquete/, 'Basquete (treino)'], [/handebol/, 'Handebol'],
+    [/jiu|jitsu/, 'Jiu-jítsu / luta de solo'], [/muay|kickbox/, 'Muay thai / kickboxing'], [/boxe/, 'Boxe (saco e aparelhos)'], [/luta|arte marcial|karate|judo|taekwondo|capoeira/, 'Arte marcial (ritmo moderado)'],
+    [/hidro/, 'Hidroginástica'], [/natacao|nadar|nado/, 'Natação moderada'], [/surf/, 'Surf'], [/escalada|boulder/, 'Escalada / boulder'], [/skate|patin/, 'Patinação / skate'],
+  ];
+  /**
+   * Treinos relatados em texto livre na anamnese ("Musculação 3x 60min às 19h; caminhada 2x 40min")
+   * → atividades com MET, minutos e vezes por semana. O horário do dia ("às 19h") não é duração.
+   * Sem frequência: 2×/semana; sem duração: 60 min. O profissional confere antes de salvar.
+   * @param {string} text @returns {Array<{label: string, met: number, minutes: number, perWeek: number}>}
+   */
+  function parseSchedule(text) {
+    const s = String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const out = [];
+    for (let seg of s.split(/[;\n/+]+|,\s*(?=[a-z])|\s+e\s+(?=[a-z])/)) {
+      const hit = SCHEDULE_WORDS.find(([re]) => re.test(seg));
+      if (!hit) continue;
+      seg = seg.replace(/\b(?:as|das|a partir das|ate as|por volta das)\s+\d{1,2}(?::\d{2}|\s*h\s*\d{0,2})?/g, ' ');
+      const fq = seg.match(/(\d+)\s*(?:x|vezes|vez|dias)\b/), daily = /todos? os dias|todo dia|diariamente|segunda a sexta/.test(seg);
+      const mn = seg.match(/(\d+)\s*(?:min|minutos|')/), hm = seg.match(/(\d(?:[.,]5)?)\s*(?:h|horas?)\s*(\d{2})?\b/);
+      const minutes = mn ? +mn[1] : hm ? Math.round(parseFloat(hm[1].replace(',', '.')) * 60 + (hm[2] ? +hm[2] : 0)) : 60;
+      const perWeek = fq ? +fq[1] : daily ? (/segunda a sexta/.test(seg) ? 5 : 7) : 2;
+      if (!(minutes > 0 && minutes <= 600 && perWeek > 0 && perWeek <= 14)) continue;
+      const same = out.find((x) => x.label === hit[1] && x.minutes === minutes);
+      if (same) same.perWeek += perWeek; else out.push({ label: hit[1], met: metFor(hit[1]), minutes, perWeek });
+    }
+    return out.slice(0, LIMITS.exercises);
+  }
   const r0 = (x) => Math.round(x);
 
   /** Dados que faltam para uma equação ([] = pode calcular). */
@@ -2434,7 +2473,7 @@ body.gated{overflow:hidden}
     return e;
   }
 
-  BT.energy = { EQUATIONS, EQUATION_ORDER, ACTIVITY, ACTIVITIES, ACTIVITY_GROUPS, LIMITS, metFor, missingFor, bmr, compareAll, sessionKcal, compute, availabilityLevel, validateEnergy };
+  BT.energy = { EQUATIONS, EQUATION_ORDER, ACTIVITY, ACTIVITIES, ACTIVITY_GROUPS, LIMITS, metFor, parseSchedule, missingFor, bmr, compareAll, sessionKcal, compute, availabilityLevel, validateEnergy };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -3634,6 +3673,7 @@ body.gated{overflow:hidden}
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
+  
   <script>
 /* domain/qr.js */
 /* BodyTrack · domínio · QR code (ISO/IEC 18004), modo byte, correção M ou L, versões 1 a 40
@@ -5056,6 +5096,13 @@ body.gated{overflow:hidden}
         const s = { kind: String(p.strategy.kind), mode: p.strategy.mode === 'kcal' ? 'kcal' : 'pct', value: Math.round((+p.strategy.value || 0) * 10) / 10 };
         for (const k of ['tee', 'teeTrain', 'teeRest']) { const n = optNum(p.strategy[k]); if (n != null && n > 0) s[k] = Math.round(n); }
         if (p.strategy.energyId) s.energyId = String(p.strategy.energyId);
+        if (p.strategy.macros) {
+          const mc = {};
+          /** @type {Array<[string, number, number]>} */
+          const MC = [['prot', 0.3, 5], ['carb', 0, 15], ['fat', 0, 5]];
+          for (const [k, lo, hi] of MC) { const n = optNum(p.strategy.macros[k]); if (n != null && n >= lo && n <= hi) mc[k] = Math.round(n * 100) / 100; }
+          if (Object.keys(mc).length) s.macros = mc;
+        }
         out.strategy = s;
       }
       if (Array.isArray(p.dayTypes) && p.dayTypes.length) {
@@ -7873,6 +7920,32 @@ body.gated{overflow:hidden}
     if (!confirm(`Ajustar todas as porções em ${f > 1 ? '+' : '−'}${fmt(Math.abs(f - 1) * 100, 0)}% para o cardápio sair de ${fmt(now, 0)} para cerca de ${fmt(goal, 0)} kcal?\n\nMedidas caseiras andam de ½ em ½; gramas, de 5 em 5. As substituições acompanham.`)) return;
     mutate(id, (p) => { p.meals = p.meals.map((m) => ({ ...m, options: m.options.map((o) => ({ ...o, items: o.items.map((it) => BT.templates.scaleItem(it, f)) })) })); }, 'Porções ajustadas à meta de energia');
   });
+  /**
+   * Cardápio pronto pelas metas (BT.menugen): refeições comuns, principal e substituição, nas porções
+   * que fecham energia e proteína. Respeita padrão alimentar, alergias e aversões da última anamnese.
+   * Mantém as refeições e os horários do plano; sem refeições, usa as da anamnese.
+   */
+  app.on('plan-generate', async () => {
+    const { state } = app, G = BT.menugen;
+    if (!G) return;
+    const sel = selected(await state.repo.plans.listByProfile(state.profile.id));
+    if (!sel) return toast('Escolha a ênfase na tela Dieta antes: o cardápio sai das metas', 'error');
+    await FU.refresh();
+    const c = cat(), w = app.currentWeight(), tg = P.resolveTargets(sel, c, w && w.weight);
+    if (!tg.energy_kcal || tg.energy_kcal.source === 'menu') return toast('Sem meta de energia no plano: escolha a ênfase na tela Dieta', 'error');
+    if (sel.meals.some((m) => m.options.some((o) => o.items.length)) && !confirm('Trocar o cardápio atual por um gerado pelas metas?\n\nAs refeições e os horários ficam; os alimentos de todas as opções são substituídos.')) return;
+    const an = (await state.repo.anamneses.listByProfile(state.profile.id)).at(-1), answers = (an && an.answers) || {};
+    const base = sel.meals.length ? P.sortMeals(sel.meals) : G.layoutFor(answers.mealsDay).map(([type, time]) => ({ type, time, options: [] }));
+    const r = G.generate({ catalog: c, meals: base.map((m) => ({ type: m.type, time: m.time })), answers,
+      targets: { energy_kcal: tg.energy_kcal.value, protein_g: tg.protein_g && tg.protein_g.value, fat_g: tg.fat_g && tg.fat_g.value } });
+    state.ui.planOpt = {};
+    const plan = { ...sel, meals: base.map((m, i) => ({ ...m, options: r.meals[i].options })) };
+    // o aviso cita os grupos tirados; o resto das alergias e aversões aparece como "o que a anamnese cita"
+    const tot = P.menuTotals(c, plan), groups = r.restrictions.tags.map((t) => ({ meat: 'carnes', fish: 'peixes', egg: 'ovos', dairy: 'laticínios', gluten: 'glúten', nuts: 'oleaginosas', soy: 'soja' }[t]));
+    const avoid = groups.length ? ` · sem ${groups.join(', ')}` : r.restrictions.words.length ? ' · sem o que a anamnese cita' : '';
+    await mutate(sel.id, (p) => { p.meals = plan.meals; });
+    toast(`Cardápio gerado: ${fmt(tot.energy_kcal.value, 0)} de ${fmt(tg.energy_kcal.value, 0)} kcal · proteína ${fmt(tot.protein_g.value, 0)} g${avoid}. Revise e troque o que quiser.`);
+  });
   app.on('plan-opt-rm', async (el) => {
     const ui = app.state.ui, id = await currentId();
     if (!confirm('Excluir esta opção de substituição?')) return;
@@ -8409,9 +8482,7 @@ body.gated{overflow:hidden}
   /* ---------------- 3. macronutrientes ---------------- */
   function macroBlock(c, d, spend, strategy, targets) {
     if (!spend || !strategy) return card(3, 'Macronutrientes', 'Distribuir a energia', '<div class="empty" style="padding:14px">Escolha a ênfase antes de distribuir os macronutrientes.</div>', true);
-    const res = D.applyStrategy(spend, strategy, { bmr: spend.bmr });
-    const ui = BT.app.state.ui;
-    const m = D.macros({ kcal: res.target, weight: c.weight, strategy: strategy.kind, proteinGkg: ui.dtProt, carbGkg: ui.dtCarb, fatGkg: ui.dtFat });
+    const { res, m } = goalsFor(spend, strategy, c.weight);
     if (!m) return '';
     const bar = m.share ? `<div class="macro-bar" role="img" aria-label="Proteína ${fmt(m.share.protein * 100, 0)}%, carboidrato ${fmt(m.share.carbohydrate * 100, 0)}%, lipídeos ${fmt(m.share.fat * 100, 0)}%">${[['protein', 'var(--lean)'], ['carbohydrate', 'var(--sum)'], ['fat', 'var(--fat)']].map(([k, col]) => `<i style="width:${m.share[k] * 100}%;background:${col}"></i>`).join('')}</div>
       <div class="legend" style="margin-top:8px"><span><i style="background:var(--lean)"></i>Proteína ${fmt(m.share.protein * 100, 0)}%</span><span><i style="background:var(--sum)"></i>Carboidrato ${fmt(m.share.carbohydrate * 100, 0)}%</span><span><i style="background:var(--fat)"></i>Lipídeos ${fmt(m.share.fat * 100, 0)}%</span></div>` : '';
@@ -8425,8 +8496,7 @@ body.gated{overflow:hidden}
       </div>
       <div class="dt-close ${Math.abs(m.gap) > 25 ? 'off' : ''}">${ico(Math.abs(m.gap) > 25 ? 'alert' : 'check', 15)}<span>A soma dá <b>${kcal(m.energy)}</b>${Math.abs(m.gap) > 2 ? ` · ${m.gap > 0 ? '+' : '−'}${fmt(Math.abs(m.gap), 0)} kcal em relação à meta` : ' · fecha com a meta'}. Fibra: ${g(m.fiber)}.</span></div>
       ${m.warnings.map((wr) => `<div class="callout ${TONE[wr.level]}" style="margin-top:8px">${ico('alert', 15)}<span>${esc(wr.text)}</span></div>`).join('')}
-      <div class="row" style="gap:6px;margin-top:12px"><button class="btn btn-primary" data-act="dt-apply">${ico('check', 15)}Gravar as metas no plano</button>${ui.dtProt || ui.dtCarb || ui.dtFat ? `<button class="btn btn-ghost btn-sm" data-act="dt-reset">Voltar ao proposto</button>` : ''}</div>
-      ${targets && targets.energy_kcal ? `<p class="muted" style="font-size:11.5px;margin:10px 0 0">No plano hoje: ${kcal(targets.energy_kcal.value)}${targets.protein_g ? ` · proteína ${g(targets.protein_g.value)}` : ''}${targets.carbohydrate_g ? ` · carboidrato ${g(targets.carbohydrate_g.value)}` : ''}${targets.fat_g ? ` · lipídeo ${g(targets.fat_g.value)}` : ''}.</p>` : ''}`);
+      <div class="row dt-saved" style="gap:8px;margin-top:12px;align-items:center"><span class="muted" style="font-size:12.5px;flex:1">${ico('check', 14)} Metas gravadas no plano a cada mudança${targets && targets.energy_kcal && targets.energy_kcal.source !== 'menu' ? `: ${kcal(targets.energy_kcal.value)}${targets.protein_g ? ` · proteína ${g(targets.protein_g.value)}` : ''}` : ''}.</span>${strategy.macros ? `<button class="btn btn-ghost btn-sm" data-act="dt-reset">Voltar ao proposto</button>` : ''}</div>`);
   }
 
   /* ---------------- 4. cardápio ---------------- */
@@ -8445,7 +8515,7 @@ body.gated{overflow:hidden}
       ${withFood ? `<div class="dt-cmps">${P.TARGET_KEYS.map((k) => line(k, { energy_kcal: 'Energia', protein_g: 'Proteína', carbohydrate_g: 'Carboidrato', fat_g: 'Lipídeo', fiber_g: 'Fibra' }[k])).join('')}</div>
         <p class="muted" style="font-size:11.5px;margin:10px 0 0">Soma da opção principal de cada refeição, frente às metas do plano.</p>`
         : '<div class="empty" style="padding:14px">Nenhuma refeição com alimentos. O cardápio é o que transforma as metas em comida.</div>'}
-      <div class="row" style="gap:6px;margin-top:12px"><button class="btn btn-primary" data-act="dt-menu">${ico('meal', 15)}${withFood ? 'Editar cardápio' : 'Montar cardápio'}</button>${withFood ? `<button class="btn btn-sm" data-act="plan-report">${ico('download', 15)}Relatório</button>` : ''}</div>`);
+      <div class="row" style="gap:6px;margin-top:12px">${withFood ? '' : `<button class="btn btn-primary" data-act="plan-generate" title="Refeições comuns, com principal e substituição, nas porções que fecham as metas. Respeita padrão alimentar, alergias e aversões da anamnese.">${ico('target', 15)}Gerar cardápio pelas metas</button>`}<button class="btn ${withFood ? 'btn-primary' : ''}" data-act="dt-menu">${ico('meal', 15)}${withFood ? 'Editar cardápio' : 'Montar à mão'}</button>${withFood ? `<button class="btn btn-sm" data-act="plan-generate">${ico('target', 15)}Gerar de novo</button>` : ''}${withFood ? `<button class="btn btn-sm" data-act="plan-report">${ico('download', 15)}Relatório</button>` : ''}</div>`);
   }
 
   /* ---------------- auxiliares de layout ---------------- */
@@ -8458,9 +8528,9 @@ body.gated{overflow:hidden}
     if (input) input.onchange = () => { const v = num(input.value); if (v > 0) saveStrategy(d, { ...(strategy || { kind: 'restriction' }), mode: 'kcal', value: v }, spend); };
     $$('[data-dtm]', el).forEach((i) => {
       i.onchange = () => {
-        const ui = BT.app.state.ui, v = num(i.value);
-        ui[{ prot: 'dtProt', carb: 'dtCarb', fat: 'dtFat' }[i.dataset.dtm]] = v > 0 ? v : null;
-        BT.app.render();
+        const v = num(i.value), mc = { ...((strategy && strategy.macros) || {}) };
+        if (v > 0) mc[i.dataset.dtm] = v; else delete mc[i.dataset.dtm];
+        saveStrategy(d, { ...strategy, macros: mc }, spend);
       };
     });
   }
@@ -8470,10 +8540,13 @@ body.gated{overflow:hidden}
     const { state } = BT.app;
     try {
       const today = core.todayISO();
+      // quantas refeições: as que o paciente relatou na anamnese (3 a 6); sem resposta, quatro
+      const an = (await state.repo.anamneses.listByProfile(state.profile.id)).at(-1);
+      const layout = BT.menugen ? BT.menugen.layoutFor(an && an.answers && an.answers.mealsDay) : [['breakfast', '08:00'], ['lunch', '12:00'], ['afternoon_snack', '16:00'], ['dinner', '20:00']];
       const p = await state.repo.plans.save({
         profileId: state.profile.id, title: `Dieta de ${df(today)}`, goal: 'cut', author: (state.nutritionist && state.nutritionist.name) || '',
         startDate: today, endDate: null, note: '', targets: {},
-        meals: [['breakfast', '08:00'], ['lunch', '12:00'], ['afternoon_snack', '16:00'], ['dinner', '20:00']].map(([type, time]) => ({ type, time, options: [{ items: [] }] })),
+        meals: layout.map(([type, time]) => ({ type, time, options: [{ items: [] }] })),
       }, { catalog: FU.cat() });
       state.ui.planId = p.id;
       toast('Dieta criada: o nome e as refeições podem ser ajustados depois');
@@ -8481,16 +8554,41 @@ body.gated{overflow:hidden}
     } catch (e) { console.error(e); toast('Não foi possível criar a dieta: ' + e.message, 'error'); return null; }
   }
 
-  /** Grava a ênfase no plano, junto com o gasto que serviu de base. */
+  /** Metas que a ênfase e a distribuição produzem: a mesma conta mostrada na tela e gravada no plano. */
+  function goalsFor(spend, strategy, weight) {
+    const res = D.applyStrategy(spend, strategy, { bmr: spend.bmr }), mc = strategy.macros || {};
+    const m = D.macros({ kcal: res.target, weight, strategy: strategy.kind, proteinGkg: mc.prot, carbGkg: mc.carb, fatGkg: mc.fat });
+    return { res, m };
+  }
+
+  /**
+   * Grava a ênfase no plano, junto com o gasto que serviu de base e as metas que ela produz.
+   * Antes era preciso "Gravar as metas no plano" e confirmar: agora a escolha já é a prescrição.
+   */
   async function saveStrategy(d, s, spend) {
     const app = BT.app;
     if (!d.plan) d.plan = await draftPlan(); // primeira ênfase sem plano: o plano nasce aqui, com as quatro refeições
     if (!d.plan) return;
-    const strategy = { kind: s.kind, mode: s.mode, value: s.value, ...(d.energy ? { energyId: d.energy.id } : {}), ...(spend ? { tee: spend.tee, ...(spend.teeTrain != null ? { teeTrain: spend.teeTrain, teeRest: spend.teeRest } : {}) } : {}) };
+    const strategy = { kind: s.kind, mode: s.mode, value: s.value, ...(d.energy ? { energyId: d.energy.id } : {}), ...(spend ? { tee: spend.tee, ...(spend.teeTrain != null ? { teeTrain: spend.teeTrain, teeRest: spend.teeRest } : {}) } : {}), ...(s.macros && Object.keys(s.macros).length ? { macros: s.macros } : {}) };
     const goal = (D.STRATEGIES[s.kind] || {}).goal;
+    const patch = { strategy, ...(goal && ['cut', 'maintain', 'gain'].includes(d.plan.goal) ? { goal } : {}) };
+    const w = context().weight;
+    let msg = null;
+    if (spend && w) {
+      const { res, m } = goalsFor(spend, strategy, w);
+      if (m) {
+        patch.targets = { ...d.plan.targets, energy_kcal: res.target, protein_gkg: Math.round(m.proteinGkg * 100) / 100, protein_g: null, carbohydrate_g: m.carbohydrate, fat_g: m.fat, fiber_g: m.fiber };
+        patch.dayTypes = (d.plan.dayTypes || []).map((t) => {
+          const v = t.key === 'train' && res.targetTrain != null ? res.targetTrain : t.key === 'rest' ? res.targetRest : null;
+          return v == null ? t : { ...t, targets: { ...(t.targets || {}), energy_kcal: v } };
+        });
+        msg = `Metas no plano: ${kcal(res.target)} · proteína ${g(m.protein)} · carboidrato ${g(m.carbohydrate)} · lipídeo ${g(m.fat)}`;
+      }
+    }
     await app.guard(async () => {
-      await app.state.repo.plans.save({ ...d.plan, strategy, ...(goal && ['cut', 'maintain', 'gain'].includes(d.plan.goal) ? { goal } : {}) }, { catalog: FU.cat() });
+      await app.state.repo.plans.save({ ...d.plan, ...patch }, { catalog: FU.cat() });
       app.render();
+      if (msg) toast(msg);
     }).catch(() => {});
   }
 
@@ -8500,12 +8598,12 @@ body.gated{overflow:hidden}
     const k = el.dataset.v, S = D.STRATEGIES[k];
     const cur = d.plan && d.plan.strategy;
     const keep = cur && cur.kind === k;
-    saveStrategy(d, { kind: k, mode: keep ? cur.mode : 'pct', value: keep ? cur.value : S.preset }, spend);
+    saveStrategy(d, { kind: k, mode: keep ? cur.mode : 'pct', value: keep ? cur.value : S.preset, macros: keep ? cur.macros : undefined }, spend);
   });
   app.on('dt-mag', async (el) => {
     const d = await load(), spend = d.energy && d.energy.result;
     const cur = (d.plan && d.plan.strategy) || { kind: 'restriction' };
-    saveStrategy(d, { kind: cur.kind, mode: 'pct', value: +el.dataset.v }, spend);
+    saveStrategy(d, { kind: cur.kind, mode: 'pct', value: +el.dataset.v, macros: cur.macros }, spend);
   });
   app.on('dt-pick', (el) => { app.state.ui.planId = el.dataset.id; app.render(); });
   /** Nova dieta: a partir da atual (ajuste depois de uma avaliação) ou do zero. */
@@ -8523,35 +8621,8 @@ body.gated{overflow:hidden}
   app.on('dt-new-blank', () => { closeDrawer(); BT.planUI.openPlanForm(null); });
   app.on('dt-energy', () => BT.views.prontuario.openEnergy());
   app.on('dt-pront', () => { app.state.ui.recTab = 'energia'; app.go('prontuario'); });
-  app.on('dt-reset', () => { const ui = app.state.ui; ui.dtProt = ui.dtCarb = ui.dtFat = null; app.render(); });
+  app.on('dt-reset', async () => { const d = await load(), s = d.plan && d.plan.strategy; if (s) saveStrategy(d, { ...s, macros: undefined }, d.energy && d.energy.result); });
   app.on('dt-menu', () => { app.state.ui.foodTab = 'plano'; app.go('alimentacao'); });
-  /** Grava as metas calculadas no plano (energia por tipo de dia e macronutrientes). */
-  app.on('dt-apply', async () => {
-    const d = await load(), c = context(), spend = d.energy && d.energy.result, strategy = d.plan && d.plan.strategy;
-    if (!d.plan || !spend || !strategy) { toast('Faltam o gasto, a ênfase ou o plano', 'error'); return; }
-    const res = D.applyStrategy(spend, strategy, { bmr: spend.bmr });
-    const ui = app.state.ui;
-    const m = D.macros({ kcal: res.target, weight: c.weight, strategy: strategy.kind, proteinGkg: ui.dtProt, carbGkg: ui.dtCarb, fatGkg: ui.dtFat });
-    if (!m) return;
-    const resumo = [`Energia: ${kcal(res.target)}`, `Proteína: ${g(m.protein)} (${fmt(m.proteinGkg, 1)} g/kg)`, `Carboidrato: ${g(m.carbohydrate)}`, `Lipídeo: ${g(m.fat)}`, `Fibra: ${g(m.fiber)}`];
-    const types = (d.plan.dayTypes || []).map((t) => {
-      const v = t.key === 'train' && res.targetTrain != null ? res.targetTrain : t.key === 'rest' ? res.targetRest : null;
-      if (v == null) return t;
-      resumo.push(`${t.label}: ${kcal(v)}`);
-      return { ...t, targets: { ...(t.targets || {}), energy_kcal: v } };
-    });
-    if (!confirm(`Gravar estas metas no plano “${d.plan.title}”?\n\n${resumo.join('\n')}\n\nAs metas atuais do plano são substituídas.`)) return;
-    await app.guard(async () => {
-      await app.state.repo.plans.save({
-        ...d.plan,
-        targets: { ...d.plan.targets, energy_kcal: res.target, protein_gkg: Math.round(m.proteinGkg * 100) / 100, protein_g: null, carbohydrate_g: m.carbohydrate, fat_g: m.fat, fiber_g: m.fiber },
-        dayTypes: types,
-      }, { catalog: FU.cat() });
-      app.render();
-      toast('Metas gravadas no plano');
-    }).catch(() => {});
-  });
-
   BT.views.dieta = { title: 'Dieta', patient: { title: 'Minha dieta', subtitle: 'O que o seu nutricionista prescreveu e por quê' }, tab: 'Dieta', subtitle: 'Gasto energético, ênfase, macronutrientes e cardápio', icon: 'target', needsProfile: true, render, load };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
