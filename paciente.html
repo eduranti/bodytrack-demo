@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack · paciente</title>
-<!-- BodyTrack 12.3.0 · app do paciente · gerado em 2026-12-05T01:49:05.055Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.4.0 · app do paciente · gerado em 2026-12-05T11:50:50.211Z a partir de src/ — não edite este arquivo -->
 <script>window.BT_PATIENT_ONLY = true;</script>
 <style>
 /* =========================================================
@@ -480,6 +480,16 @@ body.gated{overflow:hidden}
 .dt-main>.dt-card,.dt-side>.dt-card{margin-top:0}
 @media (min-width:1180px){.dt-cols{grid-template-columns:minmax(0,1fr) 360px}.dt-side{order:2;position:sticky;top:16px;align-self:start}.dt-main{order:1}}
 @media (max-width:1179px){.dt-side{order:-1}}
+/* entregar ao paciente: dois caminhos */
+.dl-opts{display:flex;flex-direction:column;gap:10px}
+.dl-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
+.dl-opt:hover{border-color:var(--accent);background:var(--accent-soft)}
+.dl-opt span{flex:1;display:flex;flex-direction:column;gap:4px}
+.dl-opt small{color:var(--ink-2);font-size:12.5px;line-height:1.45}
+.dl-how{margin-bottom:12px;font-size:12.5px}
+.dl-how a{word-break:break-all}
+.fd-added{display:flex;gap:6px;align-items:flex-start;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:var(--good-soft,#e7f6ee);color:var(--good-ink);font-size:12.5px;line-height:1.4}
+.en-anam{display:flex;align-items:center;gap:5px;margin:2px 0 6px;color:var(--ink-2)}
 /* água do dia */
 .water{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
 .wa-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1035,7 +1045,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.3.0',
+    APP_VERSION: '12.4.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -1499,16 +1509,16 @@ body.gated{overflow:hidden}
     // avaliação e fórmulas
     'new-assessment', 'edit-assessment', 'delete-assessment', 'clone-method', 'edit-method', 'delete-method', 'use-method', 'rp-pro', 'rp-recs',
     // modo consulta
-    'consult-start', 'consult-go', 'consult-next', 'consult-prev', 'consult-end',
+    'consult-start', 'consult-go', 'consult-next', 'consult-prev', 'consult-end', 'hm-semana',
     // prontuário
     'anam-new', 'anam-edit', 'anam-rm', 'exam-new', 'exam-edit', 'exam-rm', 'supp-new', 'supp-edit', 'supp-rm', 'supp-stop',
     'energy-new', 'energy-rm', 'pr-new', 'pr-edit', 'pr-rm', 'pr-exames', 'pk-scale', 'pk-molar', 'pk-calib', 'goal-add', 'goal-edit', 'goal-close',
     // dieta e plano (prescrição)
     'dt-apply', 'dt-energy', 'dt-kind', 'dt-mag', 'dt-new', 'dt-new-blank', 'dt-new-copy', 'dt-pront', 'dt-reset',
     'plan-new', 'plan-edit', 'plan-del', 'plan-version', 'plan-export', 'plan-import', 'plan-mobile', 'plan-opt', 'plan-opt-add', 'plan-opt-edit', 'plan-opt-rm',
-    'plan-meal-add', 'plan-meal-edit', 'plan-meal-rm', 'plan-item-add', 'plan-item-rm', 'tm-save', 'tm-apply', 'tm-browse', 'tm-export', 'tm-import', 'tm-rm',
+    'plan-meal-add', 'plan-meal-edit', 'plan-meal-rm', 'plan-item-add', 'plan-item-rm', 'plan-opt-dup', 'plan-scale', 'tm-save', 'tm-apply', 'tm-browse', 'tm-export', 'tm-import', 'tm-rm',
     // alimentos próprios e receitas
-    'food-new', 'food-edit', 'food-rm', 'recipe-new',
+    'food-new', 'food-edit', 'food-rm', 'recipe-new', 'plan-deliver', 'deliver-link', 'deliver-app',
     // dados, backup e demonstração
     'export-all', 'export-profile', 'import-file', 'csv-export', 'snapshot', 'restore-snapshot', 'demo-load', 'migrate-legacy', 'open-legacy', 'dismiss-legacy',
   ];
@@ -1665,7 +1675,15 @@ body.gated{overflow:hidden}
       custom = list.map(customFood);
       for (const f of custom) byRef.set(f.ref, f);
     }
-    /** Busca por todas as palavras (prefixo), priorizando o nome-base e descrições curtas. */
+    /**
+     * Alimentos do dia a dia que sobem na busca: "pão" traz o francês e o de forma integral antes do
+     * pão de soja. Lista curta e explícita (descrições da TACO), revisável.
+     */
+    const COMMON = [/^arroz (tipo 1|integral) cozido/, /^feijao carioca cozido/, /^feijao preto cozido/, /^pao trigo frances/, /^pao trigo forma integral/, /^ovo de galinha inteiro cozido/,
+      /^banana prata/, /^maca fuji/, /^mamao papaia/, /^leite de vaca desnatado/, /^leite de vaca integral/, /^iogurte natural/, /^queijo minas frescal/, /^frango peito sem pele grelhado/,
+      /^carne bovina patinho sem gordura grelhado/, /^batata doce cozida/, /^batata inglesa cozida/, /^aveia flocos/, /^alface/, /^tomate com semente/, /^azeite de oliva/, /^cafe infusao/, /^tilapia/, /^macarrao trigo cru$/];
+    const isCommon = (f) => COMMON.some((re) => re.test(f._s));
+    /** Busca por todas as palavras (prefixo), priorizando o nome-base, os alimentos comuns e as descrições curtas. */
     function search(query, { limit = 40, category = null } = {}) {
       const tokens = norm(query).split(' ').filter(Boolean);
       const all = custom.length ? [...custom, ...foods] : foods;
@@ -1678,6 +1696,7 @@ body.gated{overflow:hidden}
         let score = f._s.length / 100;
         if (f._first.startsWith(tokens[0])) score -= 10;
         if (f._first === tokens[0]) score -= 5;
+        if (isCommon(f)) score -= 3; // do dia a dia: aparece antes das variações raras (texto normalizado: sem acento nem vírgula)
         out.push([score, f]);
       }
       return out.sort((a, b) => a[0] - b[0]).slice(0, limit).map((x) => x[1]);
@@ -1885,7 +1904,8 @@ body.gated{overflow:hidden}
     if (!target || !(target.value > 0)) return null;
     const pct = value / target.value, kind = TARGET_KIND[key];
     let status;
-    if (kind === 'min') status = pct >= 1 ? 'hit' : pct >= 0.9 ? 'near' : 'low';
+    // meta mínima (proteína, fibra) também tem teto prático: acima de 150% é excesso, não acerto
+    if (kind === 'min') status = pct > 1.5 ? 'over' : pct >= 1 ? 'hit' : pct >= 0.9 ? 'near' : 'low';
     else status = pct > 1.1 ? 'over' : pct >= 0.9 ? 'hit' : pct >= 0.8 ? 'near' : 'low';
     return { value, target: target.value, pct, remaining: Math.max(target.value - value, 0), status, kind };
   }
@@ -2142,19 +2162,20 @@ body.gated{overflow:hidden}
    * @param {string[]} days  datas do período
    * @param {(date:string) => ({targets: Record<string, any>|null, plan: any|null, dayKey: string|null})} ctxFor  metas e plano vigentes em cada data
    */
-  function periodSummary(catalog, meals, days, ctxFor) {
+  function periodSummary(catalog, meals, days, ctxFor, today = BT.core.todayISO()) {
     const P = BT.plans, F = BT.foods, totals = P.dailyTotals(catalog, meals);
     const perDay = days.map((date) => {
       const t = totals.get(date) || null, ctx = ctxFor(date), tg = ctx.targets;
       const pr = t && tg && tg.protein_g ? P.progress('protein_g', t.protein_g.value, tg.protein_g) : null;
       const en = t && tg && tg.energy_kcal ? P.progress('energy_kcal', t.energy_kcal.value, tg.energy_kcal) : null;
       let adherence = null;
+      const planned = !!(ctx.plan && P.mealsFor(ctx.plan, ctx.dayKey).length);
       if (ctx.plan && t) {
         const dm = meals.filter((m) => m.date === date), pms = P.mealsFor(ctx.plan, ctx.dayKey);
         const st = pms.map((pm) => P.mealAdherence(catalog, pm, dm.find((m) => m.type === pm.type)).status);
         adherence = { ok: st.filter((s) => s === 'followed' || s === 'equivalent').length, total: pms.length };
       }
-      return { date, totals: t, protein: pr, energy: en, adherence, dayKey: ctx.dayKey };
+      return { date, totals: t, protein: pr, energy: en, adherence, dayKey: ctx.dayKey, planned };
     });
     const logged = perDay.filter((d) => d.totals);
     const avg = {};
@@ -2165,10 +2186,60 @@ body.gated{overflow:hidden}
       perDay, days: days.length, loggedDays: logged.length, avg,
       proteinHit: withP.filter((d) => d.protein.status === 'hit').length, proteinDays: withP.length,
       adherence: adh.length ? adh.reduce((s, d) => s + d.adherence.ok, 0) / adh.reduce((s, d) => s + d.adherence.total, 0) : null,
+      week: adherenceOf(perDay, today),
     };
   }
 
-  BT.progress = { BMI_CLASSES, WHR_LIMIT, indices, weightSeries, latestWeight, slopePerWeek, METRICS, GOAL_STATUS, goalProgress, periodSummary };
+  /**
+   * Adesão com UMA definição, usada na fila do nutricionista, na Semana e no Meu dia do paciente.
+   * Separa três coisas que antes se misturavam num número só:
+   *   - não registrou: dia com plano e nenhuma refeição lançada (falta de dado, não de adesão);
+   *   - não seguiu: dia registrado em que menos de 70% das refeições foram seguidas ou equivalentes;
+   *   - passou da meta: dia registrado com energia acima de 110% da meta.
+   * O dia de hoje fica de fora: ainda está em andamento.
+   */
+  const ADH = { followedDay: 0.7, notLogging: 0.5, notFollowing: 0.6, over: 0.5 };
+  function adherenceOf(perDay, today) {
+    const planDays = perDay.filter((d) => d.planned && d.date < today);
+    const logged = planDays.filter((d) => d.totals);
+    const followed = logged.filter((d) => d.adherence && d.adherence.total && d.adherence.ok / d.adherence.total >= ADH.followedDay);
+    const over = logged.filter((d) => d.energy && d.energy.status === 'over');
+    const withE = logged.filter((d) => d.energy);
+    const energyPct = withE.length ? withE.reduce((s, d) => s + d.energy.pct, 0) / withE.length : null;
+    const out = { planDays: planDays.length, loggedDays: logged.length, notLoggedDays: planDays.length - logged.length, followedDays: followed.length, overDays: over.length, energyPct, issue: null };
+    if (!out.planDays) return out;
+    if (out.notLoggedDays / out.planDays > ADH.notLogging) out.issue = 'not_logging';
+    else if (out.loggedDays && out.followedDays / out.loggedDays < ADH.notFollowing) out.issue = 'not_following';
+    else if (out.loggedDays && out.overDays / out.loggedDays >= ADH.over) out.issue = 'over';
+    return out;
+  }
+  /**
+   * Resumo dos últimos `span` dias (sem contar hoje no cálculo de adesão) direto dos registros.
+   * @param {object} catalog
+   * @param {{plans:any[], meals:any[], overrides?:Record<string,string>, weightAt?:(date:string)=>number|null}} data
+   */
+  function weekFor(catalog, data, today = BT.core.todayISO(), span = 7) {
+    const P = BT.plans, shift = (iso, n) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+    // a mesma janela da tela Semana: `span` dias terminando hoje (hoje entra nos totais, não na adesão)
+    const days = Array.from({ length: span }, (_, i) => shift(today, i - (span - 1)));
+    const ov = data.overrides || {};
+    const ctxFor = (date) => {
+      const plan = P.activePlan(data.plans, date), dayKey = plan ? P.dayTypeFor(plan, date, ov[date]) : null;
+      const w = data.weightAt ? data.weightAt(date) : null;
+      return { plan, dayKey, targets: plan ? P.resolveTargets(plan, catalog, w, dayKey) : null };
+    };
+    return periodSummary(catalog, data.meals.filter((m) => m.date >= days[0] && m.date <= today), days, ctxFor, today);
+  }
+  /** A mesma adesão em uma frase, para o nutricionista. */
+  function adherenceText(w) {
+    if (!w || !w.planDays) return null;
+    if (w.issue === 'not_logging') return `registrou ${w.loggedDays} de ${w.planDays} dias`;
+    if (w.issue === 'not_following') return `seguiu o plano em ${w.followedDays} de ${w.loggedDays} dias registrados`;
+    if (w.issue === 'over') return `acima da meta de energia em ${w.overDays} de ${w.loggedDays} dias${w.energyPct ? ` (média ${Math.round(w.energyPct * 100)}%)` : ''}`;
+    return `seguiu o plano em ${w.followedDays} de ${w.loggedDays} dias registrados`;
+  }
+
+  BT.progress = { BMI_CLASSES, WHR_LIMIT, indices, weightSeries, latestWeight, slopePerWeek, METRICS, GOAL_STATUS, goalProgress, periodSummary, adherenceOf, adherenceText, weekFor, ADH };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -2380,10 +2451,24 @@ body.gated{overflow:hidden}
   const E = (field, message) => ({ field, message });
 
   /* ---------------- anamnese ---------------- */
+  /**
+   * Ocupação, como aparece na anamnese, e o fator de atividade da rotina que ela sugere no cálculo
+   * de gasto (os mesmos níveis de BT.energy.ACTIVITY, sem contar o treino).
+   */
+  const OCCUPATIONS = [
+    ['Sentado quase o dia todo (escritório, home office)', 1.2],
+    ['Sentado, com deslocamentos a pé', 1.3],
+    ['Em pé boa parte do dia (comércio, professor, saúde)', 1.4],
+    ['Trabalho físico (entregas, obra leve, limpeza)', 1.5],
+    ['Trabalho físico pesado (construção, carga, agricultura)', 1.6],
+  ];
+  /** Fator de atividade sugerido pela ocupação registrada (ou null). */
+  const factorFor = (occupation) => { const o = OCCUPATIONS.find(([l]) => l === occupation); return o ? o[1] : null; };
   /** Campo: [chave, rótulo, tipo, opções/limite, sexo]. Tipos: text (linha) · long (texto) · num · date · select. */
   const ANAMNESIS = [
     { id: 'esporte', title: 'Objetivo e atividade física', fields: [
       ['goal', 'Objetivo principal', 'text'],
+      ['occupation', 'Ocupação: como é o dia de trabalho', 'select', OCCUPATIONS.map(([l]) => l)],
       ['sessions', 'Treinos por semana', 'num', [0, 21]],
       ['schedule', 'Horários de treino', 'text'],
     ] },
@@ -2410,6 +2495,7 @@ body.gated{overflow:hidden}
     { id: 'alimentacao', title: 'Alimentação', fields: [
       ['diet', 'Padrão alimentar', 'select', ['Onívoro', 'Vegetariano', 'Vegano', 'Outro']],
       ['mealsDay', 'Refeições por dia', 'num', [0, 12]],
+      ['usualDay', 'Dia alimentar habitual: o que come do acordar ao dormir (recordatório)', 'long'],
       ['preferences', 'Preferências', 'long'],
       ['aversions', 'Aversões', 'long'],
       ['routine', 'Rotina: quem cozinha, onde come, marmita', 'long'],
@@ -2429,13 +2515,16 @@ body.gated{overflow:hidden}
   const sectionsFor = (sex) => ANAMNESIS.filter((s) => !s.sex || s.sex === sex);
 
   /** Alertas da anamnese para o profissional (não são diagnóstico). */
+  /** Resposta que diz alguma coisa: "nenhum", "não", "nada", "-" e afins contam como vazio. */
+  const NONE = /^(n[aã]o|nenhum[a]?|nada|sem|nega|negativo|n\/a|-+|\.+)\.?$/i;
+  const hasAnswer = (s) => { const t = String(s || '').trim(); return !!t && !NONE.test(t); };
   function anamnesisFlags(a) {
     const v = (a && a.answers) || {}, out = [];
     if (v.cycle === 'Ausente há 3 meses ou mais') out.push({ level: 'crit', text: 'Ausência de menstruação: investigar baixa disponibilidade energética (RED-S) com a equipe.' });
     if (v.cycle === 'Irregular') out.push({ level: 'warn', text: 'Ciclo irregular: acompanhar a disponibilidade energética.' });
     if (Number.isFinite(v.sleepHours) && v.sleepHours < 7) out.push({ level: 'warn', text: `Sono de ${String(v.sleepHours).replace('.', ',')} h: abaixo de 7 h por noite.` });
-    if (String(v.allergies || '').trim()) out.push({ level: 'warn', text: 'Há alergias ou intolerâncias registradas: confira o plano.' });
-    if (String(v.medications || '').trim()) out.push({ level: 'info', text: 'Medicamentos em uso: verifique interações com a dieta e os suplementos.' });
+    if (hasAnswer(v.allergies)) out.push({ level: 'warn', text: 'Há alergias ou intolerâncias registradas: confira o plano.' });
+    if (hasAnswer(v.medications)) out.push({ level: 'info', text: 'Medicamentos em uso: verifique interações com a dieta e os suplementos.' });
     return out;
   }
 
@@ -2544,7 +2633,7 @@ body.gated{overflow:hidden}
     return e;
   }
 
-  BT.clinical = { ANAMNESIS, FIELD, sectionsFor, anamnesisFlags, validateAnamnesis, EXAM_KINDS, EXAM_ITEMS, EXAM_LIMITS, examFlag, examSeries, biaBodyFat, validateExam, supplementActive, validateSupplement };
+  BT.clinical = { ANAMNESIS, FIELD, OCCUPATIONS, factorFor, hasAnswer, sectionsFor, anamnesisFlags, validateAnamnesis, EXAM_KINDS, EXAM_ITEMS, EXAM_LIMITS, examFlag, examSeries, biaBodyFat, validateExam, supplementActive, validateSupplement };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -5635,6 +5724,10 @@ body.gated{overflow:hidden}
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     tag: '<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
   };
+  /** "hoje", "ontem", "há 5 dias" (para datas no passado, em dias). */
+  const ago = (days) => (days == null ? '—' : days <= 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`);
+  /** "1 avaliação", "3 avaliações". */
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const ico = (n, s = 18) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 
   /* ---------- variações e qualidade ---------- */
@@ -5719,7 +5812,7 @@ body.gated{overflow:hidden}
   const num = (v) => { const s = String(v ?? '').trim().replace(',', '.'); return s === '' ? null : Number(s); };
 
   BT.views = BT.views || {};
-  BT.ui = { $, $$, esc, fmt, fa, sgn, fnum, term, MON, df, dmy, span, cssv, ageYears, IC, ico, delta, deltaCls, qualityBadge, segHTML, avatar, avatarColor, initials, toast, openDrawer, closeDrawer, showErrors, num };
+  BT.ui = { ago, plural, $, $$, esc, fmt, fa, sgn, fnum, term, MON, df, dmy, span, cssv, ageYears, IC, ico, delta, deltaCls, qualityBadge, segHTML, avatar, avatarColor, initials, toast, openDrawer, closeDrawer, showErrors, num };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -6554,7 +6647,7 @@ body.gated{overflow:hidden}
     if (!e.target.closest('#profileMenu,#profileBtn')) toggleProfileMenu(false);
     if (!t) return;
     if (t.hasAttribute('data-close')) { closeDrawer(); return; }
-    if (t.dataset.go) { if (t.dataset.tab) { if (t.dataset.go === 'alimentacao') state.ui.foodTab = t.dataset.tab; else state.ui.evoTab = t.dataset.tab; } toggleProfileMenu(false); closeDrawer(); go(t.dataset.go); return; }
+    if (t.dataset.go) { if (t.dataset.tab) { if (t.dataset.go === 'alimentacao') state.ui.foodTab = t.dataset.tab; else if (t.dataset.go === 'prontuario') state.ui.recTab = t.dataset.tab; else state.ui.evoTab = t.dataset.tab; } toggleProfileMenu(false); closeDrawer(); go(t.dataset.go); return; }
     if (t.dataset.seg) {
       const n = t.dataset.seg, v = t.dataset.val;
       state.ui[n] = n === 'period' ? (v === 'all' ? 'all' : +v) : v;
@@ -6656,7 +6749,7 @@ body.gated{overflow:hidden}
     const app = BT.app, s = app.weightSeries(), last = s.at(-1), n = (app.state.weights || []).length;
     const since = s.filter((p) => p.date >= addDays(core.todayISO(), -28));
     const slope = G.slopePerWeek(since, 'trend');
-    return `<div class="card"><div class="card-h"><div><h2>Peso</h2><p>${n} pesagem(ns) avulsa(s) + avaliações · linha grossa = tendência</p></div><button class="btn btn-sm" data-act="weight-add">${ico('plus', 15)}Pesagem</button></div>
+    return `<div class="card"><div class="card-h"><div><h2>Peso</h2><p>${n ? `${n} pesagem${n === 1 ? '' : 's'} avulsa${n === 1 ? '' : 's'} + avaliações` : 'Só as avaliações, por enquanto'} · linha grossa = tendência</p></div><button class="btn btn-sm" data-act="weight-add">${ico('plus', 15)}Pesagem</button></div>
       ${last ? `<div class="row" style="gap:16px;align-items:baseline;margin-bottom:6px"><div class="t-value" style="font-size:26px;font-weight:700">${fmt(last.weight, 1)}<span class="t-unit" style="font-size:14px;color:var(--ink-3);margin-left:3px">kg</span></div><span class="muted" style="font-size:13px">${df(last.date)} · tendência ${fmt(last.trend, 1)} kg${slope != null ? ` · ${slope > 0 ? '+' : slope < 0 ? '−' : '±'}${fmt(Math.abs(slope), 2)} kg/semana (4 semanas)` : ''}</span></div>` : ''}
       ${s.length > 1 ? slot((e) => lineChart(e, { rows: s.slice(-60), key: 'weight', name: 'Peso', unit: 'kg', unitShort: '', color: 'var(--weight)', height: 150, overlay: { key: 'trend', color: 'var(--weight)' }, refs: app.goalRefs('weight'), endLabel: false, gapLabel: false })) : '<div class="empty" style="padding:12px">Registre pesagens entre as avaliações (de preferência em jejum, mesmo horário) para ver a tendência.</div>'}
       ${n ? `<button class="link" data-act="weight-list" style="margin-top:6px">Ver e editar pesagens</button>` : ''}</div>`;
@@ -6701,7 +6794,7 @@ body.gated{overflow:hidden}
     return `<div class="card"><div class="card-h"><div><h2>Metas</h2><p>${goals.length ? 'Progresso desde o início de cada meta' : 'Defina um alvo com prazo para %GC, dobras, massa magra ou peso'}</p></div><button class="btn btn-sm" data-act="goal-add">${ico('plus', 15)}Meta</button></div>
       ${goals.length ? `<div class="stack" style="gap:12px">${goals.map(item).join('')}</div>` : '<div class="empty" style="padding:12px">Nenhuma meta ativa.</div>'}
       ${closed ? `<p class="muted" style="font-size:12px;margin:10px 0 0">${closed} meta(s) encerrada(s) no histórico.</p>` : ''}
-      <p class="muted" style="font-size:11.5px;margin:8px 0 0">“No ritmo”: progresso ≥ o esperado em linha reta até hoje (tolerância de 10 pontos). A projeção usa o ritmo observado (regressão linear). Combine metas com seu nutricionista.</p></div>`;
+      <p class="muted" style="font-size:11.5px;margin:8px 0 0">“No ritmo”: progresso ≥ o esperado em linha reta até hoje (tolerância de 10 pontos). A projeção usa o ritmo observado (regressão linear).</p></div>`;
   }
 
   /** Valor atual de uma métrica (última avaliação ou pesagem). */
@@ -6775,7 +6868,7 @@ body.gated{overflow:hidden}
   'use strict';
   const BT = root.BT;
   const { core, protocols: P } = BT;
-  const { esc, fmt, fa, df, dmy, span, ico, delta, qualityBadge, segHTML } = BT.ui;
+  const { esc, fmt, fa, df, dmy, span, ico, delta, qualityBadge, segHTML, ago, plural } = BT.ui;
   const { slot, lineChart, sparkSVG, dumbbell, decompHTML } = BT.charts;
 
   /* ---------------- roteiro da consulta ----------------
@@ -6789,13 +6882,14 @@ body.gated{overflow:hidden}
     const step = (n, label, state, action, done) => `<li class="${done ? 'done' : ''}"><span class="n">${done ? ico('check', 13) : n}</span>
       <span class="hs-b"><b>${label}</b><small>${state}</small></span>${action}</li>`;
     const btn = (txt, attrs, primary) => `<button class="btn btn-sm ${primary ? 'btn-primary' : ''}" ${attrs}>${txt}</button>`;
-    return `<div class="card hm-flow"><div class="card-h"><div><h2>Roteiro da consulta</h2><p>Do que medir até o que entregar ao paciente</p></div>${BT.consult && BT.consult.active() ? '<span class="badge good">consulta em andamento</span>' : `<button class="btn btn-sm btn-primary" data-act="consult-start">${ico('flag', 15)}Iniciar consulta</button>`}</div>
+    const first = !all.some((r) => r.date < core.todayISO());
+    return `<div class="card hm-flow"><div class="card-h"><div><h2>Roteiro · ${first ? 'primeira consulta' : 'retorno'}</h2><p>${first ? 'Conhecer, medir, prescrever e entregar' : 'Ver como foi, medir de novo, ajustar e entregar'}</p></div>${BT.consult && BT.consult.active() ? '<span class="badge good">consulta em andamento</span>' : `<button class="btn btn-sm btn-primary" data-act="consult-start">${ico('flag', 15)}Iniciar consulta</button>`}</div>
       <ol class="hm-steps">
-        ${step(1, 'Avaliação', cur ? `última há ${span(since)}` : 'nenhuma ainda', btn(cur ? 'Nova' : 'Registrar', 'data-act="new-assessment"', !cur), !!cur)}
-        ${step(2, 'Relatório', cur ? `de ${df(cur.date)}` : 'depois da avaliação', cur ? btn('Imprimir', `data-act="report" data-id="${esc(cur.id)}"`) : '', !!cur)}
-        ${step(3, 'Dieta', '<span class="hs-l" data-hm="dieta">…</span>', btn('Abrir', 'data-go="dieta"'), false)}
-        ${step(4, 'Adesão', '<span class="hs-l" data-hm="adesao">…</span>', btn('Diário', 'data-act="hm-diario"'), false)}
-        ${step(5, 'Entrega', 'plano impresso para o paciente', `<span class="hs-l" data-hm="entrega"></span>`, false)}
+        ${first ? step(1, 'Anamnese', '<span class="hs-l" data-hm="anamnese">…</span>', btn('Abrir', 'data-go="prontuario" data-tab="anamnese"'), false) : step(1, 'Adesão', '<span class="hs-l" data-hm="adesao">…</span>', btn('Semana', 'data-act="hm-semana"'), false)}
+        ${step(2, 'Avaliação', cur ? `última: ${ago(since)}` : 'nenhuma ainda', btn(cur ? 'Nova' : 'Registrar', 'data-act="new-assessment"', !cur), !!cur && since === 0)}
+        ${step(3, 'Relatório', cur ? `de ${df(cur.date)}` : 'depois da avaliação', cur ? btn('Imprimir', `data-act="report" data-id="${esc(cur.id)}"`) : '', !!cur && since === 0)}
+        ${step(4, first ? 'Dieta' : 'Ajuste da dieta', '<span class="hs-l" data-hm="dieta">…</span>', btn('Abrir', 'data-go="dieta"'), false)}
+        ${step(5, 'Entrega', 'só o cardápio (QR) ou o app do paciente', `<span class="hs-l" data-hm="entrega"></span>`, false)}
       </ol></div>`;
   }
 
@@ -6808,30 +6902,19 @@ body.gated{overflow:hidden}
       n.innerHTML = html;
       if (done) n.closest('li').classList.add('done');
     };
-    const [plans, meals] = await Promise.all([repo.plans.listByProfile(pid), repo.meals.listByProfile(pid, { from: shift(today, -6), to: today })]);
+    const [plans, meals, anams, dayLogs] = await Promise.all([repo.plans.listByProfile(pid), repo.meals.listByProfile(pid, { from: shift(today, -6), to: today }), repo.anamneses.listByProfile(pid), repo.days.listByProfile(pid)]);
+    const overrides = Object.fromEntries(dayLogs.filter((x) => x.dayType).map((x) => [x.date, x.dayType]));
+    set('anamnese', anams.length ? `de ${BT.ui.df(anams.at(-1).date)}` : 'ainda não feita', !!anams.length);
     const plan = BT.plans.activePlan(plans, today);
     if (!plan) { set('dieta', 'nenhuma dieta vigente', false); set('adesao', 'sem plano para comparar', false); set('entrega', '', false); return; }
     const s = plan.strategy, S = s && BT.diet.STRATEGIES[s.kind];
     set('dieta', `${esc(plan.title)}${S ? ` · ${esc(S.short)}` : ''}${plans.length > 1 ? ` · ${plans.length} no histórico` : ''}`, true);
-    set('entrega', `<button class="btn btn-sm" data-act="hm-plan-report">Imprimir plano</button>`, false);
-    // adesão: refeições do plano cumpridas nos últimos 7 dias
+    set('entrega', `<button class="btn btn-sm" data-act="plan-deliver">Entregar</button>`, false);
+    // adesão: a mesma régua da fila e da Semana (não registrou ≠ não seguiu ≠ passou da meta)
     const cat = BT.views.alimentacao.catalog();
-    const byDate = {};
-    for (const m of meals) (byDate[m.date] = byDate[m.date] || []).push(m);
-    let planned = 0, ok = 0;
-    for (let i = 0; i < 7; i++) {
-      const date = shift(today, -i), pl = BT.plans.activePlan(plans, date);
-      if (!pl) continue;
-      const list = BT.plans.mealsFor(pl, BT.plans.dayTypeFor(pl, date));
-      const got = Object.fromEntries((byDate[date] || []).map((m) => [m.type, m]));
-      for (const pm of list) {
-        if (date === today && !got[pm.type]) continue; // o dia de hoje ainda está em andamento
-        planned++;
-        const st = BT.plans.mealAdherence(cat, pm, got[pm.type]).status;
-        if (st === 'followed' || st === 'equivalent') ok++;
-      }
-    }
-    set('adesao', planned ? `${ok} de ${planned} refeições nos últimos 7 dias (${fmt((ok / planned) * 100, 0)}%)` : 'nenhuma refeição registrada', planned > 0 && ok / planned >= 0.7);
+    const wk = BT.progress.weekFor(cat, { plans, meals, overrides, weightAt: (date) => { const w = BT.app.currentWeight(date); return w ? w.weight : null; } }, today).week;
+    const txt = BT.progress.adherenceText(wk);
+    set('adesao', txt ? `${txt}${wk.issue ? ` · <b>${{ not_logging: 'registra pouco', not_following: 'não segue o plano', over: 'acima da meta' }[wk.issue]}</b>` : ''}` : 'sem dias com plano para comparar', !!wk.planDays && !wk.issue);
   }
   const shift = (iso, n) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
@@ -6874,7 +6957,7 @@ body.gated{overflow:hidden}
     const cs = app.consentStatus();
 
     el.innerHTML = `
-    <div class="filters">${segHTML('period', app.PERIODS, state.ui.period)}<span class="context">${dmy(ref.date)} → ${dmy(cur.date)} · ${w.length} avaliações · ${span(days)} · ${app.formulaNote()}</span><span class="spacer"></span>${app.formulaPickHTML()}<button class="btn btn-sm" data-act="report" data-id="${esc(cur.id)}">${ico('download', 15)}Relatório PDF</button></div>
+    <div class="filters">${segHTML('period', app.PERIODS, state.ui.period)}<span class="context">${w.length > 1 ? `${dmy(ref.date)} → ${dmy(cur.date)} · ${plural(w.length, 'avaliação', 'avaliações')} · ${span(days)}` : `primeira avaliação, em ${dmy(cur.date)}`} · ${app.formulaNote()}</span><span class="spacer"></span>${app.formulaPickHTML()}<button class="btn btn-sm" data-act="report" data-id="${esc(cur.id)}">${ico('download', 15)}Relatório PDF</button></div>
     ${cs !== 'ok' ? `<div class="callout warn" style="margin-bottom:12px">${ico('shield')}<div><b>${cs === 'revoked' ? 'Consentimento revogado' : cs === 'outdated' ? 'Termo de consentimento atualizado' : 'Consentimento não registrado'}</b> para ${esc(profile.name)}. Dados de saúde exigem autorização do titular (ou responsável legal). <button class="link" data-act="edit-profile" data-id="${esc(profile.id)}">${cs === 'revoked' ? 'Ver perfil' : 'Registrar consentimento'}</button></div></div>` : ''}
     ${notApplicable ? `<div class="callout warn" style="margin-bottom:12px">${ico('alert')}<span>${notApplicable} avaliação(ões) não podem ser calculadas com <b>${esc(all.find((r) => !r.applicable).method.name)}</b> (faltam pontos ou estatura) e ficam fora dos gráficos de composição.</span></div>` : ''}
     ${since > 45 ? `<div class="callout warn" style="margin-bottom:12px">${ico('info')}<div><b>Última avaliação há ${span(since)}.</b> Para acompanhar tendências com segurança, mantenha um intervalo regular (ex.: a cada 4 semanas). <button class="link" data-act="new-assessment">Registrar nova avaliação</button></div></div>` : ''}
@@ -6922,6 +7005,7 @@ body.gated{overflow:hidden}
   }
 
   BT.app.on('hm-plan-report', async () => BT.planReport.open(await BT.planUI.currentId()));
+  BT.app.on('hm-semana', () => { const ui = BT.app.state.ui; ui.foodTab = 'semana'; BT.app.go('alimentacao'); });
   BT.app.on('hm-diario', () => { const ui = BT.app.state.ui; ui.foodTab = 'dia'; ui.mealDate = core.todayISO(); BT.app.go('alimentacao'); });
 
   BT.views = BT.views || {};
@@ -7002,7 +7086,8 @@ body.gated{overflow:hidden}
     const now = nowHHMM();
     const pending = planned.filter((pm) => !got[pm.type]);
     const next = pending.find((pm) => !pm.time || pm.time >= now) || pending[0] || null;
-    const wk = plan ? weekAdherence(c, plans, weekMeals, today) : null;
+    const overrides = Object.fromEntries((await repo.days.listByProfile(p.id)).filter((x) => x.dayType).map((x) => [x.date, x.dayType]));
+    const wk = plan ? BT.progress.weekFor(c, { plans, meals: [...weekMeals, ...todayMeals], overrides, weightAt: (date) => { const w = app.currentWeight(date); return w ? w.weight : null; } }, today).week : null;
     const cw = app.currentWeight(), ws = app.weightSeries();
     const first = ws.length ? ws[0] : null;
     const all = app.rows().filter((r) => r.applicable);
@@ -7034,9 +7119,14 @@ body.gated{overflow:hidden}
       <div class="row" style="gap:6px;margin-top:10px"><button class="btn btn-sm" data-act="water-add" data-ml="250">+ 1 copo</button><button class="btn btn-sm" data-act="water-add" data-ml="500">+ 1 garrafa</button>${water ? '<button class="btn btn-ghost btn-sm" data-act="water-add" data-ml="-250">Desfazer</button>' : ''}</div></div>`;
 
     // como foram os últimos dias, sem porcentagem
-    const weekCard = wk && wk.days ? `<div class="card pt-week"><h2>${ico('trend', 17)}Últimos 7 dias</h2>
-      <p class="pt-msg">${wk.good >= wk.days - 1 ? `<b>Você seguiu o plano em ${wk.good} de ${wk.days} dias.</b> Continue assim.` : wk.good ? `<b>Você seguiu o plano em ${wk.good} de ${wk.days} dias.</b> Cada refeição registrada ajuda o seu nutricionista a ajustar a dieta.` : wk.logged ? 'Você registrou refeições, mas o que comeu ficou diferente do plano. Converse sobre isso na próxima consulta: o plano pode ser ajustado.' : 'Nenhuma refeição registrada nos últimos dias. Registrar, mesmo quando sair do plano, é o que permite ajustar a dieta.'}</p>
-      <div class="pt-dots" aria-hidden="true">${Array.from({ length: wk.days }, (_, i) => `<i class="${i < wk.good ? 'on' : ''}"></i>`).join('')}</div></div>` : '';
+    // a mesma régua da fila do nutricionista, dita para o paciente
+    const msg = !wk || !wk.planDays ? '' : wk.issue === 'not_logging'
+      ? `<b>Você registrou ${wk.loggedDays} de ${wk.planDays} dias.</b> Registrar, mesmo quando sair do plano, é o que permite ajustar a dieta.`
+      : wk.issue === 'not_following' ? `<b>Você seguiu o plano em ${wk.followedDays} de ${wk.loggedDays} dias registrados.</b> Converse sobre o que ficou difícil na próxima consulta: o plano pode ser ajustado.`
+        : wk.issue === 'over' ? `<b>Nos dias registrados, você passou da meta em ${wk.overDays} de ${wk.loggedDays}.</b> Repare nas porções e nos lanches fora do plano.`
+          : `<b>Você seguiu o plano em ${wk.followedDays} de ${wk.loggedDays} dias.</b> Continue assim.`;
+    const weekCard = msg ? `<div class="card pt-week"><h2>${ico('trend', 17)}Últimos 7 dias</h2><p class="pt-msg">${msg}</p>
+      <div class="pt-dots" aria-hidden="true">${Array.from({ length: wk.planDays }, (_, i) => `<i class="${i < wk.followedDays ? 'on' : ''}"></i>`).join('')}</div></div>` : '';
 
     // peso e composição em frases
     const dW = cw && first && first.weight !== cw.weight ? cw.weight - first.weight : null;
@@ -7297,6 +7387,7 @@ body.gated{overflow:hidden}
     const c = cat();
     const body = `${searchHTML()}<div id="fd-pick"></div><div id="fd-res" class="fd-res" role="listbox" aria-label="Resultados"></div>
       <p class="muted" style="font-size:12px;margin:10px 0 0">${c.size} alimentos: ${esc(c.meta.taco.name)}${c.custom.length ? ` + ${c.custom.length} próprio(s)` : ''}. Valores por 100 g; “—” = não analisado; “Tr” = traço.</p>`;
+    const added = [];
     openDrawer(o.title, o.sub || '', body, '');
     // cadastrar um alimento próprio troca o conteúdo da gaveta; ao salvar, o seletor volta com ele escolhido
     bindSearch(pick, { extra: newFoodBtn, onNewFood: () => BT.myFoodsUI.openForm(null, (f) => open(o)(F.CUSTOM_SOURCE + ':' + f.id)) });
@@ -7313,7 +7404,7 @@ body.gated{overflow:hidden}
         <div class="chips" id="fd-chips" style="margin-top:8px"></div>
         <div class="fd-prev" id="fd-prev"></div>
         <details class="fd-new" id="fd-new"><summary>${ico('plus', 14)} Criar medida própria para este alimento</summary><div class="row" style="margin-top:8px;align-items:flex-end;flex-wrap:nowrap"><label class="field" style="flex:1"><span>Nome</span><input class="input" id="fd-nl" maxlength="40" placeholder="ex.: scoop, ovo grande, pote"></label><label class="field" style="width:96px"><span>Gramas</span><input class="input num" id="fd-ng" inputmode="decimal"></label><button type="button" class="btn" id="fd-nsave">Salvar</button></div><small class="muted">Fica disponível para este alimento em todos os perfis.</small></details>
-        <button class="btn btn-primary" id="fd-add" style="width:100%;margin-top:10px">${ico('plus', 16)}${esc(o.cta)}</button>
+        <div class="row" style="gap:8px;margin-top:10px"><button class="btn btn-primary" id="fd-add" style="flex:1">${ico('plus', 16)}${esc(o.cta)}</button>${o.more ? `<button class="btn" id="fd-more" style="flex:1" title="Adiciona e volta à busca, sem fechar">${ico('plus', 16)}Adicionar e escolher outro</button>` : ''}</div>
         ${units.length ? `<p class="muted" style="font-size:11.5px;margin:8px 0 0">${f.custom ? 'Porção cadastrada no alimento.' : 'Medidas padrão: POF 2008–2009 (IBGE).'} ★ = medida própria.</p>` : '<p class="muted" style="font-size:11.5px;margin:8px 0 0">Este alimento não tem medida caseira padrão: informe em gramas ou crie uma medida própria.</p>'}</div>`;
       $('#fd-res').hidden = true;
       const setUnit = (u, qty) => {
@@ -7338,11 +7429,18 @@ body.gated{overflow:hidden}
         toast(`Medida “${m.label}” criada (${fmt(m.grams, 0)} g)`);
         pick(f.ref, 'custom:' + m.id);
       }).catch(() => {});
-      $('#fd-add').onclick = () => {
+      const add = (more) => {
         const q = num($('#fd-q2').value), max = unit.id === 'g' ? 5000 : F.MAX_QTY;
         if (!(q > 0 && q <= max)) { $('#fd-q2').classList.add('invalid'); toast(`Quantidade entre 0 e ${max}`, 'error'); return; }
-        o.onPick(itemFrom(f, q, unit), f);
+        o.onPick(itemFrom(f, q, unit), f, { more });
+        if (more) { // volta à busca com a lista do que já entrou
+          added.push(`${String(f.description).split(',')[0]} ${unit.id === 'g' ? fg(q) + ' g' : fq(q) + ' ' + unit.label}`);
+          $('#fd-pick').innerHTML = `<div class="fd-added">${ico('check', 14)} Adicionados: ${added.map(esc).join(' · ')}</div>`;
+          $('#fd-res').hidden = false; $('#fd-q').value = ''; $('#fd-q').dispatchEvent(new Event('input')); $('#fd-q').focus();
+        }
       };
+      $('#fd-add').onclick = () => add(false);
+      if ($('#fd-more')) $('#fd-more').onclick = () => add(true);
       setUnit(unit);
       setTimeout(() => { $('#fd-q2').focus(); $('#fd-q2').select(); }, 50);
     }
@@ -7513,21 +7611,21 @@ body.gated{overflow:hidden}
         <div class="opt-tabs" role="tablist" aria-label="Opções da refeição">${m.options.map((x, i) => `<button type="button" role="tab" class="opt-tab" aria-selected="${i === oi}" data-act="plan-opt" data-meal="${esc(m.id)}" data-opt="${i}">${esc(P.optionLabel(m, i))}<small>${x.items.length ? `P ${fmt(P.optionTotals(c, x).protein_g.value, 0)} g` : 'vazia'}</small></button>`).join('')}${m.options.length < P.LIMITS.options ? `<button type="button" class="opt-tab opt-add" data-act="plan-opt-add" data-meal="${esc(m.id)}">${ico('plus', 14)}Substituição</button>` : ''}</div>
         ${o.items.length ? `<div class="tbl-wrap"><table class="tbl meal-tbl plan-tbl"><thead><tr><th>Alimento</th><th>Quantidade</th><th>kcal</th><th>P</th><th>C</th><th>L</th><th></th></tr></thead><tbody>${rows.map(({ item, food }, i) => `<tr><td class="l meal-food">${FU.foodName(item, food)}</td><td class="qty-td">${FU.qtyText(item)}</td><td>${food ? FU.show(food, 'energy_kcal', item.grams) : '—'}</td><td>${food ? FU.show(food, 'protein_g', item.grams) : '—'}</td><td>${food ? FU.show(food, 'carbohydrate_g', item.grams) : '—'}</td><td>${food ? FU.show(food, 'fat_g', item.grams) : '—'}</td><td class="row-acts"><button class="btn btn-ghost btn-icon btn-sm" data-act="plan-item-rm" data-meal="${esc(m.id)}" data-opt="${oi}" data-idx="${i}" aria-label="Remover">${ico('x', 15)}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty" style="padding:12px">Nenhum alimento nesta opção.</div>`}
         ${o.note ? `<div class="plan-obs"><b>Obs.:</b> ${esc(o.note).replace(/\n/g, '<br>')}</div>` : ''}
-        <div class="row" style="gap:6px;margin-top:10px"><button class="btn btn-sm" data-act="plan-item-add" data-meal="${esc(m.id)}" data-opt="${oi}">${ico('plus', 15)}Alimento</button><button class="btn btn-ghost btn-sm" data-act="plan-opt-edit" data-meal="${esc(m.id)}" data-opt="${oi}">${ico('edit', 14)}Nome e observação</button>${oi > 0 ? `<button class="btn btn-ghost btn-sm" data-act="plan-opt-rm" data-meal="${esc(m.id)}" data-opt="${oi}">${ico('trash', 14)}Excluir opção</button>` : ''}</div></div>`;
+        <div class="row" style="gap:6px;margin-top:10px"><button class="btn btn-sm" data-act="plan-item-add" data-meal="${esc(m.id)}" data-opt="${oi}">${ico('plus', 15)}Alimento</button><button class="btn btn-ghost btn-sm" data-act="plan-opt-edit" data-meal="${esc(m.id)}" data-opt="${oi}">${ico('edit', 14)}Nome e observação</button>${o.items.length && m.options.length < P.LIMITS.options ? `<button class="btn btn-ghost btn-sm" data-act="plan-opt-dup" data-meal="${esc(m.id)}" data-opt="${oi}" title="Cria uma substituição igual a esta, para trocar só o necessário">${ico('swap', 14)}Duplicar como substituição</button>` : ''}${oi > 0 ? `<button class="btn btn-ghost btn-sm" data-act="plan-opt-rm" data-meal="${esc(m.id)}" data-opt="${oi}">${ico('trash', 14)}Excluir opção</button>` : ''}</div></div>`;
     };
 
     el.innerHTML = `
       <div class="card plan-head"><div class="card-h" style="margin-bottom:0"><div><h2 style="font-size:18px">${esc(plan.title)} <span class="badge ${stTone}">${stLabel}</span></h2>
         <p>${P.GOAL_LABEL[plan.goal]}${plan.author ? ` · ${esc(plan.author)}` : ''} · ${plan.endDate ? `${df(plan.startDate)} a ${df(plan.endDate)}` : `desde ${df(plan.startDate)}`}</p></div>
         <div class="row" style="gap:6px">${plans.length > 1 ? `<select class="input input-sm" id="planSel" aria-label="Plano exibido" style="width:auto;max-width:220px">${plans.map((p) => `<option value="${esc(p.id)}" ${p === plan ? 'selected' : ''}>${esc(p.title)} · ${df(p.startDate)}</option>`).join('')}</select>` : ''}
-          <button class="btn btn-sm btn-primary" data-act="plan-report">${ico('download', 15)}Relatório para imprimir</button><button class="btn btn-sm" data-act="plan-shopping">${ico('list', 15)}Lista de compras</button><button class="btn btn-sm" data-act="plan-mobile" title="Arquivo do plano para o paciente abrir no celular">${ico('phone', 15)}Para o celular</button></div></div>
+          <button class="btn btn-sm btn-primary" data-act="plan-report">${ico('download', 15)}Relatório para imprimir</button><button class="btn btn-sm" data-act="plan-shopping">${ico('list', 15)}Lista de compras</button><button class="btn btn-sm" data-act="plan-deliver">${ico('phone', 15)}Entregar ao paciente</button></div></div>
         <div class="row plan-acts"><button class="btn btn-sm" data-act="plan-edit">${ico('edit', 15)}Editar</button><button class="btn btn-sm" data-act="plan-version" title="Copia o plano com início hoje e encerra o atual ontem">${ico('swap', 15)}Nova versão</button><button class="btn btn-sm" data-act="tm-save" title="Guardar o cardápio para usar com outros pacientes">${ico('tag', 15)}Salvar modelo</button><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="tm-browse">${ico('tag', 15)}Modelos</button><button class="btn btn-ghost btn-icon btn-sm" data-act="plan-new" aria-label="Novo plano" title="Novo plano">${ico('plus', 15)}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="plan-import" aria-label="Importar arquivo de plano" title="Importar arquivo de plano">${ico('upload', 15)}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="plan-export" aria-label="Exportar este plano" title="Exportar este plano (para outro perfil ou aparelho)">${ico('download', 15)}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="plan-del" aria-label="Excluir plano" title="Excluir plano">${ico('trash', 15)}</button></div>
         ${plan.note ? `<p class="plan-note">${esc(plan.note).replace(/\n/g, '<br>')}</p>` : ''}</div>
       <div class="grid meal-grid">
         <div class="stack">${meals.map(mealCard).join('') || '<div class="card empty">Nenhuma refeição no plano.</div>'}
           ${freeTypes.length && plan.meals.length < P.LIMITS.meals ? `<button class="btn" data-act="plan-meal-add" style="align-self:flex-start">${ico('plus', 16)}Adicionar refeição ao plano</button>` : ''}</div>
         <div class="stack">
-          <div class="card"><div class="card-h"><div><h2>Metas diárias</h2><p>${weight ? `Peso de referência: ${fmt(weight, 1)} kg (${cw.source === 'weighin' ? 'pesagem' : 'avaliação'} de ${df(cw.date)})` : 'Sem avaliação: metas em g/kg não podem ser calculadas'}</p></div><button class="btn btn-sm" data-act="plan-edit">${ico('edit', 15)}Editar metas</button></div>
+          <div class="card"><div class="card-h"><div><h2>Metas diárias</h2><p>${weight ? `Peso de referência: ${fmt(weight, 1)} kg (${cw.source === 'weighin' ? 'pesagem' : 'avaliação'} de ${df(cw.date)})` : 'Sem avaliação: metas em g/kg não podem ser calculadas'}</p></div><div class="row" style="gap:6px"><button class="btn btn-sm btn-primary" data-act="plan-scale" title="Multiplica as porções para o cardápio principal bater a meta de energia">${ico('target', 15)}Ajustar porções à meta</button><button class="btn btn-sm" data-act="plan-edit">${ico('edit', 15)}Editar metas</button></div></div>
             ${dayKey ? `<div style="margin:-4px 0 10px">${segHTML('planDay', types.map((x) => [x.key, x.label]), dayKey)}<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(P.dayTypeOf(plan, dayKey).label)}: ${(P.dayTypeOf(plan, dayKey).weekdays || []).map((w) => P.WEEKDAYS[w]).join(', ') || 'sem dias fixos (escolha no diário)'} · cardápio do dia: ${P.mealsFor(plan, dayKey).length} refeições</p></div>` : ''}
             <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nutriente</th><th>Meta</th><th class="l">Origem</th><th>Cardápio</th><th>Dif.</th></tr></thead><tbody>${P.TARGET_KEYS.map(targetRow).join('')}</tbody></table></div>
             <p class="muted" style="font-size:11.5px;margin:8px 0 0">“Cardápio” = soma da opção principal de cada refeição. Meta não definida → vale a soma do cardápio. Proteína e fibra são metas mínimas; energia, carboidrato e lipídeos, faixas de ±10%.</p></div>
@@ -7566,7 +7664,9 @@ body.gated{overflow:hidden}
   /* ---------------- formulário do plano ---------------- */
   function openPlanForm(plan) {
     const { state } = BT.app, editing = !!plan, cw = BT.app.currentWeight(), weight = cw && cw.weight;
-    const p = plan || { title: '', goal: 'cut', author: '', startDate: core.todayISO(), endDate: null, note: '', targets: {} };
+    // quem prescreve é quem está logado; as metas vêm da tela Dieta (passos 2 e 3)
+    const p = plan || { title: '', goal: 'cut', author: (state.nutritionist && state.nutritionist.name) || '', startDate: core.todayISO(), endDate: null, note: '', targets: {} };
+    const hasT = Object.values(p.targets || {}).some((v) => v != null && v !== '');
     const t = p.targets || {};
     let pMode = t.protein_gkg ? 'gkg' : t.protein_g ? 'g' : 'gkg';
     const tField = (k, label, unit, hint = '') => `<label class="field"><span>${label} <span class="muted" style="font-weight:400">· ${unit}</span></span><input class="input num" id="pt-${k}" data-field="targets.${k}" inputmode="decimal" value="${t[k] ?? ''}" placeholder="do cardápio">${hint ? `<small>${hint}</small>` : ''}</label>`;
@@ -7574,22 +7674,22 @@ body.gated{overflow:hidden}
       <div class="d-sec"><div class="g2">
         <label class="field" style="grid-column:1/-1"><span>Nome do plano</span><input class="input" id="pl-title" data-field="title" maxlength="120" value="${esc(p.title)}" placeholder="ex.: Definição · set/2026"></label>
         <label class="field"><span>Objetivo</span><select class="input" id="pl-goal" data-field="goal">${P.GOALS.map(([v, l]) => `<option value="${v}" ${p.goal === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="field"><span>Prescrito por <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" id="pl-author" data-field="author" maxlength="120" value="${esc(p.author || '')}" placeholder="ex.: nutricionista"></label>
+        <label class="field"><span>Prescrito por <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" id="pl-author" data-field="author" maxlength="120" value="${esc(p.author || '')}" placeholder="nome e CRN de quem prescreve"></label>
         <label class="field"><span>Início</span><input class="input" type="date" id="pl-start" data-field="startDate" value="${esc(p.startDate)}"></label>
         <label class="field"><span>Término <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" type="date" id="pl-end" data-field="endDate" value="${esc(p.endDate || '')}"><small>Em branco = em aberto</small></label>
         <label class="field" style="grid-column:1/-1"><span>Observações gerais <span class="muted" style="font-weight:400">· opcional</span></span><textarea class="input" id="pl-note" data-field="note" maxlength="2000" placeholder="ex.: hidratação, horários, orientações gerais">${esc(p.note || '')}</textarea></label>
         ${editing ? '' : `<label class="check" style="grid-column:1/-1"><input type="checkbox" id="pl-starter" checked> Começar com café da manhã, almoço, lanche da tarde e jantar</label>`}
       </div></div>
-      <div class="d-sec"><h3>Metas diárias</h3><p class="muted" style="font-size:12.5px;margin:-4px 0 10px">Deixe em branco para usar a soma do cardápio principal.</p><div class="g2">
+      <details class="d-sec" ${hasT ? 'open' : ''}><summary><b>Metas diárias</b> <span class="muted" style="font-weight:400">· ${hasT ? 'ajuste manual' : 'calculadas na tela Dieta'}</span></summary><p class="muted" style="font-size:12.5px;margin:8px 0 10px">O caminho normal é a tela <b>Dieta</b>: gasto → ênfase → macronutrientes → “Gravar as metas no plano”. Aqui é só para ajuste fino. Em branco, vale a soma do cardápio principal.</p><div class="g2">
         <div class="field" data-field="targets.protein_gkg" style="grid-column:1/-1"><span>Proteína</span><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="seg" role="radiogroup" aria-label="Unidade da meta de proteína"><button type="button" role="radio" data-pm="gkg" aria-pressed="${pMode === 'gkg'}">g/kg</button><button type="button" role="radio" data-pm="g" aria-pressed="${pMode === 'g'}">g/dia</button></div><input class="input num" id="pt-protein" inputmode="decimal" style="flex:1" value="${pMode === 'gkg' ? t.protein_gkg ?? '' : t.protein_g ?? ''}" placeholder="do cardápio"></div><small id="pt-pinfo"></small></div>
         ${tField('energy_kcal', 'Energia', 'kcal')}${tField('carbohydrate_g', 'Carboidrato', 'g')}${tField('fat_g', 'Lipídeos', 'g')}${tField('fiber_g', 'Fibra', 'g')}
-      </div></div>
+      </div></details>
       <div class="d-sec"><h3>Tipos de dia <span class="muted" style="font-weight:400">· opcional</span></h3><p class="muted" style="font-size:12.5px;margin:-4px 0 6px">Treino, descanso e competição podem ter metas e refeições diferentes. Cada dia da semana pertence a um tipo; no diário dá para trocar o tipo de um dia específico. Metas em branco usam as metas gerais acima.</p>${dayTypesHTML(p)}</div>`;
     const dBody = openDrawer(editing ? 'Editar plano' : 'Novo plano alimentar', editing ? esc(p.title) : 'Objetivo, vigência e metas', body,
       `<button class="btn" data-close>Cancelar</button><span class="spacer"></span><button class="btn btn-primary" id="pl-save">${editing ? 'Salvar' : 'Criar plano'}</button>`);
     const pinfo = () => {
       const v = num($('#pt-protein').value);
-      $('#pt-pinfo').innerHTML = !v ? 'Referência frequente para praticantes de treino de força: 1,6 a 2,2 g/kg/dia. Confirme com seu nutricionista.'
+      $('#pt-pinfo').innerHTML = !v ? 'Referência para treino de força: 1,6 a 2,2 g/kg/dia; em restrição, a faixa alta preserva a massa magra.'
         : pMode === 'gkg' ? (weight ? `= ${fmt(v * weight, 0)} g/dia com ${fmt(weight, 1)} kg (última avaliação). Acompanha o peso das próximas avaliações.` : 'Sem avaliação com peso: a meta usará o cardápio até haver uma avaliação.')
           : weight ? `= ${fmt(v / weight, 2)} g/kg com ${fmt(weight, 1)} kg` : '';
     };
@@ -7754,6 +7854,25 @@ body.gated{overflow:hidden}
     mutate(id, (p) => { const m = findMeal(p, el.dataset.meal); m.options.push({ items: [] }); ui.planOpt = ui.planOpt || {}; ui.planOpt[m.id] = m.options.length - 1; }, 'Substituição criada: adicione os alimentos');
   });
   app.on('plan-opt-edit', (el) => openOptionForm(el.dataset.meal, +el.dataset.opt));
+  /** Duplica a opção como substituição: o caminho mais rápido para montar uma troca parecida. */
+  app.on('plan-opt-dup', async (el) => {
+    const ui = app.state.ui, id = await currentId();
+    mutate(id, (p) => { const m = findMeal(p, el.dataset.meal), src = m.options[+el.dataset.opt]; m.options.push({ ...core.clone(src), label: undefined }); ui.planOpt = ui.planOpt || {}; ui.planOpt[m.id] = m.options.length - 1; }, 'Opção duplicada como substituição: troque o que for preciso');
+  });
+  /** Ajusta as quantidades de todas as refeições para o cardápio principal bater a meta de energia. */
+  app.on('plan-scale', async () => {
+    const { state } = app, id = await currentId(), plan = await state.repo.plans.get(id), c = cat();
+    const w = BT.app.currentWeight(), tg = P.resolveTargets(plan, c, w && w.weight);
+    // a meta tem de ser do plano (gravada pela Dieta ou à mão): a "meta do cardápio" é o próprio cardápio
+    const now = P.menuTotals(c, plan).energy_kcal.value, goal = tg.energy_kcal && tg.energy_kcal.source !== 'menu' ? tg.energy_kcal.value : null;
+    if (!(now > 0)) return toast('Adicione alimentos ao cardápio antes de ajustar as porções', 'error');
+    if (!(goal > 0)) return toast('Sem meta de energia no plano: grave as metas na tela Dieta (ou em Editar metas)', 'error');
+    const f = goal / now;
+    if (Math.abs(f - 1) < 0.03) return toast('O cardápio já está a menos de 3% da meta');
+    if (f < 0.5 || f > 2) return toast(`Diferença grande demais para ajustar só as porções (${fmt(now, 0)} → ${fmt(goal, 0)} kcal): revise os alimentos`, 'error');
+    if (!confirm(`Ajustar todas as porções em ${f > 1 ? '+' : '−'}${fmt(Math.abs(f - 1) * 100, 0)}% para o cardápio sair de ${fmt(now, 0)} para cerca de ${fmt(goal, 0)} kcal?\n\nMedidas caseiras andam de ½ em ½; gramas, de 5 em 5. As substituições acompanham.`)) return;
+    mutate(id, (p) => { p.meals = p.meals.map((m) => ({ ...m, options: m.options.map((o) => ({ ...o, items: o.items.map((it) => BT.templates.scaleItem(it, f)) })) })); }, 'Porções ajustadas à meta de energia');
+  });
   app.on('plan-opt-rm', async (el) => {
     const ui = app.state.ui, id = await currentId();
     if (!confirm('Excluir esta opção de substituição?')) return;
@@ -7763,8 +7882,9 @@ body.gated{overflow:hidden}
     const { state } = app, id = await currentId(), plan = await state.repo.plans.get(id);
     const m = findMeal(plan, el.dataset.meal), oi = +el.dataset.opt;
     FU.open({
-      title: 'Alimento do plano', sub: `${F.MEAL_LABEL[m.type]} · ${esc(P.optionLabel(m, oi))}`, cta: `Adicionar a ${P.optionLabel(m, oi).toLowerCase()}`,
-      onPick: (item, food) => { closeDrawer(); mutate(id, (p) => { findMeal(p, m.id).options[oi].items.push(item); }, `${String(food.description).split(',')[0]} adicionado ao plano`); },
+      title: 'Alimento do plano', sub: `${F.MEAL_LABEL[m.type]} · ${esc(P.optionLabel(m, oi))}`, cta: `Adicionar a ${P.optionLabel(m, oi).toLowerCase()}`, more: true,
+      // "adicionar e escolher outro" mantém a gaveta aberta: a refeição inteira sai de uma vez
+      onPick: (item, food, { more } = {}) => { if (!more) closeDrawer(); mutate(id, (p) => { findMeal(p, m.id).options[oi].items.push(item); }, more ? null : `${String(food.description).split(',')[0]} adicionado ao plano`); },
     });
   });
   app.on('plan-item-rm', async (el) => {
@@ -7821,11 +7941,12 @@ body.gated{overflow:hidden}
       ${!s.loggedDays ? '<div class="card empty">Nenhuma refeição registrada no período.</div>' : `
       <div class="grid tiles meal-tiles">
         ${tile('Proteína média', 'var(--lean)', fmt(s.avg.protein_g, 0), 'g/dia', pT ? `meta média ${fmt(pT, 0)} g · ${fmt((s.avg.protein_g / pT) * 100, 0)}%` : 'sem meta no período')}
-        ${tile('Dias com a proteína batida', 'var(--good)', `${s.proteinHit}<span class="t-unit">/ ${s.proteinDays}</span>`, '', s.proteinDays ? `${fmt((s.proteinHit / s.proteinDays) * 100, 0)}% dos dias com meta` : 'sem meta no período')}
+        ${tile('Proteína na faixa', 'var(--good)', `${s.proteinHit}<span class="t-unit">/ ${s.proteinDays}</span>`, '', s.proteinDays ? 'dias entre 100% e 150% da meta' : 'sem meta no período')}
         ${tile('Energia média', 'var(--weight)', fmt(s.avg.energy_kcal, 0), 'kcal/dia', eT ? `meta média ${fmt(eT, 0)} kcal · ${fmt((s.avg.energy_kcal / eT) * 100, 0)}%` : '')}
-        ${tile('Aderência ao plano', 'var(--accent)', s.adherence == null ? '—' : fmt(s.adherence * 100, 0), s.adherence == null ? '' : '%', s.adherence == null ? 'sem plano no período' : 'refeições seguidas ou equivalentes')}
+        ${tile('Aderência ao plano', 'var(--accent)', s.adherence == null ? '—' : fmt(s.adherence * 100, 0), s.adherence == null ? '' : '%', s.adherence == null ? 'sem plano no período' : 'das refeições registradas (seguidas ou equivalentes)')}
         ${tile('Carboidrato · lipídeos', 'var(--sum)', `${fmt(s.avg.carbohydrate_g, 0)} · ${fmt(s.avg.fat_g, 0)}`, 'g/dia', `fibra ${fmt(s.avg.fiber_g, 0)} g/dia`)}
       </div>
+      ${s.week && s.week.planDays ? `<div class="callout ${s.week.issue ? 'warn' : ''} wk-adh" style="margin-top:16px">${ico(s.week.issue ? 'alert' : 'check', 15)}<span><b>Na semana:</b> registrou <b>${s.week.loggedDays} de ${s.week.planDays}</b> dias com plano · seguiu o plano em <b>${s.week.followedDays}</b> dos dias registrados · passou da meta de energia em <b>${s.week.overDays}</b>${s.week.energyPct ? ` (média ${fmt(s.week.energyPct * 100, 0)}%)` : ''}. ${s.week.issue === 'not_logging' ? 'O problema é falta de registro, não necessariamente de adesão.' : s.week.issue === 'not_following' ? 'Registra, mas foge do plano: vale entender o porquê.' : s.week.issue === 'over' ? 'Segue o plano, mas passa da energia: reveja porções e extras.' : ''}</span></div>` : ''}
       <div class="card" style="margin-top:16px"><div class="card-h"><div><h2>Dia a dia frente às metas</h2><p>Barras: proteína (azul) e energia (cinza) em % da meta do dia · linha tracejada = 100%</p></div><div class="legend"><span><i style="background:var(--lean)"></i>Proteína</span><span><i style="background:var(--weight);opacity:.55"></i>Energia</span></div></div>
         <div class="wk-bars" style="grid-template-columns:repeat(${d.span},minmax(0,1fr))" role="img" aria-label="Proteína e energia por dia frente às metas">${s.perDay.map((x) => {
           const pt = x.protein, en = x.energy, tl = typeLabel(x);
@@ -8212,7 +8333,7 @@ body.gated{overflow:hidden}
         <p>${c.weight ? `${fmt(c.weight, 1)} kg${c.leanMass ? ` · ${fmt(c.leanMass, 1)} kg de massa magra` : ''}` : 'Registre uma avaliação ou pesagem para começar'}</p></div>
         <button class="btn btn-primary btn-sm" data-act="dt-new">${ico('plus', 15)}Nova dieta</button></div>
         ${dietList(d)}
-        ${plan ? '' : `<div class="empty" style="padding:14px;margin-top:12px">${pac ? 'Seu nutricionista ainda não prescreveu uma dieta.' : 'Nenhuma dieta ainda. Crie a primeira para começar.'}</div>`}
+        ${plan ? '' : `<div class="empty" style="padding:14px;margin-top:12px">${pac ? 'Seu nutricionista ainda não prescreveu uma dieta.' : 'Nenhuma dieta ainda: calcule o gasto e escolha a ênfase — a dieta é criada nesse momento.'}</div>`}
         ${pac ? '' : `<ol class="dt-steps">${steps.map((s, i) => `<li class="${s.done ? 'done' : ''}"><span class="n">${s.done ? ico('check', 14) : i + 1}</span><b>${esc(s.label)}</b><small>${esc(s.hint)}</small></li>`).join('')}</ol>`}</div>
       ${!c.weight ? `<div class="card empty" style="margin-top:16px;padding:18px">Sem peso de referência. Registre uma avaliação ou uma pesagem para o app calcular o gasto e distribuir os macronutrientes.</div>`
         // desktop largo: o gasto fica fixo à direita e a montagem (ênfase, macros, cardápio) à esquerda
@@ -8344,10 +8465,27 @@ body.gated{overflow:hidden}
     });
   }
 
+  /** Plano criado pela própria Dieta: nome com a data, quatro refeições vazias e quem prescreve. */
+  async function draftPlan() {
+    const { state } = BT.app;
+    try {
+      const today = core.todayISO();
+      const p = await state.repo.plans.save({
+        profileId: state.profile.id, title: `Dieta de ${df(today)}`, goal: 'cut', author: (state.nutritionist && state.nutritionist.name) || '',
+        startDate: today, endDate: null, note: '', targets: {},
+        meals: [['breakfast', '08:00'], ['lunch', '12:00'], ['afternoon_snack', '16:00'], ['dinner', '20:00']].map(([type, time]) => ({ type, time, options: [{ items: [] }] })),
+      }, { catalog: FU.cat() });
+      state.ui.planId = p.id;
+      toast('Dieta criada: o nome e as refeições podem ser ajustados depois');
+      return p;
+    } catch (e) { console.error(e); toast('Não foi possível criar a dieta: ' + e.message, 'error'); return null; }
+  }
+
   /** Grava a ênfase no plano, junto com o gasto que serviu de base. */
   async function saveStrategy(d, s, spend) {
     const app = BT.app;
-    if (!d.plan) { toast('Crie o plano alimentar primeiro', 'error'); return; }
+    if (!d.plan) d.plan = await draftPlan(); // primeira ênfase sem plano: o plano nasce aqui, com as quatro refeições
+    if (!d.plan) return;
     const strategy = { kind: s.kind, mode: s.mode, value: s.value, ...(d.energy ? { energyId: d.energy.id } : {}), ...(spend ? { tee: spend.tee, ...(spend.teeTrain != null ? { teeTrain: spend.teeTrain, teeRest: spend.teeRest } : {}) } : {}) };
     const goal = (D.STRATEGIES[s.kind] || {}).goal;
     await app.guard(async () => {
@@ -9078,6 +9216,7 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
 
 </script>
   
+
 
 
 <script>BT.app.init();</script>

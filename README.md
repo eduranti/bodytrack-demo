@@ -7,4 +7,4 @@ Versão de demonstração do BodyTrack: avaliação corporal e dieta, com o port
 
 Não registre dados de paciente real: o endereço é público. O que for registrado fica apenas no navegador de quem abre (IndexedDB) e não é enviado a servidor nenhum.
 
-Gerado a partir do BodyTrack 12.3.0.
+Gerado a partir do BodyTrack 12.4.0.
