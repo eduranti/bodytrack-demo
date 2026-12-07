@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 12.7.0 · gerado em 2026-12-07T09:48:15.063Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.7.1 · gerado em 2026-12-07T10:24:56.546Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -310,21 +310,29 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .bm-rank-h{align-items:flex-start;gap:12px}
 .bm-key{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-3);white-space:nowrap;flex:none;margin-top:4px}
 .bm-key .scale-bar{display:block;width:90px;height:6px}
-.rk-row{display:grid;grid-template-columns:26px minmax(120px,1.1fr) minmax(90px,1.4fr) 54px 64px;gap:12px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--border);border-radius:8px}
+.rk-row{display:grid;grid-template-columns:26px minmax(110px,1fr) 92px 74px 66px 84px;gap:12px;align-items:center;padding:8px;border-bottom:1px solid var(--border);border-radius:8px}
 .rk-row:last-child{border-bottom:0}
 .rk-row:hover,.rk-row.hl{background:var(--surface-2)}
+.rk-head{padding-top:0;padding-bottom:6px;font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.rk-head:hover{background:none}
+.rk-head .r,.rk-row .r{text-align:right}
 .rk-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:99px;font-size:11.5px;font-weight:800;box-shadow:0 0 0 1px var(--border)}
 .rk-name{display:flex;flex-direction:column;min-width:0;font-weight:600;font-size:13.5px}
 .rk-name small{font-weight:500;font-size:12px}
-.rk-bar{position:relative;height:12px;border-radius:4px;background:var(--surface-2)}
+.rk-spark svg{display:block}
+.rk-v{text-align:right;font-size:15px;font-weight:750}
+.rk-v small{font-size:11.5px;color:var(--ink-3);font-weight:600}
+.rk-d{text-align:right;font-size:13px;font-weight:650}
+.rk-pct{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rk-pct b{font-size:13.5px}
+.rk-bar{position:relative;display:block;width:100%;height:6px;border-radius:3px;background:var(--surface-2)}
 .rk-fill{position:absolute;top:0;bottom:0;border-radius:3px}
 .rk-fill.neg{background:var(--div-neg)}
 .rk-fill.pos{background:var(--div-pos)}
 .rk-fill.mid{background:var(--ink-3);opacity:.45}
-.rk-zero{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink-2);border-radius:1px}
-.rk-v{text-align:right;font-size:14px}
-.rk-d{text-align:right;font-size:12px}
-.rk-wide{grid-column:4 / span 2}
+.rk-zero{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink-2);border-radius:1px}
+.rk-wide{grid-column:5 / span 2}
+.rk-wide.rk-bar{height:10px}
 @media (max-width:1100px){.bm-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){
   .bm-tl{flex-wrap:wrap;gap:8px 12px}
@@ -336,9 +344,14 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
   .bm-t:first-child{flex-basis:100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px;border-right:0}
   .bm-t:first-child .t-label{flex-basis:100%}
   .bm-say{flex-basis:100%;padding:12px 14px;font-size:13.5px}
-  .rk-row{grid-template-columns:24px minmax(0,1fr) 70px 50px;gap:8px}
-  .rk-d{display:none}
-  .rk-wide{grid-column:4}
+  .rk-row{grid-template-columns:24px minmax(0,1fr) 48px 46px 48px;gap:6px;padding:8px 4px}
+  .rk-v small{display:none}
+  .rk-v{font-size:14px}
+  .rk-name small{white-space:nowrap}
+  .rk-d,.rk-head span:nth-child(5){display:none}
+  .rk-head span:nth-child(3){visibility:hidden}
+  .rk-spark svg{width:48px}
+  .rk-wide{grid-column:5}
   .bm-rank-h{flex-direction:column}
 }
 
@@ -1207,7 +1220,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.7.0',
+    APP_VERSION: '12.7.1',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -8237,6 +8250,7 @@ body.gated{overflow:hidden}
   const { protocols: P } = BT;
   const { $, $$, fmt, fa, df, dmy, ico, segHTML, cssv, esc } = BT.ui;
   const { pointsFor, mapSVG, changeColor, inkOn } = BT.bodyFigure;
+  const { sparkSVG } = BT.charts;
 
   /** Dobras do tronco (gordura central) × dos membros. */
   const TRUNK = ['chest', 'subscapular', 'midaxillary', 'iliac_crest', 'suprailiac', 'supraspinale', 'abdominal'];
@@ -8340,7 +8354,7 @@ body.gated{overflow:hidden}
       const get = per ? perVal(k) : skinVal(k), v = get(cur), rf = refOf(get);
       const ref = rf ? rf.v : null, d = ref != null ? v - ref : null, pct = ref ? d / ref : null;
       const color = ref != null ? changeColor(v, ref, null, FULL[layer]) : cssv('--div-mid');
-      return { k, num: n + 1, name: per ? P.perimName(k) : P.siteName(k), v, ref, refDate: rf && rf.date, d, pct, color };
+      return { k, num: n + 1, name: per ? P.perimName(k) : P.siteName(k), v, ref, refDate: rf && rf.date, d, pct, color, series: all.map(get) };
     });
     const unit = per ? 'cm' : 'mm', f = (x) => fmt(x, 1);
 
@@ -8357,8 +8371,8 @@ body.gated{overflow:hidden}
     // lista: da maior redução ao maior aumento (ou, sem referência, da mais espessa à mais fina)
     const vsTxt = prevMode ? 'a avaliação anterior' : 'a 1ª avaliação';
     $('#listTitle').textContent = refRow ? (per ? 'Onde as medidas mais mudaram' : 'Onde a gordura mais cedeu') : (per ? 'Perímetros por região' : 'Espessura por região');
-    $('#listSub').textContent = refRow ? `Variação de cada região vs ${vsTxt}, da maior redução ao aumento` : `Valores em ${df(cur.date)}; as próximas avaliações mostram a variação`;
-    $('#bodyList').innerHTML = rankHTML(items, !!refRow, f, unit, per) + (per && !state.assessments.some((x) => x.perimeters) ? `<div class="callout" style="margin-top:12px">${ico('info')}<span>Nenhum perímetro registrado. Abra uma avaliação em <button class="link" data-go="avaliacoes">Avaliações</button> para incluir.</span></div>` : '');
+    $('#listSub').textContent = refRow ? `Valores e evolução de cada região; variação vs ${vsTxt}, da maior redução ao aumento` : `Valores em ${df(cur.date)}, da dobra mais espessa à mais fina; as próximas avaliações mostram a variação`;
+    $('#bodyList').innerHTML = rankHTML(items, !!refRow, f, unit, per, i) + (per && !state.assessments.some((x) => x.perimeters) ? `<div class="callout" style="margin-top:12px">${ico('info')}<span>Nenhum perímetro registrado. Abra uma avaliação em <button class="link" data-go="avaliacoes">Avaliações</button> para incluir.</span></div>` : '');
 
     // destaque cruzado: passar sobre a lista acende o ponto e vice-versa
     const hl = (k, on) => { $$(`[data-mk="${k}"]`).forEach((m) => m.classList.toggle('hl', on)); $$(`.rk-row[data-hl="${k}"]`).forEach((m) => m.classList.toggle('hl', on)); };
@@ -8366,13 +8380,19 @@ body.gated{overflow:hidden}
     $$('.bm-figcard .mk-g').forEach((g) => { g.onmouseenter = () => hl(g.dataset.mk, true); g.onmouseleave = () => hl(g.dataset.mk, false); });
   }
 
-  /** Lista ordenada com barra divergente: o zero fica onde a escala pede (quase tudo é redução). */
-  function rankHTML(items, hasRef, f, unit, per) {
+  /**
+   * Tabela ordenada: região, evolução em todas as avaliações (mini linha, ponto = avaliação vista),
+   * valor de agora, variação em mm/cm e em % com barra divergente. O zero da barra fica onde a escala pede.
+   */
+  function rankHTML(items, hasRef, f, unit, per, at) {
     if (!items.length) return '<p class="muted">Sem medidas nesta avaliação.</p>';
     const chip = (x) => `<span class="rk-n" style="background:${x.color};color:${inkOn(x.color)}">${x.num}</span>`;
+    const spark = (x) => `<span class="rk-spark">${sparkSVG(x.series.filter(Number.isFinite).length > 1 ? x.series : [], per ? 'var(--perim)' : 'var(--sum)', 92, 28, at)}</span>`;
+    const now = (x) => `<b class="rk-v num">${f(x.v)}<small> ${unit}</small></b>`;
+    const head = `<div class="rk-row rk-head" aria-hidden="true"><span></span><span>Região</span><span>Evolução</span><span class="r">Agora</span><span class="r">${hasRef ? 'Variação' : 'Espessura'}</span>${hasRef ? '<span class="r">%</span>' : '<span></span>'}</div>`;
     if (!hasRef) {
       const max = Math.max(...items.map((x) => x.v));
-      return [...items].sort((a, b) => b.v - a.v).map((x) => `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}</span><span class="rk-bar"><i class="rk-fill mid" style="left:0;width:${(x.v / max) * 100}%"></i></span><b class="rk-v rk-wide num">${f(x.v)} ${unit}</b></div>`).join('');
+      return head + [...items].sort((a, b) => b.v - a.v).map((x) => `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}</span>${spark(x)}${now(x)}<span class="rk-bar rk-wide"><i class="rk-fill mid" style="left:0;width:${(x.v / max) * 100}%"></i></span></div>`).join('');
     }
     const withRef = items.filter((x) => x.pct != null), none = items.filter((x) => x.pct == null);
     const lo = Math.min(0, ...withRef.map((x) => x.pct)), hi = Math.max(0, ...withRef.map((x) => x.pct));
@@ -8380,12 +8400,12 @@ body.gated{overflow:hidden}
     const row = (x) => {
       const w = (Math.abs(x.pct) / span) * 100, left = x.pct < 0 ? zero - w : zero;
       const tone = per ? 'neutral' : x.pct < -0.005 ? 'good' : x.pct > 0.005 ? 'bad' : 'neutral';
-      return `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}<small class="muted num">${f(x.ref)} → ${f(x.v)} ${unit}</small></span>
-        <span class="rk-bar"><i class="rk-zero" style="left:${zero}%"></i><i class="rk-fill ${x.pct < 0 ? 'neg' : 'pos'}" style="left:${left}%;width:${Math.max(w, 0.8)}%"></i></span>
-        <b class="rk-v num delta ${tone}">${pctTxt(x.pct)}</b><small class="rk-d muted num">${sign(x.d)}${f(Math.abs(x.d))} ${unit}</small></div>`;
+      return `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}<small class="muted num">antes ${f(x.ref)} ${unit}</small></span>${spark(x)}${now(x)}
+        <span class="rk-d num delta ${tone}">${sign(x.d)}${f(Math.abs(x.d))} ${unit}</span>
+        <span class="rk-pct"><b class="num delta ${tone}">${pctTxt(x.pct)}</b><span class="rk-bar"><i class="rk-zero" style="left:${zero}%"></i><i class="rk-fill ${x.pct < 0 ? 'neg' : 'pos'}" style="left:${left}%;width:${Math.max(w, 1.5)}%"></i></span></span></div>`;
     };
-    return [...withRef].sort((a, b) => a.pct - b.pct).map(row).join('')
-      + none.map((x) => `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}<small class="muted">sem medida anterior</small></span><span class="rk-bar"></span><b class="rk-v rk-wide num">${f(x.v)} ${unit}</b></div>`).join('');
+    return head + [...withRef].sort((a, b) => a.pct - b.pct).map(row).join('')
+      + none.map((x) => `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}</span>${spark(x)}${now(x)}<small class="muted rk-wide r">sem medida anterior</small></div>`).join('');
   }
 
   const tile = (label, value, sub, tone = '') => `<div class="bm-t ${tone}"><span class="t-label">${label}</span><span class="bm-tv num">${value}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
