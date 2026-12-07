@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack · paciente</title>
-<!-- BodyTrack 12.5.0 · app do paciente · gerado em 2026-12-05T12:18:43.122Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.6.0 · app do paciente · gerado em 2026-12-07T03:09:50.122Z a partir de src/ — não edite este arquivo -->
 <script>window.BT_PATIENT_ONLY = true;</script>
 <style>
 /* =========================================================
@@ -450,9 +450,28 @@ body.gated{overflow:hidden}
 .q-who span{display:flex;flex-direction:column;min-width:0}
 .q-issues{display:flex;flex-wrap:wrap;gap:4px}
 .q-tbl .badge{white-space:normal;text-align:left}
-.q-tbl td:nth-child(3){max-width:190px}
+.q-tbl td:nth-child(5){max-width:190px}
 .q-tbl{min-width:0}
-@media (max-width:1100px){.q-tbl th:nth-child(3),.q-tbl td:nth-child(3){display:none}}
+@media (max-width:1100px){.q-tbl th:nth-child(5),.q-tbl td:nth-child(5){display:none}}
+@media (max-width:800px){.q-tbl th:nth-child(4),.q-tbl td:nth-child(4){display:none}}
+/* fila: indicadores que filtram, faixa de prioridade, tendência e adesão em 7 dias */
+.q-kpi{text-align:left;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s}
+.q-kpi:hover{border-color:var(--border-strong)}
+.q-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
+.q-kpi .t-ctx{margin-top:2px}
+.q-row td:first-child{box-shadow:inset 3px 0 0 transparent}
+.q-row.q-crit td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
+.q-row.q-warn td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.q-row.q-ok td:first-child{box-shadow:inset 3px 0 0 var(--good)}
+.q-trend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.q-trend svg{flex:none}
+.q-days{display:inline-grid;grid-template-columns:repeat(7,14px);gap:3px;vertical-align:middle}
+.q-days i.adh-d{display:block;width:14px;height:14px;border-radius:4px;background:var(--surface-3)}
+.q-days i.adh-d.ok{background:var(--good)}.q-days i.adh-d.off{background:var(--warn)}.q-days i.adh-d.over{background:var(--crit)}
+.q-days i.adh-d.miss{background:repeating-linear-gradient(135deg,var(--surface-3) 0 3px,transparent 3px 6px);border:1px dashed var(--border-strong)}
+.q-days i.adh-d.today{background:transparent;border:1.5px dashed var(--ink-3)}.q-days i.adh-d.none{opacity:.4}
+.q-adh{display:block;margin-top:4px}
+.q-late{color:var(--warn-ink);font-weight:600}
 @media (max-width:900px){.q-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* seletor de fórmula dentro das telas (saiu da barra de topo) e busca de paciente */
 .formula-inline{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-3);font-weight:600}
@@ -502,19 +521,77 @@ body.gated{overflow:hidden}
 .mp-link{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .mp-qr{display:flex;justify-content:center}
 .mp-qr svg{width:min(100%,300px);height:auto;border-radius:8px}
-/* início: roteiro da consulta */
-.hm-flow{margin-bottom:16px}
-.hm-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
-.hm-steps li{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
-.hm-steps li.done{border-color:color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 7%,transparent)}
-.hm-steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:99px;background:var(--surface-3);color:var(--ink-2);font-size:11.5px;font-weight:800}
+/* início: roteiro da consulta em faixa compacta (o processo orienta, os dados vêm logo abaixo) */
+.hm-alerts{display:grid;gap:8px;margin-bottom:14px}
+.hm-flow{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;padding:10px 12px 8px 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+.hm-flow-h{display:flex;align-items:center;gap:10px}
+.hm-flow-h b{font-size:13.5px}
+.hm-flow-h small{font-size:11.5px;line-height:1.3}
+.hm-flow-h .btn,.hm-flow-h .badge{margin-left:auto}
+.hm-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;list-style:none;margin:0;padding:0;flex:1;min-width:0}
+.hm-steps li{position:relative;display:flex;align-items:center;gap:8px;padding:6px 12px;min-width:0;border-left:1px solid var(--border)}
+.hm-steps li:first-child{border-left:0;padding-left:0}
+.hm-steps .n{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:99px;background:var(--surface-3);color:var(--ink-2);font-size:11.5px;font-weight:800}
 .hm-steps li.done .n{background:var(--good);color:#fff}
-.hs-b{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
-.hs-b b{font-size:13.5px}
-.hs-b small,.hs-l{font-size:11.5px;color:var(--ink-3);line-height:1.35}
-.hm-steps .btn{align-self:flex-start}
-@media (max-width:1100px){.hm-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:700px){.hm-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hm-steps li.done .hs-b b{color:var(--good-ink)}
+.hs-b{display:flex;flex-direction:column;gap:0;flex:1;min-width:0}
+.hs-b b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs-b small,.hs-l{font-size:11.5px;color:var(--ink-3);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hm-steps .btn{flex:none;padding:4px 10px;height:auto}
+@media (max-width:600px){.hm-flow{padding:8px 10px}.hm-flow-h small{display:none}}
+@media (max-width:900px){.hm-steps{grid-template-columns:repeat(5,minmax(170px,1fr));overflow-x:auto;scroll-snap-type:x mandatory}.hm-steps li{scroll-snap-align:start}}
+
+/* início: resumo com veredito — a resposta para "como a paciente está?" */
+.hm-sum{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:0;padding:0;margin-bottom:16px;overflow:hidden}
+.sm-main{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.sm-side{padding:22px 24px;background:var(--surface-2);border-left:1px solid var(--border)}
+.sm-side h3{margin:0 0 14px;font-size:13px;font-weight:650;color:var(--ink-2)}
+.sm-verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.badge.lg{font-size:13.5px;padding:4px 12px 4px 10px}
+.sm-head{margin:0;font-size:16px;line-height:1.5;max-width:62ch}
+.sm-head b{font-variant-numeric:tabular-nums;font-weight:700}
+.sm-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:end;margin-top:4px}
+.sm-l{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.sm-v{font-size:52px;font-weight:750;letter-spacing:-.035em;line-height:1;margin:4px 0 6px;color:var(--ink)}
+.sm-v small{font-size:24px;color:var(--ink-3);font-weight:650;margin-left:2px}
+.sm-d{display:flex;flex-direction:column;gap:2px}
+.sm-d small{font-size:12px}
+.sm-goal{padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.sm-goal-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sm-goal small{font-size:12px}
+@media (max-width:1000px){.hm-sum{grid-template-columns:minmax(0,1fr)}.sm-side{border-left:0;border-top:1px solid var(--border)}}
+@media (max-width:600px){.sm-main,.sm-side{padding:18px}.sm-row{grid-template-columns:minmax(0,1fr);gap:12px}.sm-v{font-size:44px}.sm-head{font-size:15px}}
+
+/* início: indicadores */
+.kpis .tile{padding:16px 18px 12px}
+.kpis .t-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:20px}
+.kpis .t-value{font-size:28px}
+
+/* início: adesão em 7 dias */
+.adh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.adh-v{font-size:34px;font-weight:750;letter-spacing:-.03em;line-height:1}
+.adh-v small{font-size:17px;color:var(--ink-3);font-weight:650;margin-left:1px}
+.adh-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 10px}
+.adh-d{display:flex;flex-direction:column;align-items:center;gap:4px}
+.adh-d i{display:block;width:100%;height:30px;border-radius:7px;background:var(--surface-3)}
+.adh-d small{font-size:11px;color:var(--ink-3);font-weight:600}
+.adh-d.ok i,.adh-leg i.ok{background:var(--good)}
+.adh-d.off i,.adh-leg i.off{background:var(--warn)}
+.adh-d.over i,.adh-leg i.over{background:var(--crit)}
+.adh-d.miss i,.adh-leg i.miss{background:repeating-linear-gradient(135deg,var(--surface-3) 0 4px,transparent 4px 8px);border:1px dashed var(--border-strong)}
+.adh-d.today i{background:transparent;border:1.5px dashed var(--ink-3)}
+.adh-d.none i{opacity:.4}
+.adh-leg{font-size:11.5px;gap:4px 10px}
+
+/* início: qualidade dos dados recolhida */
+.hm-quality{margin-top:16px;padding:0}
+.hm-quality summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;cursor:pointer;list-style:none}
+.hm-quality summary::-webkit-details-marker{display:none}
+.hq-t{display:flex;align-items:center;gap:8px;font-size:14px}
+.hq-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1}
+.hq-more{font-size:12.5px;font-weight:600;color:var(--accent)}
+.hm-quality[open] .hq-more{visibility:hidden}
+.hq-body{padding:0 18px 16px;border-top:1px solid var(--border)}
 /* dieta: passos, estratégia e macronutrientes */
 .dt-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;list-style:none;margin:14px 0 0;padding:0}
 .dt-steps li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--ink-3)}
@@ -989,6 +1066,35 @@ body.gated{overflow:hidden}
 @media (max-width:420px){.g2{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:701px){.only-narrow{display:none!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* dieta: cascata de energia e gráficos de bala */
+.dt-bridge{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.dt-bridge h3{margin:0 0 10px;font-size:12.5px;font-weight:650;color:var(--ink-2)}
+.bridge{display:grid;gap:5px}
+.br-row{display:grid;grid-template-columns:78px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:12.5px}
+.br-l{color:var(--ink-2);font-weight:600}
+.br-track{position:relative;height:16px}
+.br-track i{position:absolute;top:2px;bottom:2px;border-radius:4px}
+.br-v{text-align:right;font-weight:650}
+.br-total .br-l,.br-total .br-v{color:var(--ink);font-weight:750}
+.br-total .br-track i{top:0;bottom:0}
+.br-bmr{background:color-mix(in srgb,var(--weight) 55%,transparent)}
+.br-add{background:color-mix(in srgb,var(--weight) 30%,transparent)}
+.br-tee{background:var(--weight)}
+.br-cut{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--crit) 70%,transparent) 0 4px,color-mix(in srgb,var(--crit) 25%,transparent) 4px 8px)}
+.br-gain{background:color-mix(in srgb,var(--good) 60%,transparent)}
+.br-meta{background:var(--accent)}
+.bullets{display:grid;gap:12px}
+.bl-row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:13px}
+.bl-l{font-weight:600;color:var(--ink-2)}
+.bl-track{position:relative;height:18px;border-radius:5px;background:var(--surface-3)}
+.bl-track i{position:absolute}
+.bl-band{top:0;bottom:0;background:color-mix(in srgb,var(--good) 18%,transparent);border-radius:5px}
+.bl-bar{left:0;top:5px;bottom:5px;border-radius:3px;background:var(--ink-3)}
+.bl-bar.good{background:var(--good)}.bl-bar.warn{background:var(--warn)}.bl-bar.crit{background:var(--crit)}
+.bl-tick{top:-3px;bottom:-3px;width:2.5px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.bl-v{display:flex;align-items:baseline;gap:6px;justify-content:flex-end;min-width:200px}
+.bl-v .badge{align-self:center}
+@media (max-width:600px){.bl-row{grid-template-columns:minmax(0,1fr) auto}.bl-track{grid-column:1/-1;grid-row:2}.bl-v{min-width:0}.br-row{grid-template-columns:64px minmax(0,1fr) 78px}}
 
 </style>
 </head>
@@ -1045,7 +1151,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.5.0',
+    APP_VERSION: '12.6.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -1505,7 +1611,7 @@ body.gated{overflow:hidden}
    */
   const PRO_ACTS = [
     // pacientes e sessão
-    'new-profile', 'edit-profile', 'delete-profile', 'archive-profile', 'unarchive-profile', 'revoke-consent', 'profile-menu', 'search-open', 'search-pick', 'q-open',
+    'new-profile', 'edit-profile', 'delete-profile', 'archive-profile', 'unarchive-profile', 'revoke-consent', 'profile-menu', 'search-open', 'search-pick', 'q-open', 'q-filter',
     // avaliação e fórmulas
     'new-assessment', 'edit-assessment', 'delete-assessment', 'clone-method', 'edit-method', 'delete-method', 'use-method', 'rp-pro', 'rp-recs',
     // modo consulta
@@ -6910,34 +7016,38 @@ body.gated{overflow:hidden}
 </script>
 <script>
 /* ui/views/home.js */
-/* BodyTrack · tela · Início (resumo do perfil ativo) */
+/* BodyTrack · tela · Início (resumo do perfil ativo)
+   Ordem pela importância: o que fazer agora (roteiro, em faixa compacta) → como a paciente está
+   (resumo com veredito) → os indicadores → a evolução, a adesão e as metas → o detalhe por ponto →
+   a qualidade das medidas, recolhida no rodapé. */
 (function (root) {
   'use strict';
   const BT = root.BT;
   const { core, protocols: P } = BT;
-  const { esc, fmt, fa, df, dmy, span, ico, delta, qualityBadge, segHTML, ago, plural } = BT.ui;
+  const { esc, fmt, df, dmy, span, ico, delta, qualityBadge, segHTML, ago, plural } = BT.ui;
   const { slot, lineChart, sparkSVG, dumbbell, decompHTML } = BT.charts;
+  const signed = (v, dec = 1) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmt(Math.abs(v), dec)}`;
 
   /* ---------------- roteiro da consulta ----------------
-     A ordem de uma consulta: medir, avaliar, entregar o relatório, conversar sobre a dieta e
-     ajustá-la, imprimir. Cada passo mostra em que pé está e leva direto à tela certa.
-     O cartão é desenhado na hora e preenchido depois, porque dieta e adesão exigem ler o
-     repositório, e o resto da tela de Início é síncrono. */
+     Faixa compacta: o processo orienta, mas não empurra os dados para baixo. Cada passo mostra em que
+     pé está e leva direto à tela certa. Dieta, adesão e entrega são preenchidas depois (leem o
+     repositório); o resto da tela é síncrono. */
   function flowCard(all) {
     const cur = all.length ? all.at(-1) : null;
     const since = cur ? core.daysBetween(cur.date, core.todayISO()) : null;
-    const step = (n, label, state, action, done) => `<li class="${done ? 'done' : ''}"><span class="n">${done ? ico('check', 13) : n}</span>
+    const step = (n, label, state, action, done) => `<li class="${done ? 'done' : ''}"><span class="n">${done ? ico('check', 12) : n}</span>
       <span class="hs-b"><b>${label}</b><small>${state}</small></span>${action}</li>`;
     const btn = (txt, attrs, primary) => `<button class="btn btn-sm ${primary ? 'btn-primary' : ''}" ${attrs}>${txt}</button>`;
     const first = !all.some((r) => r.date < core.todayISO());
-    return `<div class="card hm-flow"><div class="card-h"><div><h2>Roteiro · ${first ? 'primeira consulta' : 'retorno'}</h2><p>${first ? 'Conhecer, medir, prescrever e entregar' : 'Ver como foi, medir de novo, ajustar e entregar'}</p></div>${BT.consult && BT.consult.active() ? '<span class="badge good">consulta em andamento</span>' : `<button class="btn btn-sm btn-primary" data-act="consult-start">${ico('flag', 15)}Iniciar consulta</button>`}</div>
+    const live = BT.consult && BT.consult.active();
+    return `<section class="hm-flow" aria-label="Roteiro da consulta"><div class="hm-flow-h"><b>${first ? 'Primeira consulta' : 'Retorno'}</b><small class="muted">${first ? 'conhecer, medir, prescrever, entregar' : 'ver como foi, medir, ajustar, entregar'}</small>${live ? '<span class="badge good">em andamento</span>' : `<button class="btn btn-sm btn-primary" data-act="consult-start">${ico('flag', 14)}Iniciar consulta</button>`}</div>
       <ol class="hm-steps">
         ${first ? step(1, 'Anamnese', '<span class="hs-l" data-hm="anamnese">…</span>', btn('Abrir', 'data-go="prontuario" data-tab="anamnese"'), false) : step(1, 'Adesão', '<span class="hs-l" data-hm="adesao">…</span>', btn('Semana', 'data-act="hm-semana"'), false)}
-        ${step(2, 'Avaliação', cur ? `última: ${ago(since)}` : 'nenhuma ainda', btn(cur ? 'Nova' : 'Registrar', 'data-act="new-assessment"', !cur), !!cur && since === 0)}
-        ${step(3, 'Relatório', cur ? `de ${df(cur.date)}` : 'depois da avaliação', cur ? btn('Imprimir', `data-act="report" data-id="${esc(cur.id)}"`) : '', !!cur && since === 0)}
+        ${step(2, 'Avaliação', cur ? `última ${ago(since)}` : 'nenhuma ainda', btn(cur ? 'Nova' : 'Registrar', 'data-act="new-assessment"', !cur), !!cur && since === 0)}
+        ${step(3, 'Relatório', cur ? `de ${df(cur.date)}` : 'após a avaliação', cur ? btn('Imprimir', `data-act="report" data-id="${esc(cur.id)}"`) : '', !!cur && since === 0)}
         ${step(4, first ? 'Dieta' : 'Ajuste da dieta', '<span class="hs-l" data-hm="dieta">…</span>', btn('Abrir', 'data-go="dieta"'), false)}
-        ${step(5, 'Entrega', 'só o cardápio (QR) ou o app do paciente', `<span class="hs-l" data-hm="entrega"></span>`, false)}
-      </ol></div>`;
+        ${step(5, 'Entrega', 'QR ou app do paciente', '<span class="hs-l" data-hm="entrega"></span>', false)}
+      </ol></section>`;
   }
 
   /** Preenche dieta, adesão e entrega, que dependem do repositório. */
@@ -6949,24 +7059,116 @@ body.gated{overflow:hidden}
       n.innerHTML = html;
       if (done) n.closest('li').classList.add('done');
     };
+    const box = (html) => { const n = el.querySelector('[data-hm="adh-card"]'); if (n) n.innerHTML = html; };
     const [plans, meals, anams, dayLogs] = await Promise.all([repo.plans.listByProfile(pid), repo.meals.listByProfile(pid, { from: shift(today, -6), to: today }), repo.anamneses.listByProfile(pid), repo.days.listByProfile(pid)]);
     const overrides = Object.fromEntries(dayLogs.filter((x) => x.dayType).map((x) => [x.date, x.dayType]));
-    set('anamnese', anams.length ? `de ${BT.ui.df(anams.at(-1).date)}` : 'ainda não feita', !!anams.length);
+    set('anamnese', anams.length ? `de ${df(anams.at(-1).date)}` : 'ainda não feita', !!anams.length);
     const plan = BT.plans.activePlan(plans, today);
-    if (!plan) { set('dieta', 'nenhuma dieta vigente', false); set('adesao', 'sem plano para comparar', false); set('entrega', '', false); return; }
+    if (!plan) {
+      set('dieta', 'nenhuma dieta vigente', false); set('adesao', 'sem plano para comparar', false); set('entrega', '', false);
+      box('<div class="empty" style="padding:14px">Sem dieta vigente para comparar. <button class="link" data-go="dieta">Montar a dieta</button></div>');
+      return;
+    }
     const s = plan.strategy, S = s && BT.diet.STRATEGIES[s.kind];
-    set('dieta', `${esc(plan.title)}${S ? ` · ${esc(S.short)}` : ''}${plans.length > 1 ? ` · ${plans.length} no histórico` : ''}`, true);
-    set('entrega', `<button class="btn btn-sm" data-act="plan-deliver">Entregar</button>`, false);
+    set('dieta', `${esc(plan.title)}${S ? ` · ${esc(S.short)}` : ''}`, true);
+    set('entrega', '<button class="btn btn-sm" data-act="plan-deliver">Entregar</button>', false);
     // adesão: a mesma régua da fila e da Semana (não registrou ≠ não seguiu ≠ passou da meta)
     const cat = BT.views.alimentacao.catalog();
-    const wk = BT.progress.weekFor(cat, { plans, meals, overrides, weightAt: (date) => { const w = BT.app.currentWeight(date); return w ? w.weight : null; } }, today).week;
+    const sum = BT.progress.weekFor(cat, { plans, meals, overrides, weightAt: (date) => { const w = BT.app.currentWeight(date); return w ? w.weight : null; } }, today), wk = sum.week;
     const txt = BT.progress.adherenceText(wk);
     set('adesao', txt ? `${txt}${wk.issue ? ` · <b>${{ not_logging: 'registra pouco', not_following: 'não segue o plano', over: 'acima da meta' }[wk.issue]}</b>` : ''}` : 'sem dias com plano para comparar', !!wk.planDays && !wk.issue);
+    box(adherenceHTML(sum, today));
   }
   const shift = (iso, n) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
+  /* ---------------- resumo com veredito ---------------- */
+  /**
+   * Veredito da evolução, na linguagem de quem avalia. Uma mudança de gordura só conta quando passa
+   * do erro de medida (mudança mínima detectável da soma das dobras, ou 0,5 kg na falta dela).
+   */
+  function verdict(ref, cur, n, mdc) {
+    if (n < 2) return { tone: 'neutral', label: 'Ponto de partida', text: 'Primeira avaliação: as próximas mostram a tendência.' };
+    const dF = cur.fatMass - ref.fatMass, dL = cur.leanMass - ref.leanMass, dS = cur.sum - ref.sum;
+    const realFat = mdc ? Math.abs(dS) >= mdc : Math.abs(dF) >= 0.5;
+    if (dL <= -1) return { tone: 'warn', label: 'Atenção à massa magra', text: 'A massa magra caiu mais de 1 kg: revise proteína, energia e treino.' };
+    if (realFat && dF > 0) return { tone: 'warn', label: 'Gordura em alta', text: 'A gordura subiu além do erro de medida.' };
+    if (realFat && dF < 0 && dL > 0.3) return { tone: 'good', label: 'Recomposição corporal', text: 'Perdeu gordura e ganhou massa magra.' };
+    if (realFat && dF < 0) return { tone: 'good', label: 'Evolução favorável', text: 'Perdeu gordura preservando a massa magra.' };
+    return { tone: 'neutral', label: 'Estável', text: 'As variações estão dentro do erro de medida.' };
+  }
+
+  /** Cartão de abertura: a resposta para "como a paciente está?" em uma olhada. */
+  function summaryHTML(app, w, ref, cur, mdc) {
+    const n = w.length, v = verdict(ref, cur, n, mdc), days = core.daysBetween(ref.date, cur.date);
+    const rate = n > 1 ? BT.progress.slopePerWeek(w, 'bodyFat') : null;
+    const g = app.activeGoals().find((x) => x.metric === 'bodyFat');
+    const gp = g ? BT.progress.goalProgress(g, app.goalRows('bodyFat')) : null, GS = gp && BT.progress.GOAL_STATUS[gp.status];
+    const pct = gp ? (gp.pct || 0) : 0;
+    const goal = gp
+      ? `<div class="sm-goal"><div class="sm-goal-h"><span>Meta <b>${fmt(g.target, 1)}%</b> até ${df(g.targetDate)}</span><span class="badge ${GS.tone}">${GS.label}</span></div>
+        <div class="tbar goal-bar" role="img" aria-label="${fmt(pct * 100, 0)}% do caminho até a meta"><i style="width:${pct * 100}%"></i>${gp.expectedPct != null ? `<b style="left:${gp.expectedPct * 100}%" title="Esperado até hoje"></b>` : ''}</div>
+        <small class="muted">${fmt(pct * 100, 0)}% do caminho${gp.remaining > 0 ? ` · faltam ${fmt(gp.remaining, 1)} p.p.` : ''}${gp.projectedDate ? ` · no ritmo atual, ${df(gp.projectedDate)}` : ''}</small></div>`
+      : '<div class="sm-goal"><span class="muted">Sem meta de gordura corporal.</span> <button class="link" data-act="goal-add">Definir meta</button></div>';
+    const head = n > 1
+      ? `<b>${signed(cur.fatMass - ref.fatMass)} kg</b> de gordura, <b>${signed(cur.leanMass - ref.leanMass)} kg</b> de massa magra e <b>${signed(cur.weight - ref.weight)} kg</b> no peso.`
+      : `${fmt(cur.bodyFat, 1)}% de gordura e ${fmt(cur.leanMass, 1)} kg de massa magra.`;
+    return `<section class="card hm-sum" aria-label="Resumo da evolução">
+      <div class="sm-main">
+        <div class="sm-verdict"><span class="badge ${v.tone} lg">${v.label}</span><span class="muted">${n > 1 ? `em ${span(days)} · ${plural(n, 'avaliação', 'avaliações')}` : dmy(cur.date)}</span></div>
+        <p class="sm-head">${head} <span class="muted">${v.text}</span></p>
+        <div class="sm-row">
+          <div class="sm-kpi"><span class="sm-l">Gordura corporal</span><div class="sm-v num">${fmt(cur.bodyFat, 1)}<small>%</small></div>
+            ${n > 1 ? `<div class="sm-d">${delta(cur.bodyFat - ref.bodyFat, 'p.p.', 1, 'down')}<small class="muted">desde ${df(ref.date)}${rate != null ? ` · ${signed(rate, 2)} p.p./sem.` : ''}</small></div>` : ''}</div>
+          ${goal}
+        </div>
+      </div>
+      <div class="sm-side"><h3>De onde veio a variação de peso</h3>${n > 1 ? decompHTML(ref, cur) + '<p class="muted" style="font-size:11.5px;margin:10px 0 0">Peso = massa gorda + massa magra. Na restrição, o ideal é a gordura puxar a queda e a massa magra ficar.</p>' : '<div class="empty" style="padding:12px">Disponível a partir da 2ª avaliação.</div>'}</div>
+    </section>`;
+  }
+
+  /* ---------------- adesão em 7 dias ---------------- */
+  /** Cada um dos últimos 7 dias com o que aconteceu: seguiu, não seguiu, passou da meta ou não registrou. */
+  function adherenceHTML(s, today) {
+    const wk = s.week;
+    const cls = (d) => {
+      if (d.date >= today) return ['today', 'hoje (em andamento)'];
+      if (!d.planned) return ['none', 'sem plano'];
+      if (!d.totals) return ['miss', 'não registrou'];
+      if (d.energy && d.energy.status === 'over') return ['over', 'acima da meta de energia'];
+      if (d.adherence && d.adherence.total && d.adherence.ok / d.adherence.total >= BT.progress.ADH.followedDay) return ['ok', 'seguiu o plano'];
+      return ['off', 'não seguiu'];
+    };
+    const W = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+    const pct = wk.loggedDays ? Math.round((wk.followedDays / wk.loggedDays) * 100) : null;
+    const issue = { not_logging: ['warn', 'Registra pouco'], not_following: ['warn', 'Não segue o plano'], over: ['warn', 'Acima da meta'] }[wk.issue] || (wk.planDays ? ['good', 'Em dia'] : ['neutral', 'Sem dados']);
+    return `<div class="adh-top"><div><div class="adh-v num">${pct == null ? '—' : pct}<small>${pct == null ? '' : '%'}</small></div><small class="muted">dos dias registrados seguindo o plano</small></div><span class="badge ${issue[0]}">${issue[1]}</span></div>
+      <div class="adh-days" role="list" aria-label="Últimos 7 dias">${s.perDay.map((d) => { const [c, l] = cls(d); return `<div role="listitem" class="adh-d ${c}" title="${df(d.date)}: ${l}${d.energy ? ` · ${fmt(d.energy.pct * 100, 0)}% da energia` : ''}" aria-label="${df(d.date)}: ${l}"><i></i><small>${W[new Date(d.date + 'T12:00:00').getDay()]}</small></div>`; }).join('')}</div>
+      <div class="legend adh-leg"><span><i class="ok"></i>Seguiu</span><span><i class="off"></i>Não seguiu</span><span><i class="over"></i>Acima da meta</span><span><i class="miss"></i>Não registrou</span></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">${wk.planDays ? `${wk.loggedDays} de ${wk.planDays} dias registrados${wk.energyPct ? ` · energia média ${fmt(wk.energyPct * 100, 0)}% da meta` : ''}` : 'Sem dias com plano na semana.'}</p>`;
+  }
+
+  /* ---------------- qualidade (rodapé) ---------------- */
+  /** Qualidade das avaliações numa linha; o detalhe abre sob demanda. */
+  function qualityHTML(app, state, w, all) {
+    const qs = w.map((r) => BT.quality.assess(r).level), qn = (l) => qs.filter((x) => x === l).length;
+    let maxGap = 0, gapAt = null;
+    for (let i = 1; i < all.length; i++) { const g = core.daysBetween(all[i - 1].date, all[i].date); if (g > maxGap) { maxGap = g; gapAt = all[i - 1].date; } }
+    const tem = app.profileTem(), ig = state.integrity;
+    return `<details class="card hm-quality"><summary><span class="hq-t">${ico('shield', 16)}<b>Qualidade dos dados</b></span>
+        <span class="hq-chips">${['good', 'review', 'alert', 'single'].filter(qn).map((l) => `${qualityBadge(l)}<b class="num">${qn(l)}</b>`).join(' ')}<span class="chip">${w.length - qn('single')}/${w.length} com leituras repetidas</span>${tem ? `<span class="chip">TEM ${fmt(tem.tem, 2)} mm</span>` : ''}${ig.available ? `<span class="chip">${ig.valid === ig.total ? 'registros íntegros' : `integridade ${ig.valid}/${ig.total}`}</span>` : ''}</span><span class="hq-more">Detalhes</span></summary>
+      <div class="hq-body">
+        <div class="kv"><span>Avaliações no período</span><b>${w.length}</b></div>
+        <div class="kv"><span>Com leituras repetidas</span><b>${w.length - qn('single')} de ${w.length}</b></div>
+        <div class="kv"><span>Maior intervalo sem avaliação</span><b>${all.length > 1 ? span(maxGap) + (gapAt ? ` <span class="muted" style="font-weight:400">após ${df(gapAt)}</span>` : '') : '—'}</b></div>
+        <div class="kv"><span>Integridade dos registros</span><b>${ig.available ? `${ig.valid}/${ig.total}` : 'indisponível'}</b></div>
+        <div class="kv"><span>Erro técnico (TEM) do perfil</span><b>${tem ? `${fmt(tem.tem, 2)} mm · ${fmt(tem.relative, 1)}%` : '—'}</b></div>
+        ${qn('single') === w.length ? `<div class="callout" style="margin-top:12px">${ico('info')}<span>Faça 2 a 3 leituras por ponto. Assim o app calcula o erro técnico da medida e indica quais variações são reais e quais estão dentro do erro.</span></div>` : ''}
+        <p class="muted" style="font-size:12px;margin:10px 0 0">Erro típico da equação ≈ ±3,5 p.p. em relação a métodos de referência. Para acompanhar a evolução, compare avaliações feitas com o mesmo protocolo e avaliador.</p>
+      </div></details>`;
+  }
+
   function tableHTML(data, cols, withQuality) {
-    return `<div class="tbl-wrap" style="max-height:420px"><table class="tbl"><thead><tr><th>Data</th>${cols.map((c) => `<th>${c[1]}</th>`).join('')}${withQuality ? '<th class="l">Qualidade</th>' : ''}</tr></thead><tbody>${data.slice().reverse().map((r) => `<tr><td>${BT.ui.df(r.date)}</td>${cols.map((c) => `<td>${fmt(r[c[0]], c[2])}</td>`).join('')}${withQuality ? `<td class="l">${qualityBadge(BT.quality.assess(r).level)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    return `<div class="tbl-wrap" style="max-height:420px"><table class="tbl"><thead><tr><th>Data</th>${cols.map((c) => `<th>${c[1]}</th>`).join('')}${withQuality ? '<th class="l">Qualidade</th>' : ''}</tr></thead><tbody>${data.slice().reverse().map((r) => `<tr><td>${df(r.date)}</td>${cols.map((c) => `<td>${fmt(r[c[0]], c[2])}</td>`).join('')}${withQuality ? `<td class="l">${qualityBadge(BT.quality.assess(r).level)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   }
 
   function perimSummary(state) {
@@ -6988,66 +7190,58 @@ body.gated{overflow:hidden}
       return;
     }
     const w = app.windowRows(all), ref = w[0], cur = w.at(-1);
-    const days = core.daysBetween(ref.date, cur.date), since = core.daysBetween(cur.date, core.todayISO());
+    const since = core.daysBetween(cur.date, core.todayISO());
     const t0 = core.tm(ref.date), t1 = core.tm(cur.date);
     const sites = P.displaySites(profile.protocolId);
     const mixed = new Set(state.assessments.map((a) => a.protocolId)).size > 1;
-    const qs = w.map((r) => BT.quality.assess(r).level), qn = (l) => qs.filter((x) => x === l).length;
-    let maxGap = 0, gapAt = null;
-    for (let i = 1; i < all.length; i++) { const g = core.daysBetween(all[i - 1].date, all[i].date); if (g > maxGap) { maxGap = g; gapAt = all[i - 1].date; } }
     const sumMdc = app.sumMdc();
+    // indicador: valor, variação colorida pelo que é bom (gordura cair, massa magra subir) e minigráfico com o ponto atual
     const tile = (label, color, key, unit, dec, pol, thr = 0, mdc = null) => {
       const d = cur[key] - ref[key], within = mdc && w.length > 1 && Math.abs(d) < mdc;
-      return `<div class="card tile"><div class="t-label"><i style="background:${color}"></i>${label}</div><div class="t-value">${fmt(cur[key], dec)}<span class="t-unit">${unit}</span></div><div class="row" style="gap:8px">${w.length > 1 ? delta(d, unit, dec, within ? 'none' : pol, thr) : ''}<span class="t-ctx">${w.length > 1 ? 'vs ' + df(ref.date) : 'primeira avaliação'}</span></div>${within ? `<span class="t-ctx" title="Mudança mínima detectável: ±${fmt(mdc, 1)} ${unit.trim()}">≈ dentro do erro de medida</span>` : ''}${slot((e) => { e.innerHTML = sparkSVG(w.map((r) => r[key]), color, Math.max(120, e.clientWidth), 34); }, 'spark')}</div>`;
+      return `<div class="card tile kpi"><div class="t-label"><i style="background:${color}"></i>${label}</div><div class="t-value num">${fmt(cur[key], dec)}<span class="t-unit">${unit}</span></div><div class="t-foot">${w.length > 1 ? delta(d, unit.trim(), dec, within ? 'none' : pol, thr) : '<span class="t-ctx">primeira avaliação</span>'}${within ? `<span class="t-ctx" title="Mudança mínima detectável: ±${fmt(mdc, 1)} ${unit.trim()}">no erro de medida</span>` : ''}</div>${slot((e) => { e.innerHTML = sparkSVG(w.map((r) => r[key]), color, Math.max(120, e.clientWidth), 32); }, 'spark')}</div>`;
     };
     const notApplicable = all.filter((r) => !r.applicable).length;
     const cs = app.consentStatus();
+    // avisos numa faixa só, do mais grave para o mais leve
+    const alerts = [
+      cs !== 'ok' && ['warn', 'shield', `<b>${cs === 'revoked' ? 'Consentimento revogado' : cs === 'outdated' ? 'Termo de consentimento atualizado' : 'Consentimento não registrado'}</b> · dados de saúde exigem autorização do titular (ou responsável legal). <button class="link" data-act="edit-profile" data-id="${esc(profile.id)}">${cs === 'revoked' ? 'Ver perfil' : 'Registrar consentimento'}</button>`],
+      notApplicable && ['warn', 'alert', `${notApplicable} avaliação(ões) sem cálculo com <b>${esc(all.find((r) => !r.applicable).method.name)}</b> (faltam pontos ou estatura): ficam fora dos gráficos de composição.`],
+      mixed && ['warn', 'alert', 'Avaliações com <b>protocolos diferentes</b>: a soma de dobras e o %GC só se comparam dentro do mesmo protocolo.'],
+      since > 45 && ['info', 'info', `<b>Última avaliação há ${span(since)}.</b> Um intervalo regular (ex.: a cada 4 semanas) dá tendências mais seguras. <button class="link" data-act="new-assessment">Registrar nova avaliação</button>`],
+    ].filter(Boolean);
 
     el.innerHTML = `
-    <div class="filters">${segHTML('period', app.PERIODS, state.ui.period)}<span class="context">${w.length > 1 ? `${dmy(ref.date)} → ${dmy(cur.date)} · ${plural(w.length, 'avaliação', 'avaliações')} · ${span(days)}` : `primeira avaliação, em ${dmy(cur.date)}`} · ${app.formulaNote()}</span><span class="spacer"></span>${app.formulaPickHTML()}<button class="btn btn-sm" data-act="report" data-id="${esc(cur.id)}">${ico('download', 15)}Relatório PDF</button></div>
-    ${cs !== 'ok' ? `<div class="callout warn" style="margin-bottom:12px">${ico('shield')}<div><b>${cs === 'revoked' ? 'Consentimento revogado' : cs === 'outdated' ? 'Termo de consentimento atualizado' : 'Consentimento não registrado'}</b> para ${esc(profile.name)}. Dados de saúde exigem autorização do titular (ou responsável legal). <button class="link" data-act="edit-profile" data-id="${esc(profile.id)}">${cs === 'revoked' ? 'Ver perfil' : 'Registrar consentimento'}</button></div></div>` : ''}
-    ${notApplicable ? `<div class="callout warn" style="margin-bottom:12px">${ico('alert')}<span>${notApplicable} avaliação(ões) não podem ser calculadas com <b>${esc(all.find((r) => !r.applicable).method.name)}</b> (faltam pontos ou estatura) e ficam fora dos gráficos de composição.</span></div>` : ''}
-    ${since > 45 ? `<div class="callout warn" style="margin-bottom:12px">${ico('info')}<div><b>Última avaliação há ${span(since)}.</b> Para acompanhar tendências com segurança, mantenha um intervalo regular (ex.: a cada 4 semanas). <button class="link" data-act="new-assessment">Registrar nova avaliação</button></div></div>` : ''}
-    ${mixed ? `<div class="callout warn" style="margin-bottom:12px">${ico('alert')}<span>Este perfil tem avaliações com <b>protocolos diferentes</b>. A soma de dobras e o %GC só são comparáveis dentro do mesmo protocolo.</span></div>` : ''}
+    <div class="filters">${segHTML('period', app.PERIODS, state.ui.period)}<span class="context">${w.length > 1 ? `${dmy(ref.date)} → ${dmy(cur.date)}` : `primeira avaliação, em ${dmy(cur.date)}`} · ${app.formulaNote()}</span><span class="spacer"></span>${app.formulaPickHTML()}<button class="btn btn-sm" data-act="report" data-id="${esc(cur.id)}">${ico('download', 15)}Relatório PDF</button></div>
+    ${alerts.length ? `<div class="hm-alerts">${alerts.map(([tone, ic, html]) => `<div class="callout ${tone === 'info' ? '' : tone}">${ico(ic)}<span>${html}</span></div>`).join('')}</div>` : ''}
     ${flowCard(all)}
-    <div class="grid tiles">
+    ${summaryHTML(app, w, ref, cur, sumMdc)}
+    <div class="grid tiles kpis">
       ${tile('Peso', 'var(--weight)', 'weight', ' kg', 1, 'none')}
       ${tile('Massa gorda', 'var(--fat)', 'fatMass', ' kg', 1, 'down')}
-      ${tile('Massa magra estimada', 'var(--lean)', 'leanMass', ' kg', 1, 'up', 0.5)}
-      ${tile(`Soma das dobras (${app.sumLabel()})`, 'var(--sum)', 'sum', ' mm', 0, 'down', 0, sumMdc)}
+      ${tile('Massa magra', 'var(--lean)', 'leanMass', ' kg', 1, 'up', 0.5)}
+      ${tile(`Soma das dobras · ${app.sumLabel()}`, 'var(--sum)', 'sum', ' mm', 0, 'down', 0, sumMdc)}
+    </div>
+    <div class="grid home-a">
+      <div class="card">
+        <div class="card-h"><div><h2>Gordura corporal ao longo do tempo</h2><p>${esc(cur.method.name)} · cada ponto é uma avaliação${app.goalRefs('bodyFat').length ? ' · tracejado = meta' : ''}</p></div>${segHTML('homeMode', [['chart', 'Gráfico'], ['table', 'Tabela']], state.ui.homeMode)}</div>
+        ${state.ui.homeMode === 'chart'
+          ? slot((e) => lineChart(e, { rows: w, key: 'bodyFat', name: 'Gordura corporal', short: 'Gordura', unit: '%', unitShort: '%', color: 'var(--fat)', height: 270, t0, t1, group: 'home', footer: app.qualityFooter, refs: app.goalRefs('bodyFat') }))
+          : tableHTML(w, [['bodyFat', 'Gordura (%)', 1], ['fatMass', 'Massa gorda (kg)', 1], ['leanMass', 'Massa magra (kg)', 1], ['weight', 'Peso (kg)', 1]])}
+      </div>
+      <div class="stack">
+        <div class="card"><div class="card-h"><div><h2>Adesão à dieta</h2><p>Últimos 7 dias</p></div><button class="link" data-act="hm-semana">Ver semana</button></div><div data-hm="adh-card"><div class="empty" style="padding:14px">Carregando…</div></div></div>
+      </div>
+    </div>
+    <div class="grid home-b">
+      <div class="card"><div class="card-h"><div><h2>Dobras cutâneas por ponto</h2><p>${df(ref.date)} → ${df(cur.date)}, em mm · onde a gordura saiu ou entrou</p></div><div class="legend"><span><i class="o"></i>Referência</span><span><i class="c" style="background:var(--sum)"></i>Atual</span></div></div>${slot((e) => dumbbell(e, ref, cur, sites))}</div>
+      <div class="card"><div class="card-h"><div><h2>Perímetros</h2><p>Medidas mais recentes</p></div>${state.assessments.some((a) => a.perimeters) ? '<button class="link" data-go="evolucao" data-tab="perimetros">Ver evolução</button>' : ''}</div>${perimSummary(state)}</div>
     </div>
     <div class="grid home-c">
       ${BT.trackUI.goalsCard()}
       ${BT.trackUI.weightCard()}
       ${BT.trackUI.indicesCard(cur, profile)}
     </div>
-    <div class="grid home-a">
-      <div class="card">
-        <div class="card-h"><div><h2>Gordura corporal</h2><p>Estimativa por ${esc(cur.method.name)} · cada ponto é uma avaliação</p></div>${segHTML('homeMode', [['chart', 'Gráfico'], ['table', 'Tabela']], state.ui.homeMode)}</div>
-        <div class="hero"><div class="hero-v">${fmt(cur.bodyFat, 1)}<small>%</small></div><div style="padding-bottom:6px">${w.length > 1 ? delta(cur.bodyFat - ref.bodyFat, 'p.p.', 1, 'down') + ` <span class="muted" style="font-size:13px">desde ${df(ref.date)}</span>` : ''}</div></div>
-        ${state.ui.homeMode === 'chart'
-          ? slot((e) => lineChart(e, { rows: w, key: 'bodyFat', name: 'Gordura corporal', short: 'Gordura', unit: '%', unitShort: '%', color: 'var(--fat)', height: 230, t0, t1, group: 'home', footer: app.qualityFooter, refs: app.goalRefs('bodyFat') }))
-          : tableHTML(w, [['bodyFat', 'Gordura (%)', 1], ['fatMass', 'Massa gorda (kg)', 1], ['leanMass', 'Massa magra (kg)', 1], ['weight', 'Peso (kg)', 1]])}
-        <p class="muted" style="font-size:12px;margin:10px 0 0">Erro típico da equação ≈ ±3,5 p.p. em relação a métodos de referência. Para acompanhar a evolução, compare avaliações feitas com o mesmo protocolo e avaliador.</p>
-      </div>
-      <div class="stack">
-        <div class="card"><div class="card-h"><div><h2>De onde veio a variação de peso</h2><p>${w.length > 1 ? `${df(ref.date)} → ${df(cur.date)} · ` : ''}peso = massa gorda + massa magra</p></div></div>${w.length > 1 ? decompHTML(ref, cur) : '<div class="empty" style="padding:12px">Disponível a partir da 2ª avaliação.</div>'}</div>
-        <div class="card">
-          <div class="card-h"><div><h2>Qualidade dos dados</h2><p>Avaliações do período selecionado</p></div></div>
-          <div class="kv"><span>Avaliações no período</span><b>${w.length}</b></div>
-          <div class="kv"><span>Com leituras repetidas</span><b>${w.length - qn('single')} de ${w.length}</b></div>
-          <div class="kv"><span>Situação</span><span class="row" style="gap:6px;justify-content:flex-end">${['good', 'review', 'alert', 'single'].filter(qn).map((l) => `${qualityBadge(l)}<b class="num">${qn(l)}</b>`).join(' ')}</span></div>
-          <div class="kv"><span>Maior intervalo sem avaliação</span><b>${all.length > 1 ? span(maxGap) + (gapAt ? ` <span class="muted" style="font-weight:400">após ${df(gapAt)}</span>` : '') : '—'}</b></div>
-          <div class="kv"><span>Integridade dos registros</span><b>${state.integrity.available ? `${state.integrity.valid === state.integrity.total ? ico('shield', 15) : ico('alert', 15)} ${state.integrity.valid}/${state.integrity.total}` : 'indisponível'}</b></div>
-          <div class="kv"><span>Erro técnico (TEM) do perfil</span><b>${(() => { const t = app.profileTem(); return t ? `${fmt(t.tem, 2)} mm · ${fmt(t.relative, 1)}%` : '—'; })()}</b></div>
-          ${qn('single') === w.length ? `<div class="callout" style="margin-top:12px">${ico('info')}<span>Faça 2 a 3 leituras por ponto. Assim o app calcula o erro técnico da medida e indica quais variações são reais e quais estão dentro do erro.</span></div>` : ''}
-        </div>
-      </div>
-    </div>
-    <div class="grid home-b">
-      <div class="card"><div class="card-h"><div><h2>Dobras cutâneas por ponto</h2><p>Referência (${df(ref.date)}) → atual (${df(cur.date)}), em mm</p></div><div class="legend"><span><i class="o"></i>Referência</span><span><i class="c" style="background:var(--sum)"></i>Atual</span></div></div>${slot((e) => dumbbell(e, ref, cur, sites))}</div>
-      <div class="card"><div class="card-h"><div><h2>Perímetros</h2><p>Medidas mais recentes</p></div>${state.assessments.some((a) => a.perimeters) ? '<button class="link" data-go="evolucao" data-tab="perimetros">Ver evolução</button>' : ''}</div>${perimSummary(state)}</div>
-    </div>`;
+    ${qualityHTML(app, state, w, all)}`;
     fillFlow(el);
   }
 
@@ -7056,7 +7250,7 @@ body.gated{overflow:hidden}
   BT.app.on('hm-diario', () => { const ui = BT.app.state.ui; ui.foodTab = 'dia'; ui.mealDate = core.todayISO(); BT.app.go('alimentacao'); });
 
   BT.views = BT.views || {};
-  BT.views.inicio = { title: 'Início', patient: { title: 'Meu dia', subtitle: 'Sua próxima refeição, a água, o peso e como foram os últimos dias' }, tab: 'Início', subtitle: 'Resumo da composição corporal e da qualidade das avaliações', icon: 'home', needsProfile: true, render, tableHTML };
+  BT.views.inicio = { title: 'Início', patient: { title: 'Meu dia', subtitle: 'Sua próxima refeição, a água, o peso e como foram os últimos dias' }, tab: 'Início', subtitle: 'Como a paciente está, o que fazer agora e a evolução da composição corporal', icon: 'home', needsProfile: true, render, tableHTML, verdict };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -8470,6 +8664,7 @@ body.gated{overflow:hidden}
       ${cur.kind === 'maintenance' ? '' : `<div class="dt-mag">
         <div class="chips">${S.presets.map(([v, l]) => `<button type="button" class="chip-t" aria-pressed="${cur.mode === 'pct' && +cur.value === v}" data-act="dt-mag" data-v="${v}">${esc(l)}</button>`).join('')}</div>
         <label class="field" style="max-width:220px;margin-top:8px"><span>Ou em kcal por dia</span><input class="input num" id="dt-kcal" inputmode="numeric" value="${cur.mode === 'kcal' ? fmt(cur.value, 0) : ''}" placeholder="ex.: 500"></label></div>`}
+      ${res ? `<div class="dt-bridge"><h3>De onde vem a meta</h3>${bridgeHTML(spend, res)}</div>` : ""}
       ${res ? `<div class="dt-nums" style="margin-top:12px">
         ${kv('Meta de energia', kcal(res.target), res.delta ? `${res.delta > 0 ? '+' : '−'}${fmt(Math.abs(res.delta), 0)} kcal sobre o gasto (${fmt(Math.abs(res.pct), 0)}%)` : 'igual ao gasto')}
         ${res.targetTrain != null ? kv('Dia de treino · descanso', `${fmt(res.targetTrain, 0)} · ${fmt(res.targetRest, 0)} kcal`, 'a ênfase vale para os dois') : ''}
@@ -8506,16 +8701,47 @@ body.gated{overflow:hidden}
     const cat = FU.cat(), menu = P.menuTotals(cat, plan);
     const meals = P.sortMeals(plan.meals);
     const withFood = meals.filter((m) => m.options.some((o) => o.items.length)).length;
-    const line = (k, label) => {
-      const t = targets && targets[k], v = menu[k].value, n = F.NUTRIENTS[k];
-      const pr = t ? P.progress(k, v, t) : null;
-      return `<div class="dt-cmp"><span>${label}</span><b>${fmt(v, n.dec)} ${n.unit}</b>${t ? `<span class="muted">de ${fmt(t.value, n.dec)}</span><span class="badge ${pr && (pr.status === 'hit' ? 'good' : pr.status === 'over' ? 'warn' : pr.status === 'near' ? 'warn' : 'crit')}">${pr ? fmt(pr.pct * 100, 0) : '—'}%</span>` : '<span class="muted">sem meta</span><span></span>'}</div>`;
-    };
     return card(4, 'Cardápio', `${withFood} de ${meals.length} refeições com alimentos`, `
-      ${withFood ? `<div class="dt-cmps">${P.TARGET_KEYS.map((k) => line(k, { energy_kcal: 'Energia', protein_g: 'Proteína', carbohydrate_g: 'Carboidrato', fat_g: 'Lipídeo', fiber_g: 'Fibra' }[k])).join('')}</div>
+      ${withFood ? `<div class="bullets">${P.TARGET_KEYS.map((k) => bulletHTML({ energy_kcal: 'Energia', protein_g: 'Proteína', carbohydrate_g: 'Carboidrato', fat_g: 'Lipídeo', fiber_g: 'Fibra' }[k], menu[k].value, targets && targets[k], F.NUTRIENTS[k], k)).join('')}</div>
         <p class="muted" style="font-size:11.5px;margin:10px 0 0">Soma da opção principal de cada refeição, frente às metas do plano.</p>`
         : '<div class="empty" style="padding:14px">Nenhuma refeição com alimentos. O cardápio é o que transforma as metas em comida.</div>'}
       <div class="row" style="gap:6px;margin-top:12px">${withFood ? '' : `<button class="btn btn-primary" data-act="plan-generate" title="Refeições comuns, com principal e substituição, nas porções que fecham as metas. Respeita padrão alimentar, alergias e aversões da anamnese.">${ico('target', 15)}Gerar cardápio pelas metas</button>`}<button class="btn ${withFood ? 'btn-primary' : ''}" data-act="dt-menu">${ico('meal', 15)}${withFood ? 'Editar cardápio' : 'Montar à mão'}</button>${withFood ? `<button class="btn btn-sm" data-act="plan-generate">${ico('target', 15)}Gerar de novo</button>` : ''}${withFood ? `<button class="btn btn-sm" data-act="plan-report">${ico('download', 15)}Relatório</button>` : ''}</div>`);
+  }
+
+  /* ---------------- visuais ---------------- */
+  /**
+   * Cascata de energia: de onde vem a meta. Cada degrau soma (ou tira) do anterior, na mesma escala:
+   * TMB → + rotina → + treino = gasto → ± ênfase = meta.
+   */
+  function bridgeHTML(spend, res) {
+    const bmr = spend.bmr, base = spend.base, tee = spend.tee, target = res ? res.target : null;
+    const max = Math.max(tee, target || 0) * 1.04;
+    const pc = (v) => `${(v / max) * 100}%`;
+    const row = (label, from, to, cls, value, strong) => `<div class="br-row ${strong ? 'br-total' : ''}"><span class="br-l">${label}</span><span class="br-track"><i class="${cls}" style="left:${pc(Math.min(from, to))};width:${pc(Math.abs(to - from))}"></i></span><b class="br-v num">${value}</b></div>`;
+    return `<div class="bridge" role="img" aria-label="TMB ${fmt(bmr, 0)}, rotina ${fmt(base - bmr, 0)}, treino ${fmt(tee - base, 0)}, gasto ${fmt(tee, 0)}${target != null ? `, ênfase ${fmt(target - tee, 0)}, meta ${fmt(target, 0)}` : ''} kcal">
+      ${row('TMB', 0, bmr, 'br-bmr', fmt(bmr, 0))}
+      ${row('+ Rotina', bmr, base, 'br-add', `+${fmt(base - bmr, 0)}`)}
+      ${tee - base > 0 ? row('+ Treino', base, tee, 'br-add', `+${fmt(tee - base, 0)}`) : ''}
+      ${row('= Gasto', 0, tee, 'br-tee', kcal(tee), true)}
+      ${target != null && Math.round(target - tee) !== 0 ? row('Ênfase', tee, target, target < tee ? 'br-cut' : 'br-gain', `${target > tee ? '+' : '−'}${fmt(Math.abs(target - tee), 0)}`) : ''}
+      ${target != null ? row('= Meta', 0, target, 'br-meta', kcal(target), true) : ''}
+    </div>`;
+  }
+
+  /**
+   * Gráfico de bala: o valor do cardápio contra a meta. Faixa sombreada = aceitável (±10% para
+   * energia e macros; de 100% a 150% para proteína e fibra, que são mínimos); traço = a meta.
+   */
+  function bulletHTML(label, value, t, n, key) {
+    if (!t) return `<div class="bl-row"><span class="bl-l">${label}</span><span class="bl-track"></span><span class="bl-v"><b class="num">${fmt(value, n.dec)} ${n.unit}</b><small class="muted">sem meta</small></span></div>`;
+    const kind = P.TARGET_KIND[key], pr = P.progress(key, value, t);
+    const max = Math.max(value, t.value * (kind === 'min' ? 1.6 : 1.3));
+    const pc = (v) => `${Math.min(100, (v / max) * 100)}%`;
+    const lo = kind === 'min' ? t.value : t.value * 0.9, hi = kind === 'min' ? t.value * 1.5 : t.value * 1.1;
+    const tone = pr.status === 'hit' ? 'good' : pr.status === 'over' || pr.status === 'near' ? 'warn' : 'crit';
+    return `<div class="bl-row"><span class="bl-l">${label}</span>
+      <span class="bl-track" role="img" aria-label="${label}: ${fmt(value, n.dec)} de ${fmt(t.value, n.dec)} ${n.unit} (${fmt(pr.pct * 100, 0)}%)"><i class="bl-band" style="left:${pc(lo)};width:calc(${pc(hi)} - ${pc(lo)})"></i><i class="bl-bar ${tone}" style="width:${pc(value)}"></i><i class="bl-tick" style="left:${pc(t.value)}"></i></span>
+      <span class="bl-v"><b class="num">${fmt(value, n.dec)} ${n.unit}</b><small class="muted">de ${fmt(t.value, n.dec)}</small><span class="badge ${tone}">${fmt(pr.pct * 100, 0)}%</span></span></div>`;
   }
 
   /* ---------------- auxiliares de layout ---------------- */
