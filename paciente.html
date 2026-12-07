@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack · paciente</title>
-<!-- BodyTrack 12.6.0 · app do paciente · gerado em 2026-12-07T03:09:50.122Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.7.0 · app do paciente · gerado em 2026-12-07T09:48:15.089Z a partir de src/ — não edite este arquivo -->
 <script>window.BT_PATIENT_ONLY = true;</script>
 <style>
 /* =========================================================
@@ -250,12 +250,6 @@ textarea.input{height:auto;min-height:84px;padding:10px 11px;resize:vertical}
 .tt-foot{margin-top:7px;padding-top:7px;border-top:1px solid var(--border)}
 
 /* ---------- Mapa corporal ---------- */
-.body-grid{grid-template-columns:minmax(0,1.8fr) minmax(360px,1fr);margin-top:16px}
-.timeline{display:flex;align-items:center;gap:16px}
-.tl-main{flex:1;min-width:0}
-.tl-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
-.tl-head b{font-size:16px}
-.tl-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
 input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fig{min-width:0}
@@ -265,7 +259,6 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .sil-f{fill:var(--body-fill)}
 .sil-h{fill:var(--body-hair);stroke:var(--body-line);stroke-width:1.5;stroke-linejoin:round}
 .sil-d{fill:none;stroke:var(--body-detail);stroke-width:1.3;stroke-linecap:round}
-.lead{fill:none;stroke:var(--ink-3);stroke-width:1;opacity:.75}
 .lbl-n{fill:var(--ink-2);font-size:13px;font-weight:600}
 .lbl-v{fill:var(--ink);font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
 .lbl-d{font-size:13px;font-weight:700}
@@ -278,12 +271,77 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .mk-g.hl .mk-ring{opacity:1}
 .band{fill:none;stroke:var(--perim);stroke-width:3}
 .scale-bar{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid),var(--div-pos))}
-.site-row{display:grid;grid-template-columns:minmax(96px,1fr) 64px 58px 52px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--border);border-radius:8px;font-size:13.5px}
-.site-row:last-child{border-bottom:0}
-.site-row:hover{background:var(--surface-2)}
-.site-row>div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
-.site-row .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.site-row .d{text-align:right}
+
+/* mapa corporal: linha do tempo compacta (pontos na escala das datas) */
+.bm-tl{display:flex;align-items:center;gap:16px;padding:10px 18px 10px 12px;margin-top:4px}
+.bm-tl-h{display:flex;flex-direction:column;gap:1px;flex:none;min-width:190px}
+.bm-tl-h b{font-size:15px}
+.bm-tl-h small{font-size:12px}
+.bm-track{flex:1;min-width:0;padding:0 8px}
+.bm-dots{position:relative;height:22px}
+.bm-line{position:absolute;left:0;right:0;top:10px;height:2px;border-radius:2px;background:var(--border-strong)}
+.bm-dot{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;padding:0;border-radius:99px;border:2px solid var(--surface);background:var(--surface-3);box-shadow:0 0 0 1px var(--border-strong);cursor:pointer;transition:transform .15s}
+.bm-dot.past{background:color-mix(in srgb,var(--accent) 45%,var(--surface-3))}
+.bm-dot.on{background:var(--accent);transform:scale(1.35);box-shadow:0 0 0 1px var(--accent)}
+.bm-dot:hover{transform:scale(1.25)}
+.bm-dot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bm-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+
+/* mapa corporal: resumo por região */
+.bm-sum{margin-top:16px}
+.bm-sum:empty{display:none}
+.bm-sum-in{display:flex;align-items:stretch;gap:0;padding:0;overflow:hidden}
+.bm-t{display:flex;flex-direction:column;gap:3px;padding:14px 20px;border-right:1px solid var(--border);min-width:150px}
+.bm-tv{font-size:26px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.bm-tv small{font-size:14px;color:var(--ink-3);font-weight:650}
+.bm-t.good .bm-tv{color:var(--good-ink)}
+.bm-t.bad .bm-tv{color:var(--crit-ink)}
+.bm-t small{font-size:12px}
+.bm-say{margin:0;padding:14px 20px;flex:1;align-self:center;font-size:14px;line-height:1.55;color:var(--ink-2);max-width:72ch}
+.bm-say b{color:var(--ink)}
+
+/* mapa corporal: figura (onde) + lista ordenada (quanto) */
+.bm-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);margin-top:16px;align-items:start}
+.bm-figcard .figs{max-width:520px;margin:0 auto}
+.bm-figcard .fig svg{max-height:480px}
+.bm-note{margin:8px 0 0;text-align:center;font-size:12px}
+.mk-n{font-size:11.5px;font-weight:800;pointer-events:none}
+.mk-g{cursor:default}
+.mk-g .mk-ring{stroke-width:3}
+.bm-rank-h{align-items:flex-start;gap:12px}
+.bm-key{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-3);white-space:nowrap;flex:none;margin-top:4px}
+.bm-key .scale-bar{display:block;width:90px;height:6px}
+.rk-row{display:grid;grid-template-columns:26px minmax(120px,1.1fr) minmax(90px,1.4fr) 54px 64px;gap:12px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--border);border-radius:8px}
+.rk-row:last-child{border-bottom:0}
+.rk-row:hover,.rk-row.hl{background:var(--surface-2)}
+.rk-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:99px;font-size:11.5px;font-weight:800;box-shadow:0 0 0 1px var(--border)}
+.rk-name{display:flex;flex-direction:column;min-width:0;font-weight:600;font-size:13.5px}
+.rk-name small{font-weight:500;font-size:12px}
+.rk-bar{position:relative;height:12px;border-radius:4px;background:var(--surface-2)}
+.rk-fill{position:absolute;top:0;bottom:0;border-radius:3px}
+.rk-fill.neg{background:var(--div-neg)}
+.rk-fill.pos{background:var(--div-pos)}
+.rk-fill.mid{background:var(--ink-3);opacity:.45}
+.rk-zero{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink-2);border-radius:1px}
+.rk-v{text-align:right;font-size:14px}
+.rk-d{text-align:right;font-size:12px}
+.rk-wide{grid-column:4 / span 2}
+@media (max-width:1100px){.bm-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .bm-tl{flex-wrap:wrap;gap:8px 12px}
+  .bm-tl-h{min-width:0;flex:1}
+  .bm-track{flex-basis:100%;padding:0 10px}
+  .bm-sum-in{flex-wrap:wrap}
+  .bm-t{flex:1 1 33%;min-width:0;padding:12px 14px;border-bottom:1px solid var(--border)}
+  .bm-tv{font-size:21px}
+  .bm-t:first-child{flex-basis:100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px;border-right:0}
+  .bm-t:first-child .t-label{flex-basis:100%}
+  .bm-say{flex-basis:100%;padding:12px 14px;font-size:13.5px}
+  .rk-row{grid-template-columns:24px minmax(0,1fr) 70px 50px;gap:8px}
+  .rk-d{display:none}
+  .rk-wide{grid-column:4}
+  .bm-rank-h{flex-direction:column}
+}
 
 /* ---------- Avaliações (lista celular) ---------- */
 .c-list{display:none}
@@ -1024,7 +1082,7 @@ body.gated{overflow:hidden}
 
 @media (max-width:1100px){
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .home-a,.home-b,.body-grid{grid-template-columns:minmax(0,1fr)}
+  .home-a,.home-b{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -1056,7 +1114,6 @@ body.gated{overflow:hidden}
   .only-wide{display:none!important}
   .hero-v{font-size:40px}
   .decomp{grid-template-columns:88px minmax(0,1fr) 70px}
-  .site-row{grid-template-columns:minmax(0,1fr) 70px 62px 56px}
   .site-in{grid-template-columns:minmax(0,1fr) repeat(3,52px)}
   .site-in .res{grid-column:1/-1;text-align:left;display:flex;gap:8px;align-items:baseline}
   .site-in .res small{display:inline}
@@ -1151,7 +1208,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.6.0',
+    APP_VERSION: '12.7.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -6291,10 +6348,10 @@ body.gated{overflow:hidden}
   function mixHex(a, b, t) { try { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); } catch (e) { return a; } }
   /** Divergente: azul (redução) ↔ cinza (igual) ↔ vermelho (aumento). Saturação total em ±50%.
       @param scope elemento cujas variáveis CSS definem a paleta (padrão: documento) */
-  function changeColor(cur, ref, scope) {
+  function changeColor(cur, ref, scope, full = 0.5) {
     const v = (n) => (scope ? getComputedStyle(scope).getPropertyValue(n).trim() : cssv(n));
     if (!Number.isFinite(cur) || !Number.isFinite(ref) || ref === 0) return v('--div-mid');
-    const r = Math.max(-1, Math.min(1, (cur - ref) / ref / 0.5));
+    const r = Math.max(-1, Math.min(1, (cur - ref) / ref / full));
     return mixHex(v('--div-mid'), v(r < 0 ? '--div-neg' : '--div-pos'), Math.min(1, Math.abs(r) * 1.15));
   }
 
@@ -6319,29 +6376,32 @@ body.gated{overflow:hidden}
     return s + '</svg>';
   }
 
-  /** items: [{ k, name, val, d, dcls, color, missing, pt, mm }] · mm = espessura da dobra (define o tamanho do ponto) */
-  function figureSVG(side, items, layer, sex) {
-    const front = side === 'front', fx = front ? 130 : 0, lx = front ? 120 : 210;
-    const pts = items.map((it) => ({ ...it, ax: fx + it.pt[0] - (layer === 'per' ? (front ? it.pt[2] : -it.pt[2]) : 0), ay: it.pt[1] })).sort((a, b) => a.ay - b.ay);
-    let last = -1e9;
-    pts.forEach((p) => { p.ly = Math.max(p.ay, last + 44); last = p.ly; });
-    const over = last - 414;
-    if (over > 0) for (let i = pts.length - 1; i >= 0; i--) { pts[i].ly -= over; if (i > 0 && pts[i - 1].ly > pts[i].ly - 44) pts[i - 1].ly = pts[i].ly - 44; }
-    let s = `<svg viewBox="0 0 330 436" role="img" aria-label="${label(side, sex)} com ${items.length} pontos de medida">`;
-    s += `<g transform="translate(${fx},4)">${silhouette(side, sex)}</g><g transform="translate(0,4)">`;
-    pts.forEach((p) => {
-      const ex = front ? lx + 4 : lx - 4;
-      s += `<path class="lead" d="M${p.ax},${p.ay} L${front ? ex + 12 : ex - 12},${p.ly} L${ex},${p.ly}"/>`;
-      s += `<text class="lbl-n" x="${lx}" y="${p.ly - 8}" text-anchor="${front ? 'end' : 'start'}">${p.name}</text><text x="${lx}" y="${p.ly + 12}" text-anchor="${front ? 'end' : 'start'}"><tspan class="lbl-v">${p.val}</tspan>${p.d ? `<tspan class="lbl-d ${p.dcls}" dx="6">${p.d}</tspan>` : ''}</text>`;
-    });
-    pts.map((p) => ({ ...p, r: foldRadius(p.mm) })).sort(bySizeDesc).forEach((p) => {
-      if (layer === 'per') s += `<g class="mk-g" data-mk="${p.k}"><ellipse class="band" cx="${fx + p.pt[0]}" cy="${p.pt[1]}" rx="${p.pt[2]}" ry="3.6" ${p.missing ? 'opacity=".35"' : ''}/><circle class="mk-ring" cx="${p.ax}" cy="${p.ay}" r="8"/><circle cx="${p.ax}" cy="${p.ay}" r="3.5" fill="var(--perim)" stroke="var(--surface)" stroke-width="1.5"/></g>`;
-      else s += `<g class="mk-g" data-mk="${p.k}"><circle class="mk-ring" cx="${p.ax}" cy="${p.ay}" r="${(p.r + 4.5).toFixed(1)}"/><circle class="mk" cx="${p.ax}" cy="${p.ay}" r="${p.r.toFixed(1)}" fill="${p.color}"><title>${p.name}: ${p.val} ${p.d || ''}</title></circle></g>`;
-    });
-    return s + '</g></svg>';
+  /** Texto legível sobre a cor de fundo (luminância relativa). */
+  function inkOn(hex) {
+    try { const [r, g, b] = hex2rgb(hex).map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#1d1d1b' : '#fff'; } catch (e) { return '#fff'; }
   }
 
-  BT.bodyFigure = { POINTS, pointsFor, foldRadius, figureSVG, compactSVG, changeColor };
+  /**
+   * Mapa sem rótulos: a figura diz ONDE, a lista ao lado diz QUANTO. Cada ponto leva o número da
+   * região na lista e a cor da variação; perímetros aparecem como faixa com o número na borda.
+   * items: [{ k, num, name, title, color, pt, missing }]
+   */
+  function mapSVG(side, items, layer, sex) {
+    let s = `<svg viewBox="-6 -2 212 434" role="img" aria-label="${label(side, sex)} com ${items.length} pontos de medida">${silhouette(side, sex)}`;
+    items.forEach((it) => {
+      const per = layer === 'per', front = side === 'front';
+      // cintura e abdômen ficam perto: o número da cintura vai para a borda oposta da faixa
+      const out = (front ? -1 : 1) * (it.k === 'waist' ? -1 : 1);
+      const [x, y] = per ? [it.pt[0] + out * it.pt[2], it.pt[1]] : it.pt;
+      const fill = it.missing ? 'var(--surface-3)' : it.color, ink = it.missing ? 'var(--ink-3)' : inkOn(it.color);
+      s += `<g class="mk-g" data-mk="${it.k}" tabindex="-1">${per ? `<ellipse class="band" cx="${it.pt[0]}" cy="${it.pt[1]}" rx="${it.pt[2]}" ry="3.6" ${it.missing ? 'opacity=".35"' : ''}/>` : ''}`
+        + `<circle class="mk-ring" cx="${x}" cy="${y}" r="15"/><circle class="mk" cx="${x}" cy="${y}" r="10.5" fill="${fill}"><title>${it.title}</title></circle>`
+        + `<text class="mk-n" x="${x}" y="${y + 4}" text-anchor="middle" fill="${ink}">${it.num}</text></g>`;
+    });
+    return s + '</svg>';
+  }
+
+  BT.bodyFigure = { POINTS, pointsFor, foldRadius, mapSVG, compactSVG, changeColor, inkOn };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>

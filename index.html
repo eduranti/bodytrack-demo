@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack</title>
-<!-- BodyTrack 12.6.0 · gerado em 2026-12-07T03:09:50.098Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.7.0 · gerado em 2026-12-07T09:48:15.063Z a partir de src/ — não edite este arquivo -->
 <style>
 /* =========================================================
    BodyTrack — sistema visual
@@ -249,12 +249,6 @@ textarea.input{height:auto;min-height:84px;padding:10px 11px;resize:vertical}
 .tt-foot{margin-top:7px;padding-top:7px;border-top:1px solid var(--border)}
 
 /* ---------- Mapa corporal ---------- */
-.body-grid{grid-template-columns:minmax(0,1.8fr) minmax(360px,1fr);margin-top:16px}
-.timeline{display:flex;align-items:center;gap:16px}
-.tl-main{flex:1;min-width:0}
-.tl-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
-.tl-head b{font-size:16px}
-.tl-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
 input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fig{min-width:0}
@@ -264,7 +258,6 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .sil-f{fill:var(--body-fill)}
 .sil-h{fill:var(--body-hair);stroke:var(--body-line);stroke-width:1.5;stroke-linejoin:round}
 .sil-d{fill:none;stroke:var(--body-detail);stroke-width:1.3;stroke-linecap:round}
-.lead{fill:none;stroke:var(--ink-3);stroke-width:1;opacity:.75}
 .lbl-n{fill:var(--ink-2);font-size:13px;font-weight:600}
 .lbl-v{fill:var(--ink);font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
 .lbl-d{font-size:13px;font-weight:700}
@@ -277,12 +270,77 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .mk-g.hl .mk-ring{opacity:1}
 .band{fill:none;stroke:var(--perim);stroke-width:3}
 .scale-bar{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid),var(--div-pos))}
-.site-row{display:grid;grid-template-columns:minmax(96px,1fr) 64px 58px 52px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--border);border-radius:8px;font-size:13.5px}
-.site-row:last-child{border-bottom:0}
-.site-row:hover{background:var(--surface-2)}
-.site-row>div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
-.site-row .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.site-row .d{text-align:right}
+
+/* mapa corporal: linha do tempo compacta (pontos na escala das datas) */
+.bm-tl{display:flex;align-items:center;gap:16px;padding:10px 18px 10px 12px;margin-top:4px}
+.bm-tl-h{display:flex;flex-direction:column;gap:1px;flex:none;min-width:190px}
+.bm-tl-h b{font-size:15px}
+.bm-tl-h small{font-size:12px}
+.bm-track{flex:1;min-width:0;padding:0 8px}
+.bm-dots{position:relative;height:22px}
+.bm-line{position:absolute;left:0;right:0;top:10px;height:2px;border-radius:2px;background:var(--border-strong)}
+.bm-dot{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;padding:0;border-radius:99px;border:2px solid var(--surface);background:var(--surface-3);box-shadow:0 0 0 1px var(--border-strong);cursor:pointer;transition:transform .15s}
+.bm-dot.past{background:color-mix(in srgb,var(--accent) 45%,var(--surface-3))}
+.bm-dot.on{background:var(--accent);transform:scale(1.35);box-shadow:0 0 0 1px var(--accent)}
+.bm-dot:hover{transform:scale(1.25)}
+.bm-dot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bm-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+
+/* mapa corporal: resumo por região */
+.bm-sum{margin-top:16px}
+.bm-sum:empty{display:none}
+.bm-sum-in{display:flex;align-items:stretch;gap:0;padding:0;overflow:hidden}
+.bm-t{display:flex;flex-direction:column;gap:3px;padding:14px 20px;border-right:1px solid var(--border);min-width:150px}
+.bm-tv{font-size:26px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.bm-tv small{font-size:14px;color:var(--ink-3);font-weight:650}
+.bm-t.good .bm-tv{color:var(--good-ink)}
+.bm-t.bad .bm-tv{color:var(--crit-ink)}
+.bm-t small{font-size:12px}
+.bm-say{margin:0;padding:14px 20px;flex:1;align-self:center;font-size:14px;line-height:1.55;color:var(--ink-2);max-width:72ch}
+.bm-say b{color:var(--ink)}
+
+/* mapa corporal: figura (onde) + lista ordenada (quanto) */
+.bm-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);margin-top:16px;align-items:start}
+.bm-figcard .figs{max-width:520px;margin:0 auto}
+.bm-figcard .fig svg{max-height:480px}
+.bm-note{margin:8px 0 0;text-align:center;font-size:12px}
+.mk-n{font-size:11.5px;font-weight:800;pointer-events:none}
+.mk-g{cursor:default}
+.mk-g .mk-ring{stroke-width:3}
+.bm-rank-h{align-items:flex-start;gap:12px}
+.bm-key{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-3);white-space:nowrap;flex:none;margin-top:4px}
+.bm-key .scale-bar{display:block;width:90px;height:6px}
+.rk-row{display:grid;grid-template-columns:26px minmax(120px,1.1fr) minmax(90px,1.4fr) 54px 64px;gap:12px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--border);border-radius:8px}
+.rk-row:last-child{border-bottom:0}
+.rk-row:hover,.rk-row.hl{background:var(--surface-2)}
+.rk-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:99px;font-size:11.5px;font-weight:800;box-shadow:0 0 0 1px var(--border)}
+.rk-name{display:flex;flex-direction:column;min-width:0;font-weight:600;font-size:13.5px}
+.rk-name small{font-weight:500;font-size:12px}
+.rk-bar{position:relative;height:12px;border-radius:4px;background:var(--surface-2)}
+.rk-fill{position:absolute;top:0;bottom:0;border-radius:3px}
+.rk-fill.neg{background:var(--div-neg)}
+.rk-fill.pos{background:var(--div-pos)}
+.rk-fill.mid{background:var(--ink-3);opacity:.45}
+.rk-zero{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink-2);border-radius:1px}
+.rk-v{text-align:right;font-size:14px}
+.rk-d{text-align:right;font-size:12px}
+.rk-wide{grid-column:4 / span 2}
+@media (max-width:1100px){.bm-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .bm-tl{flex-wrap:wrap;gap:8px 12px}
+  .bm-tl-h{min-width:0;flex:1}
+  .bm-track{flex-basis:100%;padding:0 10px}
+  .bm-sum-in{flex-wrap:wrap}
+  .bm-t{flex:1 1 33%;min-width:0;padding:12px 14px;border-bottom:1px solid var(--border)}
+  .bm-tv{font-size:21px}
+  .bm-t:first-child{flex-basis:100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px;border-right:0}
+  .bm-t:first-child .t-label{flex-basis:100%}
+  .bm-say{flex-basis:100%;padding:12px 14px;font-size:13.5px}
+  .rk-row{grid-template-columns:24px minmax(0,1fr) 70px 50px;gap:8px}
+  .rk-d{display:none}
+  .rk-wide{grid-column:4}
+  .bm-rank-h{flex-direction:column}
+}
 
 /* ---------- Avaliações (lista celular) ---------- */
 .c-list{display:none}
@@ -1023,7 +1081,7 @@ body.gated{overflow:hidden}
 
 @media (max-width:1100px){
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .home-a,.home-b,.body-grid{grid-template-columns:minmax(0,1fr)}
+  .home-a,.home-b{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -1055,7 +1113,6 @@ body.gated{overflow:hidden}
   .only-wide{display:none!important}
   .hero-v{font-size:40px}
   .decomp{grid-template-columns:88px minmax(0,1fr) 70px}
-  .site-row{grid-template-columns:minmax(0,1fr) 70px 62px 56px}
   .site-in{grid-template-columns:minmax(0,1fr) repeat(3,52px)}
   .site-in .res{grid-column:1/-1;text-align:left;display:flex;gap:8px;align-items:baseline}
   .site-in .res small{display:inline}
@@ -1150,7 +1207,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.6.0',
+    APP_VERSION: '12.7.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -6790,10 +6847,10 @@ body.gated{overflow:hidden}
   function mixHex(a, b, t) { try { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); } catch (e) { return a; } }
   /** Divergente: azul (redução) ↔ cinza (igual) ↔ vermelho (aumento). Saturação total em ±50%.
       @param scope elemento cujas variáveis CSS definem a paleta (padrão: documento) */
-  function changeColor(cur, ref, scope) {
+  function changeColor(cur, ref, scope, full = 0.5) {
     const v = (n) => (scope ? getComputedStyle(scope).getPropertyValue(n).trim() : cssv(n));
     if (!Number.isFinite(cur) || !Number.isFinite(ref) || ref === 0) return v('--div-mid');
-    const r = Math.max(-1, Math.min(1, (cur - ref) / ref / 0.5));
+    const r = Math.max(-1, Math.min(1, (cur - ref) / ref / full));
     return mixHex(v('--div-mid'), v(r < 0 ? '--div-neg' : '--div-pos'), Math.min(1, Math.abs(r) * 1.15));
   }
 
@@ -6818,29 +6875,32 @@ body.gated{overflow:hidden}
     return s + '</svg>';
   }
 
-  /** items: [{ k, name, val, d, dcls, color, missing, pt, mm }] · mm = espessura da dobra (define o tamanho do ponto) */
-  function figureSVG(side, items, layer, sex) {
-    const front = side === 'front', fx = front ? 130 : 0, lx = front ? 120 : 210;
-    const pts = items.map((it) => ({ ...it, ax: fx + it.pt[0] - (layer === 'per' ? (front ? it.pt[2] : -it.pt[2]) : 0), ay: it.pt[1] })).sort((a, b) => a.ay - b.ay);
-    let last = -1e9;
-    pts.forEach((p) => { p.ly = Math.max(p.ay, last + 44); last = p.ly; });
-    const over = last - 414;
-    if (over > 0) for (let i = pts.length - 1; i >= 0; i--) { pts[i].ly -= over; if (i > 0 && pts[i - 1].ly > pts[i].ly - 44) pts[i - 1].ly = pts[i].ly - 44; }
-    let s = `<svg viewBox="0 0 330 436" role="img" aria-label="${label(side, sex)} com ${items.length} pontos de medida">`;
-    s += `<g transform="translate(${fx},4)">${silhouette(side, sex)}</g><g transform="translate(0,4)">`;
-    pts.forEach((p) => {
-      const ex = front ? lx + 4 : lx - 4;
-      s += `<path class="lead" d="M${p.ax},${p.ay} L${front ? ex + 12 : ex - 12},${p.ly} L${ex},${p.ly}"/>`;
-      s += `<text class="lbl-n" x="${lx}" y="${p.ly - 8}" text-anchor="${front ? 'end' : 'start'}">${p.name}</text><text x="${lx}" y="${p.ly + 12}" text-anchor="${front ? 'end' : 'start'}"><tspan class="lbl-v">${p.val}</tspan>${p.d ? `<tspan class="lbl-d ${p.dcls}" dx="6">${p.d}</tspan>` : ''}</text>`;
-    });
-    pts.map((p) => ({ ...p, r: foldRadius(p.mm) })).sort(bySizeDesc).forEach((p) => {
-      if (layer === 'per') s += `<g class="mk-g" data-mk="${p.k}"><ellipse class="band" cx="${fx + p.pt[0]}" cy="${p.pt[1]}" rx="${p.pt[2]}" ry="3.6" ${p.missing ? 'opacity=".35"' : ''}/><circle class="mk-ring" cx="${p.ax}" cy="${p.ay}" r="8"/><circle cx="${p.ax}" cy="${p.ay}" r="3.5" fill="var(--perim)" stroke="var(--surface)" stroke-width="1.5"/></g>`;
-      else s += `<g class="mk-g" data-mk="${p.k}"><circle class="mk-ring" cx="${p.ax}" cy="${p.ay}" r="${(p.r + 4.5).toFixed(1)}"/><circle class="mk" cx="${p.ax}" cy="${p.ay}" r="${p.r.toFixed(1)}" fill="${p.color}"><title>${p.name}: ${p.val} ${p.d || ''}</title></circle></g>`;
-    });
-    return s + '</g></svg>';
+  /** Texto legível sobre a cor de fundo (luminância relativa). */
+  function inkOn(hex) {
+    try { const [r, g, b] = hex2rgb(hex).map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#1d1d1b' : '#fff'; } catch (e) { return '#fff'; }
   }
 
-  BT.bodyFigure = { POINTS, pointsFor, foldRadius, figureSVG, compactSVG, changeColor };
+  /**
+   * Mapa sem rótulos: a figura diz ONDE, a lista ao lado diz QUANTO. Cada ponto leva o número da
+   * região na lista e a cor da variação; perímetros aparecem como faixa com o número na borda.
+   * items: [{ k, num, name, title, color, pt, missing }]
+   */
+  function mapSVG(side, items, layer, sex) {
+    let s = `<svg viewBox="-6 -2 212 434" role="img" aria-label="${label(side, sex)} com ${items.length} pontos de medida">${silhouette(side, sex)}`;
+    items.forEach((it) => {
+      const per = layer === 'per', front = side === 'front';
+      // cintura e abdômen ficam perto: o número da cintura vai para a borda oposta da faixa
+      const out = (front ? -1 : 1) * (it.k === 'waist' ? -1 : 1);
+      const [x, y] = per ? [it.pt[0] + out * it.pt[2], it.pt[1]] : it.pt;
+      const fill = it.missing ? 'var(--surface-3)' : it.color, ink = it.missing ? 'var(--ink-3)' : inkOn(it.color);
+      s += `<g class="mk-g" data-mk="${it.k}" tabindex="-1">${per ? `<ellipse class="band" cx="${it.pt[0]}" cy="${it.pt[1]}" rx="${it.pt[2]}" ry="3.6" ${it.missing ? 'opacity=".35"' : ''}/>` : ''}`
+        + `<circle class="mk-ring" cx="${x}" cy="${y}" r="15"/><circle class="mk" cx="${x}" cy="${y}" r="10.5" fill="${fill}"><title>${it.title}</title></circle>`
+        + `<text class="mk-n" x="${x}" y="${y + 4}" text-anchor="middle" fill="${ink}">${it.num}</text></g>`;
+    });
+    return s + '</svg>';
+  }
+
+  BT.bodyFigure = { POINTS, pointsFor, foldRadius, mapSVG, compactSVG, changeColor, inkOn };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -8168,30 +8228,54 @@ body.gated{overflow:hidden}
 </script>
 <script>
 /* ui/views/body.js */
-/* BodyTrack · tela · Mapa corporal (frente e costas, linha do tempo) */
+/* BodyTrack · tela · Mapa corporal
+   Responde "onde a gordura mais cedeu e onde emperrou?": resumo por região (tronco × membros),
+   figura que mostra ONDE (pontos numerados, cor = variação %) e lista ordenada que mostra QUANTO. */
 (function (root) {
   'use strict';
   const BT = root.BT;
   const { protocols: P } = BT;
-  const { $, $$, fmt, fa, df, dmy, ico, delta, deltaCls, segHTML, cssv } = BT.ui;
-  const { sparkSVG } = BT.charts;
-  const { pointsFor, figureSVG, changeColor } = BT.bodyFigure;
+  const { $, $$, fmt, fa, df, dmy, ico, segHTML, cssv, esc } = BT.ui;
+  const { pointsFor, mapSVG, changeColor, inkOn } = BT.bodyFigure;
 
-  const arrow = (d, f) => (d < 0 ? '▼ ' : d > 0 ? '▲ ' : '= ') + f(Math.abs(d));
+  /** Dobras do tronco (gordura central) × dos membros. */
+  const TRUNK = ['chest', 'subscapular', 'midaxillary', 'iliac_crest', 'suprailiac', 'supraspinale', 'abdominal'];
+  const LIMBS = ['triceps', 'biceps', 'thigh', 'calf'];
+  /** Escala da cor: saturação total em ±25% (dobras) e ±8% (perímetros, que variam pouco). */
+  const FULL = { skin: 0.25, per: 0.08 };
+  /** Relação cintura-quadril: risco acima destes valores (OMS). */
+  const RCQ_RISK = { F: 0.85, M: 0.9 };
+
+  const sign = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±');
+  const pctTxt = (p) => `${sign(p)}${fmt(Math.abs(p) * 100, 0)}%`;
   const perVal = (k) => (x) => (x.perimeters && Number.isFinite(x.perimeters[k]) ? x.perimeters[k] : NaN);
+  const skinVal = (k) => (x) => (Number.isFinite(x[k]) ? x[k] : NaN);
 
   function render(el) {
     const app = BT.app, ui = app.state.ui, all = app.rows();
     if (!all.length) { el.innerHTML = `<div class="card empty">Nenhuma avaliação neste perfil.<br><br><button class="btn btn-primary" data-act="new-assessment">${ico('plus')}Nova avaliação</button></div>`; return; }
     if (ui.bodyIndex == null || ui.bodyIndex >= all.length) ui.bodyIndex = all.length - 1;
     el.innerHTML = `<div class="filters">${segHTML('bodyLayer', [['skin', 'Dobras cutâneas'], ['per', 'Perímetros']], ui.bodyLayer)}${segHTML('bodyRef', [['first', 'vs 1ª avaliação'], ['prev', 'vs anterior']], ui.bodyRef)}<span class="only-narrow">${segHTML('bodySide', [['front', 'Frente'], ['back', 'Costas']], ui.bodySide)}</span></div>
-    <div class="card timeline"><button class="btn btn-icon" id="bodyPlay" aria-label="Reproduzir histórico">${ico(ui.bodyTimer ? 'pause' : 'play', 18)}</button><div class="tl-main"><div class="tl-head" id="tlHead"></div><input type="range" id="bodyRange" min="0" max="${all.length - 1}" value="${ui.bodyIndex}" aria-label="Selecionar avaliação na linha do tempo"><div class="tl-ends"><span>${df(all[0].date)}</span><span>${df(all.at(-1).date)}</span></div></div></div>
-    <div class="grid body-grid">
-      <div class="card"><div class="figs" data-side="${ui.bodySide}"><div class="fig fig-front"><h3>Frente</h3><div id="figFront"></div></div><div class="fig fig-back"><h3>Costas</h3><div id="figBack"></div></div></div><div id="bodyLegend" style="margin-top:12px"></div></div>
-      <div class="card"><div class="card-h"><div><h2 id="listTitle"></h2><p id="listSub"></p></div></div><div id="bodyList"></div></div>
+    <div class="card bm-tl">
+      <button class="btn btn-icon" id="bodyPlay" aria-label="Reproduzir histórico">${ico(ui.bodyTimer ? 'pause' : 'play', 18)}</button>
+      <div class="bm-tl-h" id="tlHead"></div>
+      <div class="bm-track"><div class="bm-dots" id="bmDots" role="group" aria-label="Avaliações na linha do tempo"></div><div class="bm-ends"><span>${df(all[0].date)}</span><span>${df(all.at(-1).date)}</span></div></div>
+    </div>
+    <section class="bm-sum" id="bmSum" aria-live="polite"></section>
+    <div class="grid bm-grid">
+      <div class="card bm-figcard"><div class="figs" data-side="${ui.bodySide}"><div class="fig fig-front"><h3>Frente</h3><div id="figFront"></div></div><div class="fig fig-back"><h3>Costas</h3><div id="figBack"></div></div></div><p class="bm-note muted" id="bmNote"></p></div>
+      <div class="card"><div class="card-h bm-rank-h"><div><h2 id="listTitle"></h2><p id="listSub"></p></div><div class="bm-key" id="bmKey"></div></div><div id="bodyList" class="bm-rank"></div></div>
     </div>`;
-    const r = $('#bodyRange');
-    r.oninput = () => { ui.bodyIndex = +r.value; update(); };
+    const dots = $('#bmDots');
+    dots.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; stop(); ui.bodyIndex = +b.dataset.i; update(); };
+    dots.onkeydown = (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault(); stop();
+      ui.bodyIndex = Math.max(0, Math.min(app.rows().length - 1, ui.bodyIndex + step));
+      update();
+      const cur = dots.querySelector('[aria-current="true"]'); if (cur) cur.focus();
+    };
     $('#bodyPlay').onclick = () => {
       if (ui.bodyTimer) { stop(); return; }
       if (ui.bodyIndex >= all.length - 1) ui.bodyIndex = 0;
@@ -8204,68 +8288,150 @@ body.gated{overflow:hidden}
   }
   function stop() { BT.app.stopBodyPlay(); const b = $('#bodyPlay'); if (b) { b.innerHTML = ico('play', 18); b.setAttribute('aria-label', 'Reproduzir histórico'); } }
 
-  /** Troca a figura animando os pontos de dobra: cada um parte do tamanho e da cor da avaliação anterior. */
+  /** Troca a figura animando a cor dos pontos a partir da avaliação anterior. */
   function morph(el, html) {
     const old = {};
-    $$('.mk-g', el).forEach((g) => { const c = g.querySelector('.mk'); if (c) old[g.dataset.mk] = [c.getAttribute('r'), c.getAttribute('fill')]; });
+    $$('.mk-g', el).forEach((g) => { const c = g.querySelector('.mk'); if (c) old[g.dataset.mk] = c.getAttribute('fill'); });
     el.innerHTML = html;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const moved = $$('.mk-g', el).map((g) => [g.querySelector('.mk'), old[g.dataset.mk]]).filter(([c, o]) => c && o);
-    moved.forEach(([c, [r, fill]]) => { c.style.transition = 'none'; c.style.r = r + 'px'; c.style.fill = fill; });
+    moved.forEach(([c, fill]) => { c.style.transition = 'none'; c.style.fill = fill; });
     if (!moved.length) return;
     void el.getBoundingClientRect();
-    moved.forEach(([c]) => { c.style.transition = ''; c.style.r = ''; c.style.fill = ''; });
+    moved.forEach(([c]) => { c.style.transition = ''; c.style.fill = ''; });
+  }
+
+  /** Linha do tempo na escala das datas: o espaçamento entre os pontos é o intervalo real. */
+  function dotsHTML(all, i) {
+    const t0 = Date.parse(all[0].date), span = Date.parse(all.at(-1).date) - t0 || 1;
+    return `<i class="bm-line"></i>${all.map((a, j) => {
+      const left = all.length === 1 ? 50 : ((Date.parse(a.date) - t0) / span) * 100;
+      return `<button type="button" class="bm-dot ${j === i ? 'on' : ''} ${j < i ? 'past' : ''}" data-i="${j}" style="left:${left}%" aria-label="Avaliação de ${df(a.date)}" aria-current="${j === i}" tabindex="${j === i ? 0 : -1}" title="${df(a.date)}"></button>`;
+    }).join('')}`;
+  }
+
+  /** Variação de um grupo de regiões: soma atual / soma de referência, só onde há as duas medidas. */
+  function groupChange(items, keys) {
+    const xs = items.filter((x) => keys.includes(x.k) && x.ref != null);
+    if (!xs.length) return null;
+    const cur = xs.reduce((s, x) => s + x.v, 0), ref = xs.reduce((s, x) => s + x.ref, 0);
+    return ref ? { pct: cur / ref - 1, d: cur - ref, n: xs.length } : null;
   }
 
   function update() {
     const app = BT.app, { state } = app, ui = state.ui, profile = state.profile;
-    const all = app.rows(), i = ui.bodyIndex, cur = all[i], per = ui.bodyLayer === 'per';
+    const all = app.rows(), i = ui.bodyIndex, cur = all[i], per = ui.bodyLayer === 'per', layer = per ? 'per' : 'skin';
+    const prevMode = ui.bodyRef === 'prev';
+    /** Referência de cada região: a medida anterior mais próxima (vs anterior) ou a primeira que existir. */
     const refOf = (get) => {
-      if (ui.bodyRef === 'prev') { for (let j = i - 1; j >= 0; j--) { const v = get(all[j]); if (Number.isFinite(v)) return { v, date: all[j].date }; } return null; }
+      if (prevMode) { for (let j = i - 1; j >= 0; j--) { const v = get(all[j]); if (Number.isFinite(v)) return { v, date: all[j].date }; } return null; }
       for (let j = 0; j < i; j++) { const v = get(all[j]); if (Number.isFinite(v)) return { v, date: all[j].date }; }
       return null;
     };
-    const r = $('#bodyRange'); if (r && +r.value !== i) r.value = i;
-    const refRow = ui.bodyRef === 'prev' ? all[i - 1] : all[0];
-    $('#tlHead').innerHTML = `<b>${dmy(cur.date)}</b><span class="muted" style="font-size:13px">Avaliação ${i + 1} de ${all.length}${i > 0 && refRow ? ` · comparando com ${df(refRow.date)}` : ' · primeira avaliação'}</span>`;
-    const sites = P.sitesOf(cur.protocolId), sex = profile.sex, PT = pointsFor(sex);
-    const build = (side) => {
-      const map = per ? PT.per[side] : PT.skin[side];
-      return Object.keys(map).filter((k) => per || sites.includes(k)).map((k) => {
-        if (per) {
-          const g = perVal(k), v = g(cur), rf = refOf(g), d = Number.isFinite(v) && rf ? v - rf.v : null;
-          return { k, name: P.perimName(k), val: Number.isFinite(v) ? fmt(v) + ' cm' : 'sem medida', missing: !Number.isFinite(v), d: d != null ? arrow(d, (x) => fmt(x)) : '', dcls: 'neutral', pt: map[k] };
-        }
-        const v = cur[k], rf = refOf((x) => x[k]), d = rf ? v - rf.v : null;
-        return { k, name: P.siteName(k), val: fa(v) + ' mm', d: d != null ? arrow(d, fa) : '', dcls: d != null ? deltaCls(d, 'down') : 'neutral', color: rf ? changeColor(v, rf.v) : cssv('--div-mid'), pt: map[k], mm: v };
-      });
-    };
-    morph($('#figFront'), figureSVG('front', build('front'), per ? 'per' : 'skin', sex));
-    morph($('#figBack'), figureSVG('back', build('back'), per ? 'per' : 'skin', sex));
-    $('#bodyLegend').innerHTML = per
-      ? `<div class="legend" style="justify-content:center"><span><i style="background:var(--perim);height:4px;width:16px;border-radius:2px"></i>Faixa = local de medida do perímetro</span><span>▲▼ variação em cm vs ${ui.bodyRef === 'prev' ? 'medição anterior' : 'primeira medição'}</span></div>`
-      : `<div class="row" style="gap:10px 18px;font-size:12.5px;color:var(--ink-2);justify-content:center"><span>Tamanho do ponto = espessura da dobra · cor = variação vs ${ui.bodyRef === 'prev' ? 'avaliação anterior' : '1ª avaliação'}</span><div style="width:240px"><div class="scale-bar"></div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);white-space:nowrap"><span>▼ redução</span><span>igual</span><span>aumento ▲</span></div></div><span class="muted">${P.get(cur.protocolId).short} · lado direito do corpo</span></div>`;
-    if (per) {
-      $('#listTitle').textContent = 'Perímetros';
-      $('#listSub').textContent = `Valores em ${df(cur.date)} e histórico de todas as medições`;
-      $('#bodyList').innerHTML = P.PERIM_ORDER.map((k) => {
-        const g = perVal(k), ser = all.map(g), v = g(cur), rf = refOf(g);
-        return `<div class="site-row" data-hl="${k}"><div>${P.perimName(k)}</div><div>${sparkSVG(ser.filter(Number.isFinite).length > 1 ? ser : [], 'var(--perim)', 64, 26, Number.isFinite(v) ? i : -1)}</div><div class="v">${Number.isFinite(v) ? fmt(v) + ' cm' : '<span class="muted" style="font-weight:400">—</span>'}</div><div class="d">${Number.isFinite(v) && rf ? delta(v - rf.v, '', 1, 'none') : ''}</div></div>`;
-      }).join('') + (state.assessments.some((x) => x.perimeters) ? '' : `<div class="callout" style="margin-top:12px">${ico('info')}<span>Nenhum perímetro registrado. Abra uma avaliação em <button class="link" data-go="avaliacoes">Avaliações</button> para incluir.</span></div>`);
-    } else {
-      const rf = refRow && i > 0 ? refRow : null;
-      $('#listTitle').textContent = 'Dobras cutâneas';
-      $('#listSub').innerHTML = `${P.sumLabel(cur.protocolId)} em ${df(cur.date)}: <b class="num">${fa(cur.sum)} mm</b>${rf ? ' ' + delta(cur.sum - rf.sum, 'mm', 0, 'down') : ''} · gordura ${fmt(cur.bodyFat)}%`;
-      $('#bodyList').innerHTML = P.displaySites(cur.protocolId).map((k) => {
-        const v = cur[k], rr = refOf((x) => x[k]);
-        return `<div class="site-row" data-hl="${k}" title="${BT.ui.esc(P.siteHint(k, profile.sex))}"><div>${P.siteName(k)}</div><div>${sparkSVG(all.map((x) => x[k]), 'var(--sum)', 64, 26, i)}</div><div class="v">${fa(v)} mm</div><div class="d">${rr ? delta(v - rr.v, '', 1, 'down') : ''}</div></div>`;
-      }).join('');
-    }
-    $$('#bodyList .site-row').forEach((rw) => {
-      const k = rw.dataset.hl;
-      rw.onmouseenter = () => $$(`[data-mk="${k}"]`).forEach((m) => m.classList.add('hl'));
-      rw.onmouseleave = () => $$(`[data-mk="${k}"]`).forEach((m) => m.classList.remove('hl'));
+    const refRow = i > 0 ? (prevMode ? all[i - 1] : all[0]) : null;
+
+    // linha do tempo
+    $('#bmDots').innerHTML = dotsHTML(all, i);
+    $('#tlHead').innerHTML = `<b>${dmy(cur.date)}</b><small class="muted">Avaliação ${i + 1} de ${all.length}${refRow ? ` · comparando com ${df(refRow.date)}` : ' · ponto de partida'}</small>`;
+
+    // regiões medidas nesta avaliação, numeradas na ordem anatômica (o número liga figura e lista)
+    const keys = per ? P.PERIM_ORDER.filter((k) => Number.isFinite(perVal(k)(cur))) : P.displaySites(cur.protocolId).filter((k) => Number.isFinite(cur[k]));
+    const items = keys.map((k, n) => {
+      const get = per ? perVal(k) : skinVal(k), v = get(cur), rf = refOf(get);
+      const ref = rf ? rf.v : null, d = ref != null ? v - ref : null, pct = ref ? d / ref : null;
+      const color = ref != null ? changeColor(v, ref, null, FULL[layer]) : cssv('--div-mid');
+      return { k, num: n + 1, name: per ? P.perimName(k) : P.siteName(k), v, ref, refDate: rf && rf.date, d, pct, color };
     });
+    const unit = per ? 'cm' : 'mm', f = (x) => fmt(x, 1);
+
+    // figura: só pontos, a cor é a variação
+    const PT = pointsFor(profile.sex), map = per ? PT.per : PT.skin;
+    const figItems = (side) => items.filter((x) => map[side][x.k]).map((x) => ({ ...x, pt: map[side][x.k], title: `${x.num}. ${x.name}: ${f(x.v)} ${unit}${x.d != null ? ` (${sign(x.d)}${f(Math.abs(x.d))} ${unit}, ${pctTxt(x.pct)})` : ''}` }));
+    morph($('#figFront'), mapSVG('front', figItems('front'), layer, profile.sex));
+    morph($('#figBack'), mapSVG('back', figItems('back'), layer, profile.sex));
+    $('#bmNote').textContent = per ? 'Faixa = local de medida · número = região na lista' : `${P.get(cur.protocolId).short} · lado direito do corpo · número = região na lista`;
+
+    $('#bmSum').innerHTML = per ? perSummary(items, cur, refRow, profile) : skinSummary(items, cur, refRow, prevMode);
+    $('#bmKey').innerHTML = refRow ? `<span>▼ redução</span><i class="scale-bar"></i><span>aumento ▲</span>` : '';
+
+    // lista: da maior redução ao maior aumento (ou, sem referência, da mais espessa à mais fina)
+    const vsTxt = prevMode ? 'a avaliação anterior' : 'a 1ª avaliação';
+    $('#listTitle').textContent = refRow ? (per ? 'Onde as medidas mais mudaram' : 'Onde a gordura mais cedeu') : (per ? 'Perímetros por região' : 'Espessura por região');
+    $('#listSub').textContent = refRow ? `Variação de cada região vs ${vsTxt}, da maior redução ao aumento` : `Valores em ${df(cur.date)}; as próximas avaliações mostram a variação`;
+    $('#bodyList').innerHTML = rankHTML(items, !!refRow, f, unit, per) + (per && !state.assessments.some((x) => x.perimeters) ? `<div class="callout" style="margin-top:12px">${ico('info')}<span>Nenhum perímetro registrado. Abra uma avaliação em <button class="link" data-go="avaliacoes">Avaliações</button> para incluir.</span></div>` : '');
+
+    // destaque cruzado: passar sobre a lista acende o ponto e vice-versa
+    const hl = (k, on) => { $$(`[data-mk="${k}"]`).forEach((m) => m.classList.toggle('hl', on)); $$(`.rk-row[data-hl="${k}"]`).forEach((m) => m.classList.toggle('hl', on)); };
+    $$('#bodyList .rk-row').forEach((rw) => { rw.onmouseenter = () => hl(rw.dataset.hl, true); rw.onmouseleave = () => hl(rw.dataset.hl, false); });
+    $$('.bm-figcard .mk-g').forEach((g) => { g.onmouseenter = () => hl(g.dataset.mk, true); g.onmouseleave = () => hl(g.dataset.mk, false); });
+  }
+
+  /** Lista ordenada com barra divergente: o zero fica onde a escala pede (quase tudo é redução). */
+  function rankHTML(items, hasRef, f, unit, per) {
+    if (!items.length) return '<p class="muted">Sem medidas nesta avaliação.</p>';
+    const chip = (x) => `<span class="rk-n" style="background:${x.color};color:${inkOn(x.color)}">${x.num}</span>`;
+    if (!hasRef) {
+      const max = Math.max(...items.map((x) => x.v));
+      return [...items].sort((a, b) => b.v - a.v).map((x) => `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}</span><span class="rk-bar"><i class="rk-fill mid" style="left:0;width:${(x.v / max) * 100}%"></i></span><b class="rk-v rk-wide num">${f(x.v)} ${unit}</b></div>`).join('');
+    }
+    const withRef = items.filter((x) => x.pct != null), none = items.filter((x) => x.pct == null);
+    const lo = Math.min(0, ...withRef.map((x) => x.pct)), hi = Math.max(0, ...withRef.map((x) => x.pct));
+    const span = Math.max(hi - lo, per ? 0.04 : 0.1), zero = (-lo / span) * 100;
+    const row = (x) => {
+      const w = (Math.abs(x.pct) / span) * 100, left = x.pct < 0 ? zero - w : zero;
+      const tone = per ? 'neutral' : x.pct < -0.005 ? 'good' : x.pct > 0.005 ? 'bad' : 'neutral';
+      return `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}<small class="muted num">${f(x.ref)} → ${f(x.v)} ${unit}</small></span>
+        <span class="rk-bar"><i class="rk-zero" style="left:${zero}%"></i><i class="rk-fill ${x.pct < 0 ? 'neg' : 'pos'}" style="left:${left}%;width:${Math.max(w, 0.8)}%"></i></span>
+        <b class="rk-v num delta ${tone}">${pctTxt(x.pct)}</b><small class="rk-d muted num">${sign(x.d)}${f(Math.abs(x.d))} ${unit}</small></div>`;
+    };
+    return [...withRef].sort((a, b) => a.pct - b.pct).map(row).join('')
+      + none.map((x) => `<div class="rk-row" data-hl="${x.k}">${chip(x)}<span class="rk-name">${esc(x.name)}<small class="muted">sem medida anterior</small></span><span class="rk-bar"></span><b class="rk-v rk-wide num">${f(x.v)} ${unit}</b></div>`).join('');
+  }
+
+  const tile = (label, value, sub, tone = '') => `<div class="bm-t ${tone}"><span class="t-label">${label}</span><span class="bm-tv num">${value}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+
+  /** Dobras: soma, tronco × membros e a frase que diz onde a gordura cede. */
+  function skinSummary(items, cur, refRow, prevMode) {
+    const sameProt = refRow && refRow.protocolId === cur.protocolId;
+    const sumD = sameProt ? cur.sum - refRow.sum : null;
+    const sumTile = tile(P.sumLabel(cur.protocolId), `${fa(cur.sum)}<small> mm</small>`, sumD != null ? `<span class="delta ${sumD < 0 ? 'good' : sumD > 0 ? 'bad' : 'neutral'}">${sign(sumD)}${fa(Math.abs(sumD))} mm · ${pctTxt(sumD / refRow.sum)}</span>` : `gordura ${fmt(cur.bodyFat)}%`);
+    if (!refRow) return `<div class="card bm-sum-in">${sumTile}<p class="bm-say">Primeira avaliação: o ponto de partida. A partir da próxima, o mapa mostra em que regiões a gordura cede primeiro e onde emperra.</p></div>`;
+    const tr = groupChange(items, TRUNK), lb = groupChange(items, LIMBS);
+    const g = (c, label) => tile(label, c ? pctTxt(c.pct) : '—', c ? `${sign(c.d)}${fa(Math.abs(c.d))} mm em ${c.n} ${c.n > 1 ? 'dobras' : 'dobra'}` : 'sem dobras comparáveis', c ? (c.pct < -0.005 ? 'good' : c.pct > 0.005 ? 'bad' : '') : '');
+    const parts = [];
+    if (tr && lb) {
+      const gap = (tr.pct - lb.pct) * 100;
+      if (tr.pct > 0.005) parts.push(`A gordura do <b>tronco aumentou</b> (${pctTxt(tr.pct)}) — é a de maior risco para a saúde.`);
+      else if (gap <= -3) parts.push(`O <b>tronco reduz mais rápido que os membros</b> (${pctTxt(tr.pct)} contra ${pctTxt(lb.pct)}): a gordura central, a de maior risco, é a que mais cede.`);
+      else if (gap >= 3) parts.push(`Os <b>membros reduzem mais que o tronco</b> (${pctTxt(lb.pct)} contra ${pctTxt(tr.pct)}): a gordura central ainda resiste.`);
+      else parts.push(`Tronco e membros reduzem <b>no mesmo ritmo</b> (${pctTxt(tr.pct)} e ${pctTxt(lb.pct)}).`);
+    }
+    const ranked = items.filter((x) => x.pct != null).sort((a, b) => a.pct - b.pct);
+    if (ranked.length && ranked[0].pct < -0.005) parts.push(`Maior redução: <b>${esc(ranked[0].name)}</b> (${pctTxt(ranked[0].pct)}).`);
+    const up = ranked.filter((x) => x.pct > 0.02);
+    if (up.length) parts.push(`Subiu: ${up.map((x) => `<b>${esc(x.name)}</b> (${pctTxt(x.pct)})`).join(', ')}.`);
+    return `<div class="card bm-sum-in">${sumTile}${g(tr, 'Tronco')}${g(lb, 'Membros')}<p class="bm-say">${parts.join(' ') || 'Sem variação relevante desde ' + (prevMode ? 'a avaliação anterior.' : 'a 1ª avaliação.')}</p></div>`;
+  }
+
+  /** Perímetros: cintura, relação cintura-quadril (risco) e a frase das maiores mudanças. */
+  function perSummary(items, cur, refRow, profile) {
+    const by = Object.fromEntries(items.map((x) => [x.k, x]));
+    const tiles = [];
+    const cm = (x, label) => tile(label, `${fmt(x.v)}<small> cm</small>`, x.d != null ? `<span class="delta neutral">${sign(x.d)}${fmt(Math.abs(x.d))} cm</span>` : '');
+    if (by.waist) tiles.push(cm(by.waist, 'Cintura'));
+    if (by.glutes) tiles.push(cm(by.glutes, 'Quadril'));
+    if (by.waist && by.glutes) {
+      const r = by.waist.v / by.glutes.v, lim = RCQ_RISK[profile.sex === 'F' ? 'F' : 'M'];
+      const r0 = by.waist.ref != null && by.glutes.ref != null ? by.waist.ref / by.glutes.ref : null;
+      tiles.push(tile('Cintura ÷ quadril', fmt(r, 2), `<span class="badge ${r > lim ? 'warn' : 'good'}">${r > lim ? 'acima' : 'abaixo'} de ${fmt(lim, 2)}</span>${r0 != null ? ` <span class="muted">antes ${fmt(r0, 2)}</span>` : ''}`));
+    }
+    if (!items.length) return '';
+    if (!refRow) return `<div class="card bm-sum-in">${tiles.join('')}<p class="bm-say">Primeiros perímetros: o ponto de partida para as próximas avaliações.</p></div>`;
+    const ranked = items.filter((x) => x.d != null).sort((a, b) => a.d - b.d), parts = [];
+    if (ranked.length && ranked[0].d < -0.05) parts.push(`Maior redução: <b>${esc(ranked[0].name)}</b> (−${fmt(Math.abs(ranked[0].d))} cm).`);
+    const up = ranked.filter((x) => x.d > 0.4);
+    if (up.length) parts.push(`Aumentou: ${up.map((x) => `<b>${esc(x.name)}</b> (+${fmt(x.d)} cm)`).join(', ')}${up.some((x) => /arm|thigh|calf/.test(x.k)) ? ' — em braço e perna, costuma ser massa muscular' : ''}.`);
+    return `<div class="card bm-sum-in">${tiles.join('')}<p class="bm-say">${parts.join(' ') || 'Medidas estáveis no período.'}</p></div>`;
   }
 
   /** Controles que só mudam o conteúdo das figuras não redesenham a tela inteira. */
@@ -8275,7 +8441,7 @@ body.gated{overflow:hidden}
     return false;
   }
 
-  BT.views.corpo = { title: 'Mapa corporal', tab: 'Corpo', subtitle: 'Dobras e perímetros por região, frente e costas', icon: 'body', needsProfile: true, render, onSeg };
+  BT.views.corpo = { title: 'Mapa corporal', tab: 'Corpo', subtitle: 'Onde a gordura cede e onde emperra, por região', icon: 'body', needsProfile: true, render, onSeg };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -12600,6 +12766,9 @@ if(frag[0]==='e')unlock(open);else open().then(show,function(){msg('Plano alimen
 
     { id: 'design-analitico', phase: 'f1b', status: 'done', effort: 'M', local: true, release: '12.6', title: 'Telas analíticas: o mais importante primeiro', why: 'O profissional precisa responder "como o paciente está?" em segundos. Os dados vêm em ordem de importância, com gráficos que comparam contra a meta em vez de números soltos.',
       deliverables: ['Início com veredito (recomposição, gordura em alta, atenção à massa magra), frase-resumo, %GC em destaque e progresso da meta', 'Adesão em 7 dias com a mesma régua da fila; roteiro da consulta em faixa compacta; alertas num só bloco; qualidade dos dados recolhida', 'Fila com tendência do %GC (mini linha), 7 dias de adesão por paciente, faixa de prioridade e indicadores que filtram', 'Dieta: cascata de energia (TMB → rotina → treino → gasto → ênfase → meta) e gráficos de bala do cardápio contra a meta'], depends: ['processo'] },
+
+    { id: 'mapa-regional', phase: 'f1b', status: 'done', effort: 'P', local: true, release: '12.7', title: 'Mapa corporal: onde a gordura cede', why: 'A pergunta da consulta é "onde ela perdeu mais, e onde emperrou?". O mapa mostrava os números duas vezes e a cor quase não diferenciava as regiões.',
+      deliverables: ['Resumo por região: soma das dobras, tronco × membros e a frase que diz onde a gordura central cede', 'Lista ordenada pela variação % com barra divergente e "antes → agora"; figura só com pontos numerados (a figura diz onde, a lista diz quanto)', 'Cor pela variação % em escala que satura em ±25%; perímetros com cintura, quadril e relação cintura-quadril com o limite da OMS', 'Linha do tempo compacta na escala das datas, navegável pelo teclado'], depends: ['design-analitico'] },
 
     /* ---------------- Fase 2a ---------------- */
     { id: 'servidor', phase: 'f2a', status: 'planned', effort: 'G', local: false, title: 'Servidor e API', why: 'Dados acessíveis em vários aparelhos, com backup central. A hierarquia nutricionista → pacientes já está no modelo local (12.0).',
