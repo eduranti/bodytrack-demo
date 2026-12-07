@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack · paciente</title>
-<!-- BodyTrack 12.7.1 · app do paciente · gerado em 2026-12-07T10:24:56.572Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.8.0 · app do paciente · gerado em 2026-12-07T12:33:15.677Z a partir de src/ — não edite este arquivo -->
 <script>window.BT_PATIENT_ONLY = true;</script>
 <style>
 /* =========================================================
@@ -1221,7 +1221,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.7.1',
+    APP_VERSION: '12.8.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -1624,12 +1624,20 @@ body.gated{overflow:hidden}
 <script>
 /* domain/access.js */
 /* BodyTrack · domínio · papéis, hierarquia e permissões
-   Hierarquia: um NUTRICIONISTA tem N pacientes; um PACIENTE pertence a um nutricionista.
+   Hierarquia: o aparelho (ou, na Fase 2, a clínica) tem N NUTRICIONISTAS; cada nutricionista tem
+   N PACIENTES; cada paciente pertence a UM nutricionista (profile.nutritionistId).
    A sessão diz quem está usando o app:
      { role: 'pro',     nutritionistId }              → portal completo dos SEUS pacientes
      { role: 'patient', nutritionistId, profileId }   → só o próprio perfil, com o que lhe cabe
-   Tudo aqui é declarativo e sem DOM: a interface esconde o que não pode, e o repositório recusa
-   a escrita que o papel não permite (as duas coisas leem esta mesma tabela).
+     { role: 'pro',     nutritionistId: null }        → SISTEMA: migrações, importação no app do
+                                                          paciente e testes. A interface nunca abre
+                                                          o portal nesta sessão.
+   Isolamento (tenancy): cada registro tem dono —
+     perfil              → nutritionistId
+     dados do paciente   → profileId (o dono é o nutricionista do perfil)
+     catálogos próprios  → nutritionistId (alimentos, fórmulas, modelos de plano, snapshots)
+   O repositório aplica canRead em TODA leitura e denyWrite em TODA gravação; a interface só
+   esconde o que o papel não usa. As duas camadas leem as tabelas deste arquivo.
    O PIN separa papéis no aparelho compartilhado do consultório; não é autenticação de servidor —
    a autenticação de verdade entra na Fase 2, junto com o login. */
 (function (root) {
@@ -1681,7 +1689,7 @@ body.gated{overflow:hidden}
    */
   const PRO_ACTS = [
     // pacientes e sessão
-    'new-profile', 'edit-profile', 'delete-profile', 'archive-profile', 'unarchive-profile', 'revoke-consent', 'profile-menu', 'search-open', 'search-pick', 'q-open', 'q-filter',
+    'new-profile', 'edit-profile', 'delete-profile', 'archive-profile', 'unarchive-profile', 'revoke-consent', 'profile-menu', 'search-open', 'search-pick', 'q-open', 'q-filter', 'pt-handover',
     // avaliação e fórmulas
     'new-assessment', 'edit-assessment', 'delete-assessment', 'clone-method', 'edit-method', 'delete-method', 'use-method', 'rp-pro', 'rp-recs',
     // modo consulta
@@ -1703,6 +1711,9 @@ body.gated{overflow:hidden}
   const roleOf = (session) => (session && session.role === 'patient' ? 'patient' : 'pro');
   const isPro = (session) => roleOf(session) === 'pro';
   const isPatient = (session) => roleOf(session) === 'patient';
+  /** Sessão de sistema: nutricionista sem identidade (migrações, testes, app do paciente ao receber o arquivo). */
+  const isSystem = (session) => isPro(session) && !(session && session.nutritionistId);
+  const SYSTEM = Object.freeze({ role: 'pro', nutritionistId: null, profileId: null });
   const allowed = (list, key) => list === '*' || list.includes(key);
 
   /** Pode abrir a tela? */
@@ -1714,24 +1725,55 @@ body.gated{overflow:hidden}
   /** Pode executar esta ação da interface? */
   const can = (session, action) => allowed(ACTIONS[roleOf(session)], action);
 
-  /** O paciente só enxerga o próprio perfil; o nutricionista, os perfis que são dele. */
+  /* ---------------- isolamento: de quem é cada registro ---------------- */
+  /** Coleções cujo dono é o paciente (campo profileId). */
+  const BY_PROFILE = ['assessments', 'meals', 'plans', 'weights', 'goals', 'days', 'anamneses', 'exams', 'supplements', 'energy', 'protocols'];
+  /** Catálogos próprios de cada nutricionista (campo nutritionistId). */
+  const BY_NUTRITIONIST = ['foods', 'methods', 'snapshots'];
+  /** Coleções que o isolamento filtra (as demais são do sistema: fila, meta, espaço de trabalho, medidas caseiras). */
+  const SCOPED = new Set(['profiles', 'audit', ...BY_PROFILE, ...BY_NUTRITIONIST]);
+
+  /** O paciente só enxerga o próprio perfil; o nutricionista, os perfis que são dele. Perfil sem dono só o sistema vê. */
   function ownsProfile(session, profile) {
     if (!profile) return false;
     if (isPatient(session)) return profile.id === session.profileId;
-    return !profile.nutritionistId || profile.nutritionistId === session.nutritionistId;
+    if (isSystem(session)) return true;
+    return profile.nutritionistId === session.nutritionistId;
   }
   /** Filtra uma lista de perfis pelo que a sessão pode ver. */
   const visibleProfiles = (session, profiles) => (profiles || []).filter((p) => ownsProfile(session, p));
 
   /**
-   * Motivo pelo qual a escrita seria recusada (null = pode gravar).
-   * @param {{role:string, nutritionistId?:string, profileId?:string}} session
-   * @param {string} store coleção do repositório
-   * @param {{profileId?:string}} [record]
+   * A sessão pode LER este registro?
+   * @param {Set<string>} profileIds perfis que a sessão enxerga (o repositório calcula)
    */
-  function denyWrite(session, store, record) {
+  function canRead(session, store, record, profileIds) {
+    if (!record || isSystem(session) || !SCOPED.has(store)) return true;
+    if (store === 'profiles') return ownsProfile(session, record);
+    if (BY_PROFILE.includes(store)) return profileIds.has(record.profileId);
+    if (store === 'snapshots') return isPro(session) && record.nutritionistId === session.nutritionistId;
+    // fórmula de um paciente (profileId) vale para quem vê o paciente; o resto do catálogo é do nutricionista
+    if (BY_NUTRITIONIST.includes(store)) return record.nutritionistId ? record.nutritionistId === session.nutritionistId : !!(record.profileId && profileIds.has(record.profileId));
+    if (store === 'audit') return record.profileId ? profileIds.has(record.profileId) : isPro(session) && record.nutritionistId === session.nutritionistId;
+    return true;
+  }
+
+  /**
+   * Motivo pelo qual a escrita seria recusada (null = pode gravar).
+   * @param {{role:string, nutritionistId?:string|null, profileId?:string|null}} session
+   * @param {string} store coleção do repositório
+   * @param {{id?:string, profileId?:string, nutritionistId?:string}} [record]
+   * @param {Set<string>} [profileIds] perfis que a sessão enxerga
+   */
+  function denyWrite(session, store, record, profileIds) {
     if (!canWrite(session, store)) return `O perfil de ${ROLE_LABEL[roleOf(session)].toLowerCase()} não grava em ${store}`;
     if (isPatient(session) && record && record.profileId && record.profileId !== session.profileId) return 'Um paciente só registra os próprios dados';
+    if (isSystem(session) || !record) return null;
+    const other = 'Este registro é de outro nutricionista';
+    if (store === 'nutritionists') return isPro(session) && record.id === session.nutritionistId ? null : 'Cada nutricionista altera só o próprio cadastro';
+    if (store === 'profiles') return record.nutritionistId === session.nutritionistId ? null : other;
+    if (BY_PROFILE.includes(store)) return profileIds && profileIds.has(record.profileId) ? null : other;
+    if (BY_NUTRITIONIST.includes(store)) return record.nutritionistId === session.nutritionistId || (!record.nutritionistId && record.profileId && profileIds && profileIds.has(record.profileId)) ? null : other;
     return null;
   }
 
@@ -1767,7 +1809,8 @@ body.gated{overflow:hidden}
 
   BT.access = {
     ROLES, ROLE_LABEL, VIEWS, WRITE, ACTIONS, PATIENT_ACTS, PRO_ACTS,
-    roleOf, isPro, isPatient, canView, viewsFor, canWrite, can, ownsProfile, visibleProfiles, denyWrite,
+    roleOf, isPro, isPatient, isSystem, SYSTEM, canView, viewsFor, canWrite, can, ownsProfile, visibleProfiles, denyWrite,
+    BY_PROFILE, BY_NUTRITIONIST, SCOPED, canRead,
     pinHash, newSalt, pinOk, validatePin, validateNutritionist,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -4974,7 +5017,7 @@ body.gated{overflow:hidden}
     let lastSeq = 0; // ordem estrita mesmo no mesmo milissegundo
     const nextSeq = () => (lastSeq = Math.max(Date.now() * 1000, lastSeq + 1));
     const auditOp = (action, { entity = null, entityId = null, profileId = null, detail = '' } = {}) =>
-      ({ store: 'audit', value: { id: core.uuid(), seq: nextSeq(), at: core.nowISO(), actor, action, entity, entityId, profileId, detail: String(detail) } });
+      ({ store: 'audit', value: { id: core.uuid(), seq: nextSeq(), at: core.nowISO(), actor, action, entity, entityId, profileId, nutritionistId: (session && session.nutritionistId) || null, detail: String(detail) } });
     async function log(action, opts) { await adapter.batch([auditOp(action, opts)]); }
     const byNewest = (a, b) => (b.seq || 0) - (a.seq || 0) || b.at.localeCompare(a.at);
 
@@ -4984,8 +5027,42 @@ body.gated{overflow:hidden}
     let session = { role: 'pro', nutritionistId: null, profileId: null };
     const sessionApi = {
       get: () => ({ ...session }),
-      set(next) { session = { role: 'pro', nutritionistId: null, profileId: null, ...(next || {}) }; return sessionApi.get(); },
+      set(next) { session = { role: 'pro', nutritionistId: null, profileId: null, ...(next || {}) }; touch(); return sessionApi.get(); },
     };
+    /** Executa como SISTEMA (migração de dados antigos, importação no app do paciente) e volta à sessão. */
+    async function asSystem(fn) {
+      const antes = session;
+      session = { ...BT.access.SYSTEM }; touch();
+      try { return await fn(); } finally { session = antes; touch(); }
+    }
+
+    /* ---------- isolamento por nutricionista ----------
+       TODA leitura passa por este adaptador: um nutricionista só recebe os perfis dele, os dados
+       desses perfis e o próprio catálogo; um paciente, só o que é dele. A regra (canRead) está em
+       domain/access.js. O adaptador cru fica aqui dentro: serve para calcular os perfis visíveis e
+       para a importação saber que um id já existe com outro dono. */
+    const raw = adapter;
+    let idsCache = null;
+    function touch() { idsCache = null; }
+    /** Perfis que a sessão enxerga (em cache até a próxima gravação ou troca de sessão). */
+    async function profileIds() {
+      if (!idsCache) idsCache = new Set(live(await raw.getAll('profiles')).filter((x) => BT.access.ownsProfile(session, x)).map((x) => x.id));
+      return idsCache;
+    }
+    const scopedList = async (store, list) => {
+      if (BT.access.isSystem(session) || !BT.access.SCOPED.has(store)) return list;
+      const ids = await profileIds();
+      return list.filter((r) => BT.access.canRead(session, store, r, ids));
+    };
+    const scopedOps = {
+      async get(store, id) { const r = await raw.get(store, id); return r && (await scopedList(store, [r])).length ? r : undefined; },
+      async getAll(store) { return scopedList(store, await raw.getAll(store)); },
+      async getByIndex(store, index, value) { return scopedList(store, await raw.getByIndex(store, index, value)); },
+      async batch(ops) { touch(); return raw.batch(ops); },
+      async put(store, value) { touch(); return raw.put(store, value); },
+      async deleteMany(store, ids) { touch(); return raw.deleteMany(store, ids); },
+    };
+    adapter = new Proxy(raw, { get: (tg, k) => (k in scopedOps ? scopedOps[k] : typeof tg[k] === 'function' ? tg[k].bind(tg) : tg[k]) });
     /**
      * Operações que gravam sem passar pelo commit (snapshot, restauração, importação) são do
      * portal do nutricionista. As que ficam abertas são do sistema, não do usuário: semear a fila
@@ -4996,8 +5073,10 @@ body.gated{overflow:hidden}
       if (BT.access.isPatient(session)) { const e = new Error(`O perfil de paciente não pode ${what}`); e.name = 'AccessError'; throw e; }
     }
     async function commit(writes, audits = []) {
+      const ids = new Set(await profileIds());
+      for (const w of writes) if (w.store === 'profiles' && BT.access.ownsProfile(session, w.record)) ids.add(w.record.id);
       for (const w of writes) {
-        const why = BT.access.denyWrite(session, w.store, w.record);
+        const why = BT.access.denyWrite(session, w.store, w.record, ids);
         if (why) { const e = new Error(why); e.name = 'AccessError'; throw e; }
       }
       const ops = [];
@@ -5011,10 +5090,12 @@ body.gated{overflow:hidden}
 
     /* ---------------- exportação / snapshots ---------------- */
     async function exportData({ profileId = null } = {}) {
-      const [nutritionists, profiles, assessments, methods, meals, measures, plans, foods] = (await Promise.all(['nutritionists', 'profiles', 'assessments', 'methods', 'meals', 'measures', 'plans', 'foods'].map((s) => adapter.getAll(s)))).map(live);
+      let [nutritionists, profiles, assessments, methods, meals, measures, plans, foods] = (await Promise.all(['nutritionists', 'profiles', 'assessments', 'methods', 'meals', 'measures', 'plans', 'foods'].map((s) => adapter.getAll(s)))).map(live);
       const perProfile = {};
       for (const s of Object.keys(PROFILE_STORES)) perProfile[s] = live(await adapter.getAll(s));
       // medidas e alimentos próprios não são dados pessoais: vão em qualquer backup
+      // fora da sessão de sistema, o backup leva só o cadastro de quem exporta (os outros têm PIN e pacientes próprios)
+      if (!BT.access.isSystem(session)) nutritionists = nutritionists.filter((n) => n.id === session.nutritionistId);
       const own = (l) => l.filter((x) => x.profileId === profileId);
       const pick = profileId
         // backup de UM perfil não leva nutricionistas: o registro deles tem o PIN (em hash) do profissional.
@@ -5022,7 +5103,7 @@ body.gated{overflow:hidden}
         ? { profiles: profiles.filter((p) => p.id === profileId), assessments: own(assessments), methods: own(methods), meals: own(meals), plans: own(plans), ...Object.fromEntries(Object.entries(perProfile).map(([s, l]) => [s, own(l)])), measures, foods }
         : { nutritionists, profiles, assessments, methods, meals, plans, ...perProfile, measures, foods };
       const professional = await meta.get('professional'); // identidade dos relatórios (não é dado do paciente)
-      const planTemplates = profileId ? null : await meta.get('planTemplates'); // modelos do profissional: só no backup completo
+      const planTemplates = profileId ? null : await templates.list(); // modelos do profissional: só no backup completo
       const settings = { ...(professional ? { professional } : {}), ...(planTemplates && planTemplates.length ? { planTemplates } : {}) };
       return { format: 'bodytrack-backup', version: 2, appVersion: core.APP_VERSION, exportedAt: core.nowISO(), scope: profileId ? 'profile' : 'all', ...pick, ...(Object.keys(settings).length ? { settings } : {}) };
     }
@@ -5031,7 +5112,7 @@ body.gated{overflow:hidden}
       async list() { return (await adapter.getAll('snapshots')).sort((a, b) => b.at.localeCompare(a.at)); },
       async create(reason) {
         assertPro('criar snapshots');
-        const s = { id: core.uuid(), at: core.nowISO(), reason, data: await exportData() };
+        const s = { id: core.uuid(), at: core.nowISO(), reason, nutritionistId: session.nutritionistId || null, data: await exportData() };
         await adapter.batch([{ store: 'snapshots', value: s }, auditOp('SNAPSHOT', { detail: reason })]);
         const all = await snapshots.list();
         if (all.length > maxSnapshots) await adapter.deleteMany('snapshots', all.slice(maxSnapshots).map((x) => x.id));
@@ -5045,6 +5126,7 @@ body.gated{overflow:hidden}
         await snapshots.create('antes de restaurar snapshot de ' + s.at);
         const writes = [];
         for (const store of Object.keys(ENT)) {
+          if (!BT.access.isSystem(session) && !BT.access.SCOPED.has(store)) continue; // cadastros e medidas são de todos
           const current = new Map((await adapter.getAll(store)).map((r) => [r.id, r]));
           const wanted = new Map((s.data[store] || []).map((r) => [r.id, r]));
           for (const [rid, rec] of wanted) writes.push({ store, record: SY.stamp(rec, current.get(rid), actor), kind: 'upsert' });
@@ -5074,7 +5156,8 @@ body.gated{overflow:hidden}
           height: cleanHeight(draft.height), protocolId: draft.protocolId || 'jp7', displayMethodId: null,
           notes: String(draft.notes || '').trim(), consent: draft.consent || null, archivedAt: null, schemaVersion: core.SCHEMA_VERSION,
         };
-        if (draft.nutritionistId) p.nutritionistId = String(draft.nutritionistId);
+        const owner = draft.nutritionistId || session.nutritionistId;
+        if (owner) p.nutritionistId = String(owner);
         if (draft.pinSalt && draft.pinHash) { p.pinSalt = draft.pinSalt; p.pinHash = draft.pinHash; }
         assertValid(validation.validateProfile(p, { requireConsent }));
         return saveProfile(null, p, 'PROFILE_CREATE', p.name, p.consent ? [auditOp('CONSENT_GRANT', { entity: 'profile', entityId: p.id, profileId: p.id, detail: consentDetail(p.consent) })] : []);
@@ -5401,11 +5484,27 @@ body.gated{overflow:hidden}
       },
       /** Pacientes do nutricionista. */
       async patients(id) { return (await profiles.list({ includeArchived: true })).filter((p) => p.nutritionistId === id); },
-      /** Perfis anteriores à 12.0 não tinham dono: passam a ser deste nutricionista. */
+      /**
+       * Dados sem dono (perfis de antes da 12.0; alimentos, fórmulas, snapshots e modelos de antes da
+       * 12.8) passam a ser deste nutricionista — só quando ele é o ÚNICO do aparelho. Com mais de um,
+       * nada é atribuído por palpite: o que não tem dono continua invisível para todos.
+       */
       async adopt(id) {
-        const orfaos = (await profiles.list({ includeArchived: true })).filter((p) => !p.nutritionistId);
-        for (const p of orfaos) await profiles.update(p.id, { nutritionistId: id });
-        return orfaos.length;
+        const all = await nutritionists.list();
+        if (all.length !== 1 || all[0].id !== id) return 0;
+        return asSystem(async () => {
+          const orfaos = (await profiles.list({ includeArchived: true })).filter((p) => !p.nutritionistId);
+          for (const p of orfaos) await profiles.update(p.id, { nutritionistId: id });
+          const sem = (l) => live(l).filter((r) => !r.nutritionistId && !r.profileId);
+          const writes = [];
+          for (const store of ['foods', 'methods']) for (const r of sem(await adapter.getAll(store))) writes.push({ store, record: SY.stamp({ ...r, nutritionistId: id }, r, actor) });
+          if (writes.length) await commit(writes, [auditOp('ADOPT', { detail: `${writes.length} item(ns) do catálogo` })]);
+          const snaps = (await adapter.getAll('snapshots')).filter((s) => !s.nutritionistId);
+          if (snaps.length) await adapter.batch(snaps.map((s) => ({ store: 'snapshots', value: { ...s, nutritionistId: id } })));
+          const legado = await meta.get('planTemplates');
+          if (legado && legado.length && !(await meta.get('planTemplates:' + id))) { await meta.set('planTemplates:' + id, legado); await meta.set('planTemplates', []); }
+          return orfaos.length;
+        });
       },
     };
 
@@ -5552,7 +5651,8 @@ body.gated{overflow:hidden}
       get: (id) => getLive('foods', id),
       async save(draft) {
         const cur = draft.id ? await getLive('foods', draft.id) : null;
-        const f = SY.stamp(normalizeFood({ ...cur, ...draft, id: (cur && cur.id) || draft.id || core.uuid() }), cur, actor);
+        const owner = (cur && cur.nutritionistId) || session.nutritionistId;
+        const f = SY.stamp({ ...normalizeFood({ ...cur, ...draft, id: (cur && cur.id) || draft.id || core.uuid() }), ...(owner ? { nutritionistId: owner } : {}) }, cur, actor);
         assertValid(validation.validateFood(f, await foods.list()));
         await commit([{ store: 'foods', record: f }], [auditOp(cur ? 'FOOD_UPDATE' : 'FOOD_CREATE', { entity: 'food', entityId: f.id, detail: f.name })]);
         return f;
@@ -5573,7 +5673,8 @@ body.gated{overflow:hidden}
       async save(m, { originalId = null } = {}) {
         const custom = await methods.list();
         const prev = originalId ? custom.find((x) => x.id === originalId) : null;
-        const rec = SY.stamp({ ...M.normalize(m), builtin: false }, prev, actor);
+        const owner = (prev && prev.nutritionistId) || (BT.access.isSystem(session) ? m.nutritionistId : session.nutritionistId);
+        const rec = SY.stamp({ ...M.normalize(m), builtin: false, ...(owner ? { nutritionistId: owner } : {}) }, prev, actor);
         assertValid(validation.validateMethod(rec, M.all(custom), originalId));
         if (prev && prev.immutable) fail('id', 'Fórmula protegida: crie uma nova versão.');
         if (prev && (await inUse(originalId))) fail('id', 'Fórmula em uso por avaliações: crie uma nova versão.');
@@ -5607,21 +5708,23 @@ body.gated{overflow:hidden}
     };
 
     /* ---------------- modelos de plano (do profissional, não do paciente) ---------------- */
+    /** Chave dos modelos do nutricionista da sessão (o sistema usa a chave antiga). */
+    const tplKey = () => (session.nutritionistId ? 'planTemplates:' + session.nutritionistId : 'planTemplates');
     const templates = {
-      async list() { return ((await meta.get('planTemplates')) || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')); },
+      async list() { return ((await meta.get(tplKey())) || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')); },
       async save(t) {
         const all = await templates.list();
         const x = { ...t, tags: BT.templates.cleanTags(t.tags), name: String(t.name || '').trim() };
         assertValid(BT.templates.validateTemplate(x, all));
         const cur = all.find((y) => y.id === x.id);
-        await meta.set('planTemplates', [...all.filter((y) => y.id !== x.id), x]);
+        await meta.set(tplKey(), [...all.filter((y) => y.id !== x.id), x]);
         await log(cur ? 'TEMPLATE_UPDATE' : 'TEMPLATE_CREATE', { entity: 'template', entityId: x.id, detail: `${x.name}${x.kcal ? ` · ${x.kcal} kcal` : ''}` });
         return x;
       },
       async remove(id) {
         const all = await templates.list(), cur = all.find((y) => y.id === id);
         if (!cur) return;
-        await meta.set('planTemplates', all.filter((y) => y.id !== id));
+        await meta.set(tplKey(), all.filter((y) => y.id !== id));
         await log('TEMPLATE_DELETE', { entity: 'template', entityId: id, detail: cur.name });
       },
       /** Junta modelos de um arquivo ou backup: mesmo id substitui; mesmo nome de outro id ganha sufixo. */
@@ -5637,7 +5740,7 @@ body.gated{overflow:hidden}
           if (byId.has(t.id)) updated++; else added++;
           byId.set(t.id, t);
         }
-        await meta.set('planTemplates', [...byId.values()]);
+        await meta.set(tplKey(), [...byId.values()]);
         if (added || updated) await log('TEMPLATE_IMPORT', { detail: `${added} modelo(s) novo(s) · ${updated} atualizado(s)` });
         return { added, updated };
       },
@@ -5743,9 +5846,8 @@ body.gated{overflow:hidden}
       const pid = payload.profiles[0].id;
       const aqui = await profiles.list({ includeArchived: true });
       if (aqui.some((p) => p.id !== pid)) fail('file', 'Este aparelho já tem dados de outra pessoa: o arquivo não foi importado.');
-      const antes = session;
-      session = { role: 'pro', nutritionistId: null, profileId: null }; // só durante a importação, com as checagens acima
-      try { return { ...(await importData(payload)), profileId: pid }; } finally { session = antes; }
+      // só durante a importação, com as checagens acima
+      return { ...(await asSystem(() => importData(payload))), profileId: pid };
     }
     async function importData(payload, { legacyDraft = {} } = {}) {
       assertPro('importar dados');
@@ -5773,8 +5875,10 @@ body.gated{overflow:hidden}
       if (migration.isBackupV2(payload)) {
         await snapshots.create('antes de importar backup');
         /** Grava a versão importada só se ela vencer a local (revisão/horário). */
+        const sys = BT.access.isSystem(session), mine = session.nutritionistId;
         const merge = async (store, incoming) => {
           const cur = await adapter.get(store, incoming.id);
+          if (!cur && (await raw.get(store, incoming.id))) { report.skipped.push(`${ENT[store] || store} ${incoming.name || incoming.date || incoming.id}: pertence a outro nutricionista`); return false; }
           const { winner } = SY.resolve(cur, { rev: 1, ...incoming });
           if (cur && winner === cur) return false;
           await commit([{ store, record: SY.stamp(incoming, cur, actor) }]);
@@ -5784,20 +5888,21 @@ body.gated{overflow:hidden}
         const donos = new Set((await nutritionists.list()).map((n) => n.id));
         const atual = session.nutritionistId || [...donos][0] || null;
         // nutricionistas do backup entram em seguida (o histórico não se perde)
-        for (const n of payload.nutritionists || []) {
+        for (const n of sys ? payload.nutritionists || [] : []) {
           if (BT.access.validateNutritionist(n, []).length) { report.skipped.push(`Nutricionista ${n.name || n.id}: dados inválidos`); continue; }
           await merge('nutritionists', n);
         }
         for (const p0 of payload.profiles || []) {
           // backup de outro aparelho: perfil cujo dono não existe aqui passa a ser de quem importou
-          const p = p0.nutritionistId && donos.has(p0.nutritionistId) ? p0 : { ...p0, ...(atual ? { nutritionistId: atual } : {}) };
+          const p = !sys ? { ...p0, nutritionistId: mine } : p0.nutritionistId && donos.has(p0.nutritionistId) ? p0 : { ...p0, ...(atual ? { nutritionistId: atual } : {}) };
           if (validation.validateProfile(p).length) { report.skipped.push(`Perfil ${p.name || p.id}: dados inválidos`); continue; }
           if (await merge('profiles', p)) report.profiles++;
           report.profileIds.push(p.id);
         }
         const allMethods = await methods.list();
-        for (const m of payload.methods || []) {
-          if (m.builtin || M.BUILTIN.some((b) => b.id === m.id)) continue;
+        for (const m0 of payload.methods || []) {
+          if (m0.builtin || M.BUILTIN.some((b) => b.id === m0.id)) continue;
+          const m = sys ? m0 : { ...m0, nutritionistId: mine };
           if (validation.validateMethod(m, M.all(allMethods.filter((x) => x.id !== m.id)), m.id).length) { report.skipped.push(`Fórmula ${m.name}: inválida`); continue; }
           if (await merge('methods', m)) report.methods++;
         }
@@ -5813,7 +5918,8 @@ body.gated{overflow:hidden}
         }
         report.foods = 0;
         for (const f0 of payload.foods || []) {
-          const f = { ...normalizeFood(f0), rev: f0.rev, createdBy: f0.createdBy, createdAt: f0.createdAt, updatedAt: f0.updatedAt };
+          const owner = sys ? f0.nutritionistId : mine;
+          const f = { ...normalizeFood(f0), ...(owner ? { nutritionistId: owner } : {}), rev: f0.rev, createdBy: f0.createdBy, createdAt: f0.createdAt, updatedAt: f0.updatedAt };
           if (validation.validateFood(f, await foods.list()).length) { report.skipped.push(`Alimento ${f.name}: inválido ou repetido`); continue; }
           if (await merge('foods', f)) report.foods++;
         }
@@ -5858,7 +5964,7 @@ body.gated{overflow:hidden}
     }
 
     return {
-      adapter, nutritionists, profiles, assessments, methods, meals, measures, plans, foods, weights, goals, days, anamneses, exams, supplements, energy, protocols, audit, meta, templates, snapshots, sync: syncApi, workspace: workspaceApi, session: sessionApi, inspect, storage: { kind: adapter.kind, persistent: !!adapter.persistent }, exportData, importData, importForPatient,
+      adapter, asSystem, nutritionists, profiles, assessments, methods, meals, measures, plans, foods, weights, goals, days, anamneses, exams, supplements, energy, protocols, audit, meta, templates, snapshots, sync: syncApi, workspace: workspaceApi, session: sessionApi, inspect, storage: { kind: adapter.kind, persistent: !!adapter.persistent }, exportData, importData, importForPatient,
       verify: (list) => integrity.verify(list),
     };
   }
@@ -6421,11 +6527,13 @@ body.gated{overflow:hidden}
 <script>
 /* ui/gate.js */
 /* BodyTrack · interface · entrada: quem está usando o app
-   Hierarquia (domain/access.js): um nutricionista tem N pacientes; um paciente pertence a um
-   nutricionista. Esta tela escolhe o papel da sessão:
-     - Nutricionista: portal completo dos seus pacientes, protegido por PIN.
-     - Paciente: só o próprio perfil — estatísticas, dieta em leitura e o registro do dia a dia.
-   O PIN separa papéis no aparelho do consultório; não é autenticação de servidor (Fase 2). */
+   Hierarquia (domain/access.js): o aparelho tem N nutricionistas; cada um tem N pacientes.
+   - Portal (bodytrack.html): só nutricionistas entram aqui, cada um com o próprio PIN, e cada um
+     vê só os próprios pacientes. Qualquer pessoa pode cadastrar a própria conta: ela começa vazia.
+     A tela NÃO lista pacientes: no aparelho do consultório, o paciente só usa o app quando o
+     nutricionista entrega o aparelho a ele (handover), e para voltar ao portal é preciso o PIN.
+   - App do paciente (paciente.html): o aparelho do próprio paciente, só com os dados dele.
+   O PIN separa as pessoas no aparelho compartilhado; não é autenticação de servidor (Fase 2). */
 (function (root) {
   'use strict';
   const BT = root.BT;
@@ -6440,8 +6548,8 @@ body.gated{overflow:hidden}
   const errBox = (msg) => `<div class="callout crit gate-err">${ico('alert', 15)}<span>${esc(msg)}</span></div>`;
 
   /* ---------------- primeiro uso: criar o nutricionista ---------------- */
-  function first(onDone) {
-    show(`${head('Bem-vindo ao BodyTrack', 'Primeiro acesso: cadastre o nutricionista responsável.')}
+  function first(onDone, back) {
+    show(`${back ? head('Novo nutricionista', 'Crie a sua conta. Ela começa vazia: você verá só os pacientes que cadastrar.') : head('Bem-vindo ao BodyTrack', 'Primeiro acesso: cadastre o nutricionista responsável.')}
       <div class="g2">
         <label class="field" style="grid-column:1/-1"><span>Nome do nutricionista</span><input class="input" id="gt-name" maxlength="80" autocomplete="off" placeholder="ex.: Ana Souza"></label>
         <label class="field"><span>Registro (CRN) <span class="muted" style="font-weight:400">· opcional</span></span><input class="input" id="gt-reg" maxlength="40" placeholder="CRN-3 12345"></label>
@@ -6451,7 +6559,8 @@ body.gated{overflow:hidden}
       </div>
       <div id="gt-err"></div>
       <p class="muted gate-note">O PIN protege o portal neste aparelho e separa o seu acesso do acesso dos pacientes. Ele não sai do navegador e não substitui o login do serviço online (Fase 2). Se esquecê-lo, dá para recomeçar apagando os dados do app.</p>
-      <button class="btn btn-primary btn-lg" id="gt-go">${ico('check', 16)}Criar e entrar</button>`);
+      <div class="row" style="gap:8px">${back ? '<button class="btn" id="gt-back">Voltar</button>' : ''}<span class="spacer"></span><button class="btn btn-primary btn-lg" id="gt-go">${ico('check', 16)}Criar e entrar</button></div>`);
+    if (back) $('#gt-back').onclick = back;
     const fail = (m) => { $('#gt-err').innerHTML = errBox(m); };
     $('#gt-go').onclick = async () => {
       const name = $('#gt-name').value.trim(), pin = $('#gt-pin').value, pin2 = $('#gt-pin2').value;
@@ -6468,39 +6577,55 @@ body.gated{overflow:hidden}
     $('#gt-name').focus();
   }
 
-  /* ---------------- escolha do papel ---------------- */
-  function choose(nutritionists, patients, onDone) {
-    const multi = nutritionists.length > 1;
-    show(`${head('Quem está usando?', 'O portal completo é do nutricionista; o paciente vê o que é dele.')}
-      <div class="gate-roles">
-        <button type="button" class="gate-role" id="gt-pro">${ico('users', 22)}<span><b>Sou o nutricionista</b><small>Pacientes, avaliações, prontuário e prescrição. Pede o PIN.</small></span>${ico('chev', 16)}</button>
-        <button type="button" class="gate-role" id="gt-pat" ${patients.length ? '' : 'disabled'}>${ico('home', 22)}<span><b>Sou paciente</b><small>${patients.length ? 'Minhas estatísticas, minha dieta e meu registro do dia.' : 'Nenhum paciente cadastrado ainda.'}</small></span>${ico('chev', 16)}</button>
-      </div>`);
-    $('#gt-pro').onclick = () => pro(nutritionists, multi, onDone, () => choose(nutritionists, patients, onDone));
-    if (patients.length) $('#gt-pat').onclick = () => patient(patients, onDone, () => choose(nutritionists, patients, onDone));
-  }
-
-  /** Entrada do nutricionista: escolhe quem é (se houver mais de um) e digita o PIN. */
-  function pro(list, multi, onDone, back) {
-    show(`${head('Entrar como nutricionista', 'Digite o PIN para abrir o portal.')}
-      ${multi ? `<label class="field"><span>Nutricionista</span><select class="input" id="gt-who">${list.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('')}</select></label>` : `<p class="gate-who">${ico('users', 16)}<b>${esc(list[0].name)}</b>${list[0].registry ? ` <span class="muted">· ${esc(list[0].registry)}</span>` : ''}</p>`}
+  /* ---------------- entrada do portal: só nutricionistas ---------------- */
+  /** Quem é (se houver mais de um) e o PIN. Cadastrar outra conta fica a um clique. */
+  function choose(list, onDone) {
+    const multi = list.length > 1;
+    const last = (() => { try { return localStorage.getItem('bt-last-nutri'); } catch (e) { return null; } })();
+    show(`${head('Entrar no portal', multi ? `${list.length} nutricionistas neste aparelho: cada um vê só os próprios pacientes.` : 'Digite o PIN para abrir o portal.')}
+      ${multi ? `<label class="field"><span>Nutricionista</span><select class="input" id="gt-who">${list.map((n) => `<option value="${esc(n.id)}" ${n.id === last ? 'selected' : ''}>${esc(n.name)}${n.registry ? ` · ${esc(n.registry)}` : ''}</option>`).join('')}</select></label>` : `<p class="gate-who">${ico('users', 16)}<b>${esc(list[0].name)}</b>${list[0].registry ? ` <span class="muted">· ${esc(list[0].registry)}</span>` : ''}</p>`}
       <label class="field"><span>PIN</span><input class="input num" id="gt-pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
       <div id="gt-err"></div>
-      <div class="row" style="gap:8px"><button class="btn" id="gt-back">Voltar</button><span class="spacer"></span><button class="btn btn-primary" id="gt-go">${ico('check', 16)}Entrar</button></div>`);
+      <div class="row" style="gap:8px"><button class="btn btn-ghost" id="gt-new">${ico('plus', 15)}Sou outro nutricionista</button><span class="spacer"></span><button class="btn btn-primary" id="gt-go">${ico('check', 16)}Entrar</button></div>
+      <p class="muted gate-note">Paciente? Use o app do paciente no seu celular, ou peça ao seu nutricionista para abrir o seu acesso neste aparelho.</p>`);
     const go = async () => {
       const id = multi ? $('#gt-who').value : list[0].id;
       const n = list.find((x) => x.id === id);
+      if (await A.pinOk($('#gt-pin').value, n)) {
+        try { localStorage.setItem('bt-last-nutri', n.id); } catch (e) { /* só conveniência */ }
+        return onDone({ role: 'pro', nutritionistId: n.id });
+      }
+      $('#gt-err').innerHTML = errBox('PIN incorreto.');
+      $('#gt-pin').value = ''; $('#gt-pin').focus();
+    };
+    $('#gt-go').onclick = go;
+    $('#gt-pin').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    $('#gt-new').onclick = () => first(onDone, () => choose(list, onDone));
+    $('#gt-pin').focus();
+  }
+
+  /**
+   * Fim do acesso do paciente no aparelho do consultório: o aparelho volta ao nutricionista que o
+   * entregou, com o PIN dele. Sem o PIN, o paciente continua no próprio acesso.
+   */
+  function handback(n, patientName, onDone, onCancel) {
+    show(`${head('Devolver ao nutricionista', `${patientName ? patientName.split(' ')[0] + ', o' : 'O'} seu acesso termina aqui. Entregue o aparelho a ${n.name.split(' ')[0]}.`)}
+      <p class="gate-who">${ico('users', 16)}<b>${esc(n.name)}</b>${n.registry ? ` <span class="muted">· ${esc(n.registry)}</span>` : ''}</p>
+      <label class="field"><span>PIN do nutricionista</span><input class="input num" id="gt-pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+      <div id="gt-err"></div>
+      <div class="row" style="gap:8px"><button class="btn" id="gt-back">Continuar como paciente</button><span class="spacer"></span><button class="btn btn-primary" id="gt-go">${ico('check', 16)}Voltar ao portal</button></div>`);
+    const go = async () => {
       if (await A.pinOk($('#gt-pin').value, n)) return onDone({ role: 'pro', nutritionistId: n.id });
       $('#gt-err').innerHTML = errBox('PIN incorreto.');
       $('#gt-pin').value = ''; $('#gt-pin').focus();
     };
     $('#gt-go').onclick = go;
     $('#gt-pin').onkeydown = (e) => { if (e.key === 'Enter') go(); };
-    $('#gt-back').onclick = back;
+    $('#gt-back').onclick = () => { hide(); onCancel(); };
     $('#gt-pin').focus();
   }
 
-  /** Entrada do paciente: escolhe o próprio nome (e o PIN, se o nutricionista tiver definido um). */
+  /** Paciente escolhe o próprio nome (e o PIN, se houver). Só no app do paciente (aparelho dele). */
   function patient(patients, onDone, back) {
     show(`${head('Entrar como paciente', 'Você verá suas estatísticas, sua dieta e o seu registro do dia.')}
       <label class="field"><span>Quem é você?</span><select class="input" id="gt-who">${patients.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
@@ -6571,7 +6696,7 @@ body.gated{overflow:hidden}
     if (back) back.remove();
   }
 
-  BT.gate = { show, hide, first, choose, receive, patientOnly };
+  BT.gate = { show, hide, first, choose, handback, receive, patientOnly };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -6587,7 +6712,7 @@ body.gated{overflow:hidden}
 
   const state = {
     repo: null, profiles: [], profile: null, assessments: [], weights: [], goals: [], methods: [],
-    session: { role: 'pro' }, nutritionist: null, nutritionists: [],
+    session: { role: 'pro', nutritionistId: null }, nutritionist: null, nutritionists: [],
     integrity: { available: true, valid: 0, total: 0 }, legacy: null, storageWarning: null,
     ui: { view: 'inicio', period: 365, evoTab: 'composicao', evoMode: 'chart', skinScale: 'own', homeMode: 'chart', bodyLayer: 'skin', bodySide: 'front', bodyRef: 'first', bodyIndex: null, bodyTimer: null, cmpA: null, cmpB: null, showArchived: false },
   };
@@ -6690,12 +6815,26 @@ body.gated{overflow:hidden}
     renderShell();
     go(location.hash.replace('#/', '') || 'inicio');
   }
-  /** Sai da sessão e volta à tela de entrada (os dados continuam no aparelho). */
+  /**
+   * Sai da sessão. Paciente que recebeu o aparelho do nutricionista (handover) só sai com o PIN
+   * de quem entregou: o aparelho volta direto ao portal dele. Nos demais casos, volta à entrada.
+   */
   async function endSession() {
-    await state.repo.meta.set('session', null);
-    state.repo.session.set({ role: 'pro' });
     stopBodyPlay();
+    const s = state.session;
+    if (isPatient() && s.handover && !root.BT_PATIENT_ONLY) {
+      const n = state.nutritionists.find((x) => x.id === s.handover);
+      if (n) return BT.gate.handback(n, state.profile && state.profile.name, (sess) => startSession(sess), () => {});
+    }
+    await state.repo.meta.set('session', null);
+    state.repo.session.set(A.SYSTEM);
+    clearData();
     await openGate();
+  }
+  /** Nada de uma sessão fica na memória nem no DOM atrás da tela de entrada. */
+  function clearData() {
+    Object.assign(state, { profiles: [], profile: null, assessments: [], weights: [], goals: [], methods: [], nutritionist: null });
+    $$('.view').forEach((s) => { s.innerHTML = ''; });
   }
   /** Mostra a tela de entrada conforme o que já existe no aparelho. */
   async function openGate() {
@@ -6703,8 +6842,7 @@ body.gated{overflow:hidden}
     state.nutritionists = await repo.nutritionists.list();
     if (root.BT_PATIENT_ONLY) return BT.gate.patientOnly(await repo.profiles.list(), (sess) => startSession(sess));
     if (!state.nutritionists.length) return BT.gate.first((sess) => startSession(sess));
-    const all = await repo.profiles.list();
-    BT.gate.choose(state.nutritionists, all, (sess) => startSession(sess));
+    BT.gate.choose(state.nutritionists, (sess) => startSession(sess));
   }
 
   /* ---------------- shell ---------------- */
@@ -6712,7 +6850,8 @@ body.gated{overflow:hidden}
   function renderShell() {
     $('#brandIco').innerHTML = ico('trend', 18);
     const who = isPatient() ? (state.profile ? state.profile.name : 'Paciente') : (state.nutritionist ? state.nutritionist.name : 'Nutricionista');
-    $('#sessionBtn').innerHTML = `${ico(isPatient() ? 'home' : 'users', 18)}<span style="flex:1;min-width:0;text-align:left"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(who)}</b><small class="muted">${isPatient() ? 'paciente · sair' : 'nutricionista · sair'}</small></span>${ico('chev', 15)}`;
+    const exit = isPatient() ? (state.session.handover ? 'paciente · devolver' : 'paciente · sair') : 'nutricionista · sair';
+    $('#sessionBtn').innerHTML = `${ico(isPatient() ? 'home' : 'users', 18)}<span style="flex:1;min-width:0;text-align:left"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(who)}</b><small class="muted">${exit}</small></span>${ico('chev', 15)}`;
     const cfg = configViews();
     $('#sideNav').innerHTML = `<div class="nav-label">Acompanhamento</div>${mainViews().map(navBtn).join('')}${cfg.length ? `<div class="nav-label">Configuração</div>${cfg.map(navBtn).join('')}` : ''}`;
     const tabs = mainViews();
@@ -6745,7 +6884,7 @@ body.gated{overflow:hidden}
     const item = (p) => `<button class="menu-item" role="menuitemradio" aria-checked="${state.profile && p.id === state.profile.id}" data-act="switch-profile" data-id="${esc(p.id)}">${avatar(p)}<span style="flex:1;min-width:0"><b>${esc(p.name)}</b><br><small class="muted">${ageYears(p.birthDate)} anos · ${esc(BT.protocols.get(p.protocolId).short)}</small></span>${state.profile && p.id === state.profile.id ? ico('check', 16) : ''}</button>`;
     const groups = act.length ? `<div class="menu-h">Pacientes</div>${act.map(item).join('')}` : '';
     $('#profileMenu').innerHTML = `${groups || '<div class="menu-h">Perfis</div><div class="muted" style="padding:8px 10px;font-size:13px">Nenhum perfil ativo.</div>'}
-      <div class="menu-sep"></div><button class="menu-item" data-act="new-profile">${ico('plus', 18)}Novo perfil</button><button class="menu-item" data-go="perfis">${ico('users', 18)}Gerenciar perfis</button>`;
+      <div class="menu-sep"></div>${state.profile ? `<button class="menu-item" data-act="pt-handover">${ico('home', 18)}Entregar a ${esc(String(state.profile.name).split(' ')[0])}</button>` : ''}<button class="menu-item" data-act="new-profile">${ico('plus', 18)}Novo perfil</button><button class="menu-item" data-go="perfis">${ico('users', 18)}Gerenciar perfis</button>`;
   }
   function toggleProfileMenu(force) {
     if (!state.ready) return; // evita abrir o menu antes de carregar os perfis
@@ -6781,6 +6920,7 @@ body.gated{overflow:hidden}
   }
   function render() {
     BT.charts.hideTooltip();
+    if (document.body.classList.contains('gated')) return; // atrás da tela de entrada não se desenha nada
     const v = state.ui.view, V = BT.views[v], el = $('#v-' + v);
     if (V.needsProfile && !state.profile) { if (BT.views.perfis) BT.views.perfis.renderOnboarding(el); else el.innerHTML = '<div class="card empty">Perfil não encontrado neste aparelho.</div>'; return; }
     V.render(el);
@@ -6857,7 +6997,7 @@ body.gated{overflow:hidden}
   /* ---------------- ações globais ---------------- */
   const on = (name, fn) => { actions[name] = fn; };
   on('more', () => {
-    BT.ui.openDrawer('Mais', '', `<div class="stack" style="gap:6px">${configViews().map((v) => `<button class="nav-item" data-go="${v}" style="padding:14px">${ico(BT.views[v].icon, 20)}<span style="flex:1"><b style="color:var(--ink)">${BT.views[v].title}</b><br><span class="muted" style="font-size:12.5px;font-weight:400">${BT.views[v].subtitle}</span></span>${ico('chev', 16)}</button>`).join('')}<button class="nav-item" data-act="theme" style="padding:14px">${ico('auto', 20)}<b style="color:var(--ink);flex:1">Alternar tema</b></button><button class="nav-item" data-act="end-session" style="padding:14px">${ico('users', 20)}<b style="color:var(--ink);flex:1">Trocar de papel ou sair</b></button></div>`, '');
+    BT.ui.openDrawer('Mais', '', `<div class="stack" style="gap:6px">${configViews().map((v) => `<button class="nav-item" data-go="${v}" style="padding:14px">${ico(BT.views[v].icon, 20)}<span style="flex:1"><b style="color:var(--ink)">${BT.views[v].title}</b><br><span class="muted" style="font-size:12.5px;font-weight:400">${BT.views[v].subtitle}</span></span>${ico('chev', 16)}</button>`).join('')}<button class="nav-item" data-act="theme" style="padding:14px">${ico('auto', 20)}<b style="color:var(--ink);flex:1">Alternar tema</b></button><button class="nav-item" data-act="end-session" style="padding:14px">${ico('users', 20)}<b style="color:var(--ink);flex:1">${isPatient() && state.session.handover ? 'Devolver ao nutricionista' : 'Sair'}</b></button></div>`, '');
   });
   on('theme', cycleTheme);
   on('search-open', () => openSearch());
@@ -6866,6 +7006,20 @@ body.gated{overflow:hidden}
   on('profile-menu', () => toggleProfileMenu());
   on('switch-profile', (el) => { toggleProfileMenu(false); closeDrawer(); if (!state.profile || el.dataset.id !== state.profile.id) switchProfile(el.dataset.id); });
   on('new-profile', () => { toggleProfileMenu(false); BT.views.perfis.openEditor(); });
+  /**
+   * Entrega o aparelho do consultório ao paciente: a sessão vira a dele (só o próprio perfil) e
+   * guarda quem entregou. Para voltar ao portal, o app pede o PIN desse nutricionista.
+   */
+  on('pt-handover', () => {
+    toggleProfileMenu(false);
+    const p = state.profile;
+    if (!p) return;
+    const nome = esc(String(p.name).split(' ')[0]);
+    BT.ui.openDrawer(`Entregar o aparelho a ${nome}`, 'Acesso do paciente neste aparelho',
+      `<div class="stack" style="gap:10px"><p style="margin:0">${nome} verá só o que é dele: o dia, o plano, a evolução e os próprios dados. Nada dos outros pacientes, nada do prontuário.</p><div class="callout">${ico('shield', 15)}<span>Para voltar ao portal, o app pede o <b>seu PIN</b>. Fechar ou recarregar a página não sai do acesso do paciente.</span></div></div>`,
+      `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" id="ho-go">${ico('check', 16)}Entregar</button>`);
+    $('#ho-go').onclick = () => { closeDrawer(); startSession({ role: 'patient', nutritionistId: state.session.nutritionistId, profileId: p.id, handover: state.session.nutritionistId }); };
+  });
   on('new-assessment', () => { if (!state.profile) return toast('Crie um perfil primeiro'); BT.views.avaliacoes.openNew(); });
 
   document.addEventListener('click', (e) => {
@@ -6910,8 +7064,8 @@ body.gated{overflow:hidden}
     const nutris = await state.repo.nutritionists.list();
     // no app do paciente só vale sessão de paciente (e não exige nutricionista cadastrado no aparelho)
     const ok = root.BT_PATIENT_ONLY ? !!(saved && saved.role === 'patient' && saved.profileId) : saved && nutris.length && (saved.role !== 'pro' || nutris.some((n) => n.id === saved.nutritionistId));
-    if (ok) { state.session = state.repo.session.set(saved); state.nutritionists = nutris; state.nutritionist = nutris.find((n) => n.id === saved.nutritionistId) || null; }
-    await reload();
+    if (ok) { state.session = state.repo.session.set(saved); state.nutritionists = nutris; state.nutritionist = nutris.find((n) => n.id === saved.nutritionistId) || null; await reload(); }
+    else state.repo.session.set(A.SYSTEM); // atrás da tela de entrada nada é carregado
     $('#calcMethod').addEventListener('change', (e) => guard(async () => {
       await state.repo.profiles.setDisplayMethod(state.profile.id, e.target.value === defaultMethod() ? null : e.target.value);
       await reload(state.profile.id);
