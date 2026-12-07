@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BodyTrack · paciente</title>
-<!-- BodyTrack 12.8.0 · app do paciente · gerado em 2026-12-07T12:33:15.677Z a partir de src/ — não edite este arquivo -->
+<!-- BodyTrack 12.9.0 · app do paciente · gerado em 2026-12-07T13:09:17.093Z a partir de src/ — não edite este arquivo -->
 <script>window.BT_PATIENT_ONLY = true;</script>
 <style>
 /* =========================================================
@@ -845,7 +845,9 @@ body.gated{overflow:hidden}
 .tile-hero .t-value{font-size:31px}
 .plan-strip{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:-4px 0 16px;border-radius:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);font-size:13.5px;color:var(--ink-2)}
 .plan-strip>span{flex:1;min-width:0}
+.plan-strip>span.daytype{flex:none;white-space:nowrap}
 .plan-strip.muted-strip{background:var(--surface-2);border-color:var(--border)}
+.callout.ro-note{margin:-6px 0 16px}
 .mtime{display:inline-block;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 6px;margin-right:8px;vertical-align:1px}
 .plan-hint{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--border-strong)}
 .ph-items{font-size:13px;line-height:1.55}
@@ -882,7 +884,7 @@ body.gated{overflow:hidden}
 .plan-help{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2);line-height:1.5}
 @media (max-width:1100px){.meal-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.meal-grid{grid-template-columns:minmax(0,1fr)}}
 .tile.has-target .t-unit{white-space:nowrap}
-@media (max-width:700px){.meal-tiles .tile.has-target .t-value{font-size:23px}.meal-tiles .tile-hero .t-value{font-size:26px}.plan-strip{flex-wrap:wrap}.streak{height:100px;gap:2px}.sk-col span{font-size:9.5px}}
+@media (max-width:700px){.meal-tiles .tile.has-target .t-value{font-size:23px}.meal-tiles .tile-hero .t-value{font-size:26px}.plan-strip{flex-wrap:wrap}.plan-strip>span:not(.daytype){flex-basis:calc(100% - 30px)}.streak{height:100px;gap:2px}.sk-col span{font-size:9.5px}}
 /* Celular: cada item vira um bloco (alimento em cima; quantidade, kcal e proteína embaixo) */
 @media (max-width:700px){
   .meal-tbl thead{display:none}
@@ -1221,7 +1223,7 @@ body.gated{overflow:hidden}
   const tm = (d) => +new Date(d + 'T12:00:00');
 
   BT.core = {
-    APP_VERSION: '12.8.0',
+    APP_VERSION: '12.9.0',
     SCHEMA_VERSION: 2,
     DAY,
     tm,
@@ -1706,6 +1708,12 @@ body.gated{overflow:hidden}
     // dados, backup e demonstração
     'export-all', 'export-profile', 'import-file', 'csv-export', 'snapshot', 'restore-snapshot', 'demo-load', 'migrate-legacy', 'open-legacy', 'dismiss-legacy',
   ];
+  /**
+   * Registro do dia a dia: só o paciente faz. O nutricionista confere a adesão ao plano a partir
+   * do que o paciente registrou (no aparelho entregue ou no app dele, devolvido por arquivo), mas
+   * não registra refeição nem água pelo paciente. Estas ações ficam fora do papel do nutricionista.
+   */
+  const PATIENT_ONLY_ACTS = ['meal-add', 'meal-rm', 'meal-swap', 'meal-follow', 'meal-copy', 'water-add'];
   const ACTIONS = { pro: '*', patient: PATIENT_ACTS };
 
   const roleOf = (session) => (session && session.role === 'patient' ? 'patient' : 'pro');
@@ -1723,7 +1731,7 @@ body.gated{overflow:hidden}
   /** Pode gravar nesta coleção? */
   const canWrite = (session, store) => allowed(WRITE[roleOf(session)], store);
   /** Pode executar esta ação da interface? */
-  const can = (session, action) => allowed(ACTIONS[roleOf(session)], action);
+  const can = (session, action) => (isPro(session) ? !PATIENT_ONLY_ACTS.includes(action) : allowed(ACTIONS.patient, action));
 
   /* ---------------- isolamento: de quem é cada registro ---------------- */
   /** Coleções cujo dono é o paciente (campo profileId). */
@@ -1808,7 +1816,7 @@ body.gated{overflow:hidden}
   }
 
   BT.access = {
-    ROLES, ROLE_LABEL, VIEWS, WRITE, ACTIONS, PATIENT_ACTS, PRO_ACTS,
+    ROLES, ROLE_LABEL, VIEWS, WRITE, ACTIONS, PATIENT_ACTS, PRO_ACTS, PATIENT_ONLY_ACTS,
     roleOf, isPro, isPatient, isSystem, SYSTEM, canView, viewsFor, canWrite, can, ownsProfile, visibleProfiles, denyWrite,
     BY_PROFILE, BY_NUTRITIONIST, SCOPED, canRead,
     pinHash, newSalt, pinOk, validatePin, validateNutritionist,
@@ -6846,7 +6854,9 @@ body.gated{overflow:hidden}
   }
 
   /* ---------------- shell ---------------- */
-  function navBtn(v) { const V = BT.views[v]; return `<button class="nav-item" data-go="${v}" ${state.ui.view === v ? 'aria-current="page"' : ''}>${ico(V.icon, 19)}${V.title}</button>`; }
+  /** Título, aba e subtítulo da tela para o papel da sessão (a tela pode ter uma variante do paciente). */
+  const viewText = (v) => { const V = BT.views[v]; return isPatient() && V.patient ? { ...V, ...V.patient } : V; };
+  function navBtn(v) { const V = viewText(v); return `<button class="nav-item" data-go="${v}" ${state.ui.view === v ? 'aria-current="page"' : ''}>${ico(V.icon, 19)}${V.title}</button>`; }
   function renderShell() {
     $('#brandIco').innerHTML = ico('trend', 18);
     const who = isPatient() ? (state.profile ? state.profile.name : 'Paciente') : (state.nutritionist ? state.nutritionist.name : 'Nutricionista');
@@ -6856,7 +6866,7 @@ body.gated{overflow:hidden}
     $('#sideNav').innerHTML = `<div class="nav-label">Acompanhamento</div>${mainViews().map(navBtn).join('')}${cfg.length ? `<div class="nav-label">Configuração</div>${cfg.map(navBtn).join('')}` : ''}`;
     const tabs = mainViews();
     $('#tabBar').classList.toggle('dense', tabs.length > 6); // perfil de atleta: 8 itens na barra
-    $('#tabBar').innerHTML = tabs.map((v) => `<button class="tab" data-go="${v}" ${state.ui.view === v ? 'aria-current="page"' : ''} title="${BT.views[v].title}">${ico(BT.views[v].icon, 22)}<span class="tab-l">${BT.views[v].tab || BT.views[v].title}</span></button>`).join('')
+    $('#tabBar').innerHTML = tabs.map((v) => `<button class="tab" data-go="${v}" ${state.ui.view === v ? 'aria-current="page"' : ''} title="${viewText(v).title}">${ico(BT.views[v].icon, 22)}<span class="tab-l">${viewText(v).tab || viewText(v).title}</span></button>`).join('')
       + `<button class="tab" data-act="more" ${cfg.includes(state.ui.view) ? 'aria-current="page"' : ''}>${ico('more', 22)}Mais</button>`;
     $('#newBtn').innerHTML = ico('plus', 18) + '<span class="btn-new-label">Nova avaliação</span>';
     $('#newBtn').disabled = !state.profile;
@@ -6908,10 +6918,10 @@ body.gated{overflow:hidden}
     if (location.hash !== '#/' + v) history.replaceState(null, '', '#/' + v);
     $$('.view').forEach((s) => s.classList.toggle('active', s.id === 'v-' + v));
     const V = BT.views[v];
-    const pt = isPatient() && V.patient ? V.patient : V;
+    const pt = viewText(v);
     $('#pageTitle').textContent = pt.title;
     $('#pageSub').textContent = pt.subtitle;
-    document.title = V.title + ' · BodyTrack';
+    document.title = pt.title + ' · BodyTrack';
     $$('[data-go]').forEach((b) => (b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
     const more = $('[data-act="more"]');
     if (more) ORDER.config.includes(v) ? more.setAttribute('aria-current', 'page') : more.removeAttribute('aria-current');
@@ -6952,7 +6962,8 @@ body.gated{overflow:hidden}
     let st = document.getElementById('roleStyle');
     if (!st) { st = document.createElement('style'); st.id = 'roleStyle'; document.head.appendChild(st); }
     const allow = A.PATIENT_ACTS.map((a) => `:not([data-act="${a}"])`).join('');
-    st.textContent = `body[data-role="patient"] [data-act]${allow}{display:none!important}`;
+    const own = A.PATIENT_ONLY_ACTS.map((a) => `body[data-role="pro"] [data-act="${a}"]`).join(',');
+    st.textContent = `body[data-role="patient"] [data-act]${allow}{display:none!important}${own}{display:none!important}`;
   }
 
   /** Seletor de fórmula para as telas que mostram resultados (espelha o #calcMethod do topo). */
@@ -7986,14 +7997,14 @@ body.gated{overflow:hidden}
 
   /**
    * Cartão de água do diário.
-   * @param {{tr:{log:any, energy:any}, weight:number|null}} o
+   * @param {{tr:{log:any, energy:any}, weight:number|null, readOnly?:boolean}} o
    */
   function card(o) {
     const { tr, weight } = o;
     const res = tr.energy && tr.energy.result;
     const water = (tr.log && tr.log.waterMl) || 0;
     const wt = H.waterTarget(weight, res ? res.minutesDaily || 0 : 0);
-    return `<div class="card"><div class="water water-only"><div class="wa-h">${ico('drop', 16)}<b>Água</b><span class="num">${water ? L(water) : '0'}${wt ? ` / ${L(wt.total)}` : ''} L</span><span class="spacer"></span><button class="btn btn-sm" data-act="water-add" data-ml="250">+250 mL</button><button class="btn btn-sm" data-act="water-add" data-ml="500">+500 mL</button>${water ? `<button class="btn btn-ghost btn-icon btn-sm" data-act="water-add" data-ml="-250" aria-label="Tirar 250 mL" title="Tirar 250 mL">−</button>` : ''}</div>
+    return `<div class="card"><div class="water water-only"><div class="wa-h">${ico('drop', 16)}<b>Água</b><span class="num">${water ? L(water) : '0'}${wt ? ` / ${L(wt.total)}` : ''} L</span><span class="spacer"></span>${o.readOnly ? '' : `<button class="btn btn-sm" data-act="water-add" data-ml="250">+250 mL</button><button class="btn btn-sm" data-act="water-add" data-ml="500">+500 mL</button>${water ? `<button class="btn btn-ghost btn-icon btn-sm" data-act="water-add" data-ml="-250" aria-label="Tirar 250 mL" title="Tirar 250 mL">−</button>` : ''}`}</div>
       ${wt ? `<div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(water / wt.total, 1) * 100)}" aria-label="Água: ${fmt((water / wt.total) * 100, 0)}% da meta"><i style="width:${Math.min(water / wt.total, 1) * 100}%"></i></div><small class="muted">Meta: 35 mL/kg (${L(wt.base)} L)${wt.extra ? ` + suor de ${fmt(wt.minutes, 0)} min de exercício (${L(wt.extra)} L, estimativa de 0,5 L/h)` : ''}. Inclui água, sucos e outras bebidas.</small>` : '<small class="muted">Registre uma pesagem ou avaliação para calcular a meta.</small>'}</div></div>`;
   }
 
@@ -8463,8 +8474,10 @@ body.gated{overflow:hidden}
 </script>
 <script>
 /* ui/views/meals.js */
-/* BodyTrack · tela · Alimentação
-   Abas: Diário (registro do dia, metas e aderência ao plano) · Plano e metas · Meus alimentos.
+/* BodyTrack · tela · Alimentação (paciente) / Adesão ao plano (nutricionista)
+   O registro do que foi comido é só do paciente: Diário · Semana · Plano.
+   O nutricionista não registra pelo paciente; confere a adesão ao plano a partir do que o paciente
+   registrou: Adesão (semana) · Dia a dia (o diário, só leitura) · Plano e metas · Meus alimentos.
    O diário compara o que foi comido com o plano vigente na data: completude das metas (com
    destaque para a proteína), situação de cada refeição e substituições equivalentes. */
 (function (root) {
@@ -8475,9 +8488,10 @@ body.gated{overflow:hidden}
   const FU = BT.foodUI;
   const cat = FU.cat;
 
-  const ALL_TABS = [['dia', 'Diário'], ['semana', 'Semana'], ['plano', 'Plano e metas'], ['alimentos', 'Meus alimentos']];
-  /** O paciente registra o próprio dia e lê o plano; cadastro de alimentos é do nutricionista. */
-  const tabs = () => (BT.app.isPatient() ? ALL_TABS.filter(([k]) => k !== 'alimentos') : ALL_TABS);
+  /** O paciente registra o próprio dia e lê o plano; o nutricionista confere a adesão e cuida do plano e do catálogo. */
+  const PATIENT_TABS = [['dia', 'Diário'], ['semana', 'Semana'], ['plano', 'Plano e metas']];
+  const PRO_TABS = [['semana', 'Adesão'], ['dia', 'Dia a dia'], ['plano', 'Plano e metas'], ['alimentos', 'Meus alimentos']];
+  const tabs = () => (BT.app.isPatient() ? PATIENT_TABS : PRO_TABS);
   const DEFAULT_TYPES = ['breakfast', 'lunch', 'afternoon_snack', 'pre_workout', 'post_workout', 'dinner'];
   const STREAK_DAYS = 14;
   const MACRO_COLORS = { protein: 'var(--lean)', carbohydrate: 'var(--sum)', fat: 'var(--fat)' };
@@ -8500,7 +8514,7 @@ body.gated{overflow:hidden}
   function render(el) {
     const ui = BT.app.state.ui;
     if (!ui.mealDate) ui.mealDate = core.todayISO();
-    if (!ui.foodTab) ui.foodTab = 'dia';
+    if (!tabs().some(([k]) => k === ui.foodTab)) ui.foodTab = tabs()[0][0];
     if (!el.firstChild) el.innerHTML = '<div class="empty">Carregando…</div>';
     const tab = ui.foodTab;
     const load = tab === 'plano' ? BT.planUI.load() : tab === 'alimentos' ? BT.myFoodsUI.load() : tab === 'semana' ? BT.weekUI.load() : loadDay();
@@ -8539,6 +8553,7 @@ body.gated{overflow:hidden}
     const others = F.MEAL_TYPES.map(([k]) => k).filter((k) => !types.includes(k));
     const bmr = F.cunningham(lean);
     const empty = !meals.length;
+    const ro = !app.isPatient(); // o nutricionista confere; quem registra é o paciente
 
     const perKg = (k) => (weight ? `<span class="t-ctx">${fmt(F.perKg(tot[k].value, weight), 2)} g/kg de peso${lean && k === 'protein_g' ? ` · ${fmt(F.perKg(tot[k].value, lean), 2)} g/kg de massa magra` : ''}</span>` : '');
     const tile = (label, color, k, extra = '') => {
@@ -8558,10 +8573,10 @@ body.gated{overflow:hidden}
       const planned = pm && adh.planned;
       return `<div class="card meal-card ${m ? '' : 'is-empty'}"><div class="card-h" style="margin-bottom:${m || pm ? 10 : 0}px"><div>
           <h2>${pm && pm.time ? `<span class="mtime">${esc(pm.time)}</span>` : ''}${F.MEAL_LABEL[type]}${pm && pm.label ? ` <span class="muted" style="font-weight:500">· ${esc(pm.label)}</span>` : ''} ${A && (m || date < today) ? `<span class="badge ${A.tone}">${A.label}</span>` : ''}</h2>
-          <p>${m ? `${fmt(sub.energy_kcal.value, 0)} kcal · P ${fmt(sub.protein_g.value, 0)} g · C ${fmt(sub.carbohydrate_g.value, 0)} g · L ${fmt(sub.fat_g.value, 0)} g` : pm ? '' : 'Nenhum alimento'}${planned && planned.energy_kcal.items ? `${m ? '<br>' : ''}<span class="muted">Previsto (${esc(P.optionLabel(pm, adh.option))}): ${fmt(planned.energy_kcal.value, 0)} kcal · P ${fmt(planned.protein_g.value, 0)} g${m && adh.proteinPct != null ? ` · proteína ${fmt(adh.proteinPct * 100, 0)}% do previsto` : ''}</span>` : ''}</p>
-        </div><button class="btn btn-sm" data-act="meal-add" data-type="${type}">${ico('plus', 15)}Alimento</button></div>
-        ${!m && pm ? `<div class="plan-hint"><div class="ph-items">${itemsLine(pm.options[0]) || '<span class="muted">Sem alimentos na opção principal</span>'}</div>${pm.options.some((o) => o.items.length) ? `<div class="chips"><span class="muted" style="font-size:12.5px;align-self:center">Registrar como no plano:</span>${pm.options.map((o, i) => (o.items.length ? `<button type="button" class="chip-t" data-act="meal-follow" data-type="${type}" data-opt="${i}">${esc(P.optionLabel(pm, i))}</button>` : '')).join('')}</div>` : ''}</div>` : ''}
-        ${m ? `<div class="tbl-wrap"><table class="tbl meal-tbl"><thead><tr><th>Alimento</th><th>Quantidade</th><th>kcal</th><th>P</th><th>C</th><th>L</th><th></th></tr></thead><tbody>${rows.map(({ item, food }, i) => `<tr><td class="l meal-food">${FU.foodName(item, food)}</td><td class="qty-td">${food ? `<div class="qty-cell"><input class="input num meal-q" inputmode="decimal" value="${FU.fq(item.measure ? item.measure.qty : item.grams)}" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Quantidade de ${esc(food.description)}"><select class="input meal-u" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Medida">${FU.unitOptions(food, item.measure ? item.measure.id : 'g', true)}${item.measure && !FU.findUnit(food, item.measure.id) ? `<option value="${esc(item.measure.id)}" selected>${esc(item.measure.label)} (${fmt(item.measure.unitGrams, 0)} g)</option>` : ''}</select></div>${item.measure ? `<small class="qty-eq">${FU.fq(item.measure.qty)} × ${FU.fg(item.measure.unitGrams)} g = <b>${FU.fg(item.grams)} g</b></small>` : ''}` : `${fmt(item.grams, 0)} g`}</td><td>${food ? FU.show(food, 'energy_kcal', item.grams) : '—'}</td><td>${food ? FU.show(food, 'protein_g', item.grams) : '—'}</td><td>${food ? FU.show(food, 'carbohydrate_g', item.grams) : '—'}</td><td>${food ? FU.show(food, 'fat_g', item.grams) : '—'}</td><td class="row-acts">${food ? `<button class="btn btn-ghost btn-icon btn-sm" data-act="meal-swap" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Substituir ${esc(short(food.description))} por equivalente" title="Substituir por equivalente">${ico('swap', 15)}</button>` : ''}<button class="btn btn-ghost btn-icon btn-sm" data-act="meal-rm" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Remover">${ico('x', 15)}</button></td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+          <p>${m ? `${fmt(sub.energy_kcal.value, 0)} kcal · P ${fmt(sub.protein_g.value, 0)} g · C ${fmt(sub.carbohydrate_g.value, 0)} g · L ${fmt(sub.fat_g.value, 0)} g` : pm ? '' : ro ? 'Nada registrado' : 'Nenhum alimento'}${planned && planned.energy_kcal.items ? `${m ? '<br>' : ''}<span class="muted">Previsto (${esc(P.optionLabel(pm, adh.option))}): ${fmt(planned.energy_kcal.value, 0)} kcal · P ${fmt(planned.protein_g.value, 0)} g${m && adh.proteinPct != null ? ` · proteína ${fmt(adh.proteinPct * 100, 0)}% do previsto` : ''}</span>` : ''}</p>
+        </div>${ro ? '' : `<button class="btn btn-sm" data-act="meal-add" data-type="${type}">${ico('plus', 15)}Alimento</button>`}</div>
+        ${!m && pm ? `<div class="plan-hint">${ro ? '<span class="muted" style="font-size:12.5px">Não registrado. Previsto no plano:</span>' : ''}<div class="ph-items">${itemsLine(pm.options[0]) || '<span class="muted">Sem alimentos na opção principal</span>'}</div>${!ro && pm.options.some((o) => o.items.length) ? `<div class="chips"><span class="muted" style="font-size:12.5px;align-self:center">Registrar como no plano:</span>${pm.options.map((o, i) => (o.items.length ? `<button type="button" class="chip-t" data-act="meal-follow" data-type="${type}" data-opt="${i}">${esc(P.optionLabel(pm, i))}</button>` : '')).join('')}</div>` : ''}</div>` : ''}
+        ${m ? `<div class="tbl-wrap"><table class="tbl meal-tbl"><thead><tr><th>Alimento</th><th>Quantidade</th><th>kcal</th><th>P</th><th>C</th><th>L</th>${ro ? '' : '<th></th>'}</tr></thead><tbody>${rows.map(({ item, food }, i) => `<tr><td class="l meal-food">${FU.foodName(item, food)}</td><td class="qty-td">${food && ro ? FU.qtyText(item) : food ? `<div class="qty-cell"><input class="input num meal-q" inputmode="decimal" value="${FU.fq(item.measure ? item.measure.qty : item.grams)}" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Quantidade de ${esc(food.description)}"><select class="input meal-u" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Medida">${FU.unitOptions(food, item.measure ? item.measure.id : 'g', true)}${item.measure && !FU.findUnit(food, item.measure.id) ? `<option value="${esc(item.measure.id)}" selected>${esc(item.measure.label)} (${fmt(item.measure.unitGrams, 0)} g)</option>` : ''}</select></div>${item.measure ? `<small class="qty-eq">${FU.fq(item.measure.qty)} × ${FU.fg(item.measure.unitGrams)} g = <b>${FU.fg(item.grams)} g</b></small>` : ''}` : `${fmt(item.grams, 0)} g`}</td><td>${food ? FU.show(food, 'energy_kcal', item.grams) : '—'}</td><td>${food ? FU.show(food, 'protein_g', item.grams) : '—'}</td><td>${food ? FU.show(food, 'carbohydrate_g', item.grams) : '—'}</td><td>${food ? FU.show(food, 'fat_g', item.grams) : '—'}</td>${ro ? '' : `<td class="row-acts">${food ? `<button class="btn btn-ghost btn-icon btn-sm" data-act="meal-swap" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Substituir ${esc(short(food.description))} por equivalente" title="Substituir por equivalente">${ico('swap', 15)}</button>` : ''}<button class="btn btn-ghost btn-icon btn-sm" data-act="meal-rm" data-meal="${esc(m.id)}" data-idx="${i}" aria-label="Remover">${ico('x', 15)}</button></td>`}</tr>`).join('')}</tbody></table></div>` : ''}</div>`;
     };
 
     const share = empty ? null : F.macroShare(tot);
@@ -8571,9 +8586,10 @@ body.gated{overflow:hidden}
     const meta = c.meta.taco;
 
     el.innerHTML = `
-      <div class="filters"><div class="row" style="gap:6px"><button class="btn btn-icon btn-sm" data-act="meal-day" data-d="-1" aria-label="Dia anterior">${ico('chev', 16).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button><input type="date" class="input" id="mealDate" value="${date}" max="${today}" style="width:160px"><button class="btn btn-icon btn-sm" data-act="meal-day" data-d="1" aria-label="Próximo dia" ${date >= today ? 'disabled' : ''}>${ico('chev', 16)}</button>${date !== today ? '<button class="btn btn-sm" data-act="meal-today">Hoje</button>' : ''}</div><span class="context">${dmy(date)}${cw ? ` · peso de referência: ${fmt(weight, 1)} kg (${cw.source === 'weighin' ? 'pesagem' : 'avaliação'} de ${df(cw.date)})${ref ? ` · massa magra ${fmt(lean, 1)} kg (${df(ref.date)})` : ''}` : ' · registre uma avaliação ou pesagem para ver as referências por kg'}</span><span class="spacer"></span>${empty ? `<button class="btn btn-sm" data-act="meal-copy">${ico('swap', 15)}Copiar do dia anterior</button>` : ''}${others.length ? `<select class="input input-sm" id="mealOther" aria-label="Registrar outra refeição" style="width:auto"><option value="">+ Outra refeição</option>${others.map((k) => `<option value="${k}">${F.MEAL_LABEL[k]}</option>`).join('')}</select>` : ''}</div>
-      ${plan ? `<div class="plan-strip">${ico('flag', 16)}<span>Plano vigente: <b>${esc(plan.title)}</b> · ${P.GOAL_LABEL[plan.goal]}${plan.author ? ` · ${esc(plan.author)}` : ''}</span>${dayKey ? `<label class="daytype">Dia de <select class="input input-sm" id="dayType" aria-label="Tipo de dia" style="width:auto">${plan.dayTypes.map((x) => `<option value="${esc(x.key)}" ${x.key === dayKey ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>` : ''}<button class="btn btn-ghost btn-sm" data-seg="foodTab" data-val="plano">Ver plano ${ico('chev', 14)}</button></div>`
-        : `<div class="plan-strip muted-strip">${ico('flag', 16)}<span>Sem plano alimentar vigente em ${df(date)}. Cadastre o plano prescrito para acompanhar metas (como a de proteína) e a aderência de cada refeição.</span><button class="btn btn-sm" data-seg="foodTab" data-val="plano">Cadastrar plano</button></div>`}
+      <div class="filters"><div class="row" style="gap:6px"><button class="btn btn-icon btn-sm" data-act="meal-day" data-d="-1" aria-label="Dia anterior">${ico('chev', 16).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button><input type="date" class="input" id="mealDate" value="${date}" max="${today}" style="width:160px"><button class="btn btn-icon btn-sm" data-act="meal-day" data-d="1" aria-label="Próximo dia" ${date >= today ? 'disabled' : ''}>${ico('chev', 16)}</button>${date !== today ? '<button class="btn btn-sm" data-act="meal-today">Hoje</button>' : ''}</div><span class="context">${dmy(date)}${cw ? ` · peso de referência: ${fmt(weight, 1)} kg (${cw.source === 'weighin' ? 'pesagem' : 'avaliação'} de ${df(cw.date)})${ref ? ` · massa magra ${fmt(lean, 1)} kg (${df(ref.date)})` : ''}` : ' · registre uma avaliação ou pesagem para ver as referências por kg'}</span><span class="spacer"></span>${empty && !ro ? `<button class="btn btn-sm" data-act="meal-copy">${ico('swap', 15)}Copiar do dia anterior</button>` : ''}${others.length && !ro ? `<select class="input input-sm" id="mealOther" aria-label="Registrar outra refeição" style="width:auto"><option value="">+ Outra refeição</option>${others.map((k) => `<option value="${k}">${F.MEAL_LABEL[k]}</option>`).join('')}</select>` : ''}</div>
+      ${plan ? `<div class="plan-strip">${ico('flag', 16)}<span>Plano vigente: <b>${esc(plan.title)}</b> · ${P.GOAL_LABEL[plan.goal]}${plan.author ? ` · ${esc(plan.author)}` : ''}</span>${dayKey && ro ? `<span class="daytype">Dia de <b>${esc((plan.dayTypes.find((x) => x.key === dayKey) || {}).label || dayKey)}</b></span>` : dayKey ? `<label class="daytype">Dia de <select class="input input-sm" id="dayType" aria-label="Tipo de dia" style="width:auto">${plan.dayTypes.map((x) => `<option value="${esc(x.key)}" ${x.key === dayKey ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>` : ''}<button class="btn btn-ghost btn-sm" data-seg="foodTab" data-val="plano">Ver plano ${ico('chev', 14)}</button></div>`
+        : `<div class="plan-strip muted-strip">${ico('flag', 16)}<span>Sem plano alimentar vigente em ${df(date)}.${ro ? ' Cadastre o plano prescrito para conferir metas (como a de proteína) e a adesão de cada refeição.' : ' O seu nutricionista ainda não entregou um plano para esta data.'}</span>${ro ? '<button class="btn btn-sm" data-seg="foodTab" data-val="plano">Cadastrar plano</button>' : ''}</div>`}
+      ${ro ? `<div class="callout ro-note">${ico('info', 16)}<span>${empty ? `<b>Nada registrado pelo paciente em ${df(date)}.</b> ` : ''}Conferência do que <b>${esc(state.profile.name)}</b> registrou. O registro é feito pelo paciente, no aparelho entregue no consultório ou no app dele.</span></div>` : ''}
       <div class="grid tiles meal-tiles">
         ${tile('Proteína', 'var(--lean)', 'protein_g', perKg('protein_g'))}
         ${tile('Energia', 'var(--weight)', 'energy_kcal', bmr ? `<span class="t-ctx">Basal estimado (Cunningham): ${fmt(bmr, 0)} kcal</span>` : '')}
@@ -8584,7 +8600,7 @@ body.gated{overflow:hidden}
       <div class="grid meal-grid">
         <div class="stack">${types.map(mealCard).join('')}</div>
         <div class="stack">
-          ${BT.hydrationUI.card({ tr: d.tr, weight })}
+          ${BT.hydrationUI.card({ tr: d.tr, weight, readOnly: ro })}
           ${targets && targets.protein_g ? streakCard(d, weight) : ''}
           ${plan ? adherenceCard(c, planMeals, byType, date, today) : ''}
           <div class="card"><div class="card-h"><div><h2>Distribuição de energia</h2><p>Estimativa pelos macronutrientes (4/4/9 kcal/g, sem fibra)</p></div></div>
@@ -8603,6 +8619,7 @@ body.gated{overflow:hidden}
       BT.app.render();
       toast(`Dia de ${e.target.selectedOptions[0].textContent.toLowerCase()}: metas e refeições atualizadas`);
     }).catch(() => {});
+    if (ro) return; // só leitura: sem edição de quantidade nem troca de refeição
     if ($('#mealOther')) $('#mealOther').onchange = (e) => { if (e.target.value) openAdd(e.target.value); e.target.value = ''; };
     /* Quantidade e medida editáveis na própria linha. Trocar a medida mantém o total em gramas. */
     const rowOf = (ctl) => ({ mealId: ctl.dataset.meal, idx: +ctl.dataset.idx, q: ctl.closest('.qty-cell').querySelector('.meal-q'), u: ctl.closest('.qty-cell').querySelector('.meal-u') });
@@ -8765,7 +8782,7 @@ body.gated{overflow:hidden}
   app.on('meal-today', () => { app.state.ui.mealDate = core.todayISO(); app.render(); });
   app.on('meal-copy', copyPrevious);
 
-  BT.views.alimentacao = { title: 'Alimentação', patient: { title: 'Alimentação', subtitle: 'O que você comeu, o seu plano e a semana' }, tab: 'Refeições', subtitle: 'Diário, plano alimentar e metas', icon: 'meal', needsProfile: true, render, catalog: cat };
+  BT.views.alimentacao = { title: 'Adesão ao plano', tab: 'Adesão', subtitle: 'O que o paciente registrou frente ao plano alimentar', patient: { title: 'Alimentação', tab: 'Refeições', subtitle: 'O que você comeu, o seu plano e a semana' }, icon: 'meal', needsProfile: true, render, catalog: cat };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
